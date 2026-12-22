@@ -70,6 +70,9 @@ export const STRING_NAMES = ['E', 'A', 'D', 'G']
 
 export const pitchClass = (string: number, fret: number): number => (OPEN_STRINGS[string] + fret) % 12
 
+export const isInScale = (root: number, scale: ScaleId, string: number, fret: number): boolean =>
+  scaleById(scale).intervals.includes((pitchClass(string, fret) - root + 12) % 12)
+
 const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 const LETTER_PITCH = [0, 2, 4, 5, 7, 9, 11]
 
