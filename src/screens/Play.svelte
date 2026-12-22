@@ -1,12 +1,14 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
+  import ExerciseSettings from '../components/ExerciseSettings.svelte'
   import Fretboard from '../components/Fretboard.svelte'
+  import ScaleInfo from '../components/ScaleInfo.svelte'
   import Tab from '../components/Tab.svelte'
   import TempoControls from '../components/TempoControls.svelte'
   import Volume from '../components/Volume.svelte'
   import type { Item } from '../lib/data'
-  import { buildLoop, exerciseTitle } from '../lib/music/exercises'
+  import { buildLoop, exerciseTitle, type Exercise } from '../lib/music/exercises'
   import { player } from '../lib/player/player.svelte'
   import { go, href } from '../lib/router.svelte'
   import { itemSeconds, lengthText } from '../lib/routines'
@@ -33,7 +35,6 @@
     if (player.bpm >= climb.target) return `Last loops, ${player.loop} of ${climb.lastLoops}`
     return `Loop ${player.loop} of ${climb.everyLoops}, then ${Math.min(climb.target, player.bpm + climb.step)}`
   })
-  const heading = $derived(exerciseTitle(loop.exercise))
   const current = $derived(player.playing ? loop.notes[player.index] : null)
   const root = $derived(loop.exercise.kind === 'scale' ? loop.exercise.root : null)
 
@@ -64,6 +65,13 @@
   }
   const toggle = () => (player.playing ? player.stop() : start())
 
+  function setExercise(exercise: Exercise) {
+    player.stop()
+    save({ exercise })
+    if (exercise.kind !== 'scale' || loop.exercise.kind !== 'scale' || !store.isBuiltin(routineId)) return
+    const { root, scale } = exercise
+    store.setKey(routineId, { root, scale })
+  }
   function setBpm(bpm: number) {
     save({ bpm })
     if (player.playing) player.setBpm(bpm)
@@ -127,10 +135,14 @@
   {/if}
 
   <header>
-    <div>
-      <h1>{heading.title}</h1>
-      <p>{heading.about}</p>
-    </div>
+    <ExerciseSettings
+      exercise={loop.exercise}
+      onchange={setExercise}
+      adjustHref={href({ name: 'adjust', routineId, item: index })}
+    />
+    {#if loop.exercise.kind === 'scale'}
+      <ScaleInfo root={loop.exercise.root} scale={loop.exercise.scale} />
+    {/if}
   </header>
 
   <section class="view">

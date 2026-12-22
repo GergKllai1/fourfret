@@ -28,7 +28,10 @@ export function parseHash(hash: string, findRoutine: (id: string) => Routine | u
   if (!routine) return HOME
   if (name === 'edit') return { name, routineId }
   if (name !== 'play' && name !== 'adjust') return HOME
-  return /^\d+$/.test(item ?? '') && routine.items[Number(item)] ? { name, routineId, item: Number(item) } : HOME
+  const exercise = /^\d+$/.test(item ?? '') ? routine.items[Number(item)]?.exercise : undefined
+  if (!exercise) return HOME
+  const adjustable = exercise.kind === 'scale' && exercise.range !== 'fullBox'
+  return { name: adjustable ? name : 'play', routineId, item: Number(item) }
 }
 
 let hash = $state(typeof location === 'undefined' ? '' : location.hash)

@@ -76,7 +76,9 @@ export function placeScale(
   fingerings: Fingering[],
 ): { exercise: ScaleExercise; placed: PlacedRoute } {
   const { fingeringId, ...plain } = exercise
-  const fingering = fingerings.find(f => f.id === fingeringId)
+  const fingering = fingerings.find(
+    f => f.id === fingeringId && f.scale === exercise.scale && f.range === exercise.range,
+  )
   const attempts = [
     ...(fingering ? [{ exercise, fingering }] : []),
     { exercise: plain, fingering: undefined },
@@ -94,13 +96,28 @@ export function placeScale(
   throw new Error(`No route fits ${maxFret} frets`)
 }
 
+const patternFor = ({ scale, range, pattern }: ScaleExercise): Pattern =>
+  availablePatterns(scale, range).some(p => p.id === pattern) ? pattern : 'straight'
+
+/** Applies a change and corrects the settings that no longer go with it. */
+export function changeScale(
+  exercise: ScaleExercise,
+  change: Partial<ScaleExercise>,
+  maxFret: number,
+  fingerings: Fingering[],
+): ScaleExercise {
+  const { exercise: next } = placeScale({ ...exercise, ...change }, maxFret, fingerings)
+  return { ...next, pattern: patternFor(next) }
+}
+
 function scaleLoop(wanted: ScaleExercise, maxFret: number, fingerings: Fingering[]): Loop {
   const { exercise, placed } = placeScale(wanted, maxFret, fingerings)
-  const pattern = availablePatterns(exercise.scale, exercise.range).some(p => p.id === exercise.pattern)
-    ? exercise.pattern
-    : 'straight'
+  const pattern = patternFor(exercise)
   const ticks = TICKS[exercise.subdivision]
-  const notes = sequence(pattern, exercise.direction, placed.notes.length).map(i => ({ ...placed.notes[i], ticks }))
+  const count = placed.notes.length
+  const order = sequence(pattern, exercise.direction, count)
+  const played = order.length ? order : sequence('straight', exercise.direction, count)
+  const notes = played.map(i => ({ ...placed.notes[i], ticks }))
   const total = notes.length * ticks
   notes[notes.length - 1].ticks += (TICKS_PER_BAR - (total % TICKS_PER_BAR)) % TICKS_PER_BAR
   return { exercise: { ...exercise, pattern }, shape: placed.notes, notes }
