@@ -20,3 +20,6 @@ test.each([
   '', '#', '#/nonsense', '#/play', '#/play/gone/0', '#/play/warm-up', '#/play/warm-up/99', '#/play/warm-up/x',
   '#/play/warm-up/-1', '#/play/warm-up/1.5', '#/edit/gone', '#/edit/%E0%A4%A',
 ])('%s goes home', hash => expect(parseHash(hash, find)).toEqual({ name: 'home' }))
+
+test('only scales can be adjusted', () =>
+  expect(parseHash('#/adjust/warm-up/0', find)).toEqual({ name: 'play', routineId: 'warm-up', item: 0 }))

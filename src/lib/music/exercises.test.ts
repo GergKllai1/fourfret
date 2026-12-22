@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { availablePatterns, buildLoop, exerciseTitle, type Exercise, type Loop } from './exercises'
+import { availablePatterns, buildLoop, changeScale, exerciseTitle, type Exercise, type Loop } from './exercises'
 import type { Fingering, Range } from './routes'
 import { SCALES } from './scales'
 
@@ -150,3 +150,33 @@ test.each<[Exercise, string, string]>([
     'One note per string, low to high and back. Plucking hand only.',
   ],
 ])('names and explains %o', (exercise, title, about) => expect(exerciseTitle(exercise)).toEqual({ title, about }))
+
+test('a fingering made for another scale or range is ignored', () => {
+  const minor: Fingering = {
+    id: 'minor', name: '', updatedAt: '', scale: 'minor', range: 'oneOctave', route: 'standard', rootString: 0,
+    notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 3, finger: 4 }],
+  }
+  expect(buildLoop({ ...g, fingeringId: 'minor' }, 20, [minor]).notes).toHaveLength(15)
+})
+
+test('changing a scale exercise keeps only settings that still make sense', () => {
+  const mine: Fingering = {
+    id: 'mine', name: '', updatedAt: '', scale: 'major', range: 'oneOctave', route: 'standard', rootString: 0,
+    notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 2, finger: 3 }],
+  }
+  const start = { ...g, pattern: 'arpeggio' as const, fingeringId: 'mine' }
+  expect(changeScale(start, { root: 9 }, 20, [mine])).toEqual({ ...start, root: 9 })
+  const { fingeringId: _, ...plain } = start
+  expect(changeScale(start, { scale: 'blues' }, 20, [mine])).toEqual({ ...plain, scale: 'blues', pattern: 'straight' })
+  const three = changeScale(g, { range: 'twoOctaves', route: 'threePerString' }, 20, [])
+  expect(three.route).toBe('threePerString')
+  expect(changeScale(three, { range: 'oneOctave' }, 20, []).route).toBe('standard')
+})
+
+test('a fingering too short for its pattern plays straight', () => {
+  const short: Fingering = {
+    id: 'short', name: '', updatedAt: '', scale: 'major', range: 'oneOctave', route: 'standard', rootString: 0,
+    notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 2, finger: 3 }],
+  }
+  expect(pos(buildLoop({ ...g, pattern: 'thirds', fingeringId: 'short' }, 20, [short]))).toBe('0:3 0:5 0:3')
+})

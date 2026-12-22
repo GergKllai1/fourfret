@@ -1,0 +1,221 @@
+<script lang="ts">
+  import {
+    availablePatterns,
+    changeScale,
+    exerciseTitle,
+    type Direction,
+    type Exercise,
+    type Pattern,
+    type ScaleExercise,
+    type Subdivision,
+  } from '../lib/music/exercises'
+  import { availableRoots, type Range, type RouteId } from '../lib/music/routes'
+  import { noteNames, scaleById, SCALES, type ScaleId } from '../lib/music/scales'
+  import { store } from '../lib/store.svelte'
+
+  interface Props {
+    exercise: Exercise
+    onchange: (exercise: Exercise) => void
+    adjustHref?: string
+    /** Opens from a plain button with this text instead of the page heading. */
+    button?: string
+  }
+  let { exercise, onchange, adjustHref, button }: Props = $props()
+
+  const RANGES: [Range, string][] = [['oneOctave', '1 octave'], ['twoOctaves', '2 octaves'], ['fullBox', 'Full box']]
+  const DIRECTIONS: [Direction, string][] = [['upDown', 'Up and down'], ['up', 'Up only'], ['down', 'Down only']]
+  const SUBDIVISIONS: [Subdivision, string][] = [
+    ['eighths', '8th notes'],
+    ['triplets', 'Triplets'],
+    ['sixteenths', '16th notes'],
+  ]
+  const ORDERS = [1, 2, 3, 4].flatMap(a =>
+    [1, 2, 3, 4].flatMap(b =>
+      [1, 2, 3, 4].flatMap(c => {
+        const d = 10 - a - b - c
+        return new Set([a, b, c, d]).size === 4 && d > 0 && d < 5 ? [[a, b, c, d]] : []
+      }),
+    ),
+  )
+
+  let dialog: HTMLDialogElement
+  const title = $derived(exerciseTitle(exercise))
+  const maxFret = $derived(store.data.settings.maxFret)
+  const fingerings = $derived(
+    exercise.kind === 'scale'
+      ? store.data.fingerings.filter(f => f.scale === exercise.scale && f.range === exercise.range)
+      : [],
+  )
+  const fingering = $derived(
+    exercise.kind === 'scale' ? fingerings.find(f => f.id === exercise.fingeringId) : undefined,
+  )
+  const roots = $derived(exercise.kind === 'scale' ? availableRoots(exercise, maxFret, fingering) : [])
+
+  function change(update: Partial<ScaleExercise>) {
+    if (exercise.kind === 'scale') onchange(changeScale(exercise, update, maxFret, store.data.fingerings))
+  }
+  function chooseRoute(value: string) {
+    const saved = fingerings.find(f => f.id === value)
+    change(saved ? { route: saved.route, fingeringId: saved.id } : { route: value as RouteId, fingeringId: undefined })
+  }
+  function rename(name: string) {
+    if (fingering && name.trim()) store.saveFingering({ ...$state.snapshot(fingering), name: name.trim() })
+  }
+  function remove() {
+    if (fingering && confirm(`Delete “${fingering.name}”? Exercises that use it go back to the standard route.`)) {
+      const { id } = fingering
+      chooseRoute('standard')
+      store.deleteFingering(id)
+    }
+  }
+</script>
+
+{#if button}
+  <button onclick={() => dialog.showModal()}>{button}</button>
+{:else}
+  <div class="heading">
+    <h1><button onclick={() => dialog.showModal()}>{title.title} ▾</button></h1>
+    <p>{title.about}</p>
+  </div>
+{/if}
+
+<dialog bind:this={dialog} aria-label="Exercise settings">
+  <h2>{title.title}</h2>
+  <div class="fields">
+    {#if exercise.kind === 'scale'}
+      <label>
+        Scale
+        <select value={exercise.scale} onchange={e => change({ scale: e.currentTarget.value as ScaleId })}>
+          {#each SCALES as { id, label } (id)}
+            <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+          {/each}
+        </select>
+      </label>
+      <label>
+        Root
+        <select value={exercise.root} onchange={e => change({ root: Number(e.currentTarget.value) })}>
+          {#each Array.from({ length: 12 }, (_, i) => i) as root (root)}
+            <option value={root} disabled={!roots.includes(root)}>{noteNames(root, exercise.scale)[0]}</option>
+          {/each}
+        </select>
+      </label>
+      <label>
+        Range
+        <select value={exercise.range} onchange={e => change({ range: e.currentTarget.value as Range })}>
+          {#each RANGES as [id, label] (id)}<option value={id}>{label}</option>{/each}
+        </select>
+      </label>
+      {#if exercise.range !== 'fullBox'}
+        <label>
+          Route
+          <select value={fingering?.id ?? exercise.route} onchange={e => chooseRoute(e.currentTarget.value)}>
+            <option value="standard">Standard</option>
+            {#if exercise.range === 'twoOctaves' && scaleById(exercise.scale).intervals.length === 7}
+              <option value="threePerString">Three notes per string</option>
+            {/if}
+            {#each fingerings as { id, name } (id)}<option value={id}>{name}</option>{/each}
+          </select>
+        </label>
+        {#if fingering}
+          <div class="saved">
+            <input
+              aria-label="Name of this fingering"
+              maxlength="60"
+              value={fingering.name}
+              onchange={e => rename(e.currentTarget.value)}
+            />
+            <button onclick={remove}>Delete</button>
+          </div>
+        {/if}
+        {#if adjustHref}<a class="button" href={adjustHref}>Adjust the notes</a>{/if}
+      {/if}
+      <label>
+        Pattern
+        <select value={exercise.pattern} onchange={e => change({ pattern: e.currentTarget.value as Pattern })}>
+          {#each availablePatterns(exercise.scale, exercise.range) as { id, label } (id)}
+            <option value={id}>{label}</option>
+          {/each}
+        </select>
+      </label>
+      <label>
+        Direction
+        <select value={exercise.direction} onchange={e => change({ direction: e.currentTarget.value as Direction })}>
+          {#each DIRECTIONS as [id, label] (id)}<option value={id}>{label}</option>{/each}
+        </select>
+      </label>
+    {/if}
+    {#if exercise.kind === 'chromatic'}
+      <label>
+        Finger order
+        <select
+          value={exercise.order.join('-')}
+          onchange={e =>
+            onchange({ ...exercise, order: e.currentTarget.value.split('-').map(Number) as typeof exercise.order })}
+        >
+          {#each ORDERS as order (order.join('-'))}<option>{order.join('-')}</option>{/each}
+        </select>
+      </label>
+    {/if}
+    {#if exercise.kind === 'chromatic' || exercise.kind === 'spider'}
+      <label>
+        Starting fret
+        <select value={exercise.startFret} onchange={e => onchange({ ...exercise, startFret: Number(e.currentTarget.value) })}>
+          {#each Array.from({ length: maxFret - 3 }, (_, i) => i + 1) as fret (fret)}<option value={fret}>{fret}</option>{/each}
+        </select>
+      </label>
+    {/if}
+    <label>
+      Rhythm
+      <select
+        value={exercise.subdivision}
+        onchange={e => onchange({ ...exercise, subdivision: e.currentTarget.value as Subdivision })}
+      >
+        {#each SUBDIVISIONS as [id, label] (id)}<option value={id}>{label}</option>{/each}
+      </select>
+    </label>
+  </div>
+  <form method="dialog"><button class="primary">Done</button></form>
+</dialog>
+
+<style>
+  .heading {
+    min-width: 0;
+  }
+  h1 button {
+    min-height: 40px;
+    padding: 0;
+    border-radius: 4px;
+    background: none;
+    text-align: left;
+    letter-spacing: inherit;
+  }
+  h2 {
+    margin-bottom: 12px;
+  }
+  .fields {
+    display: grid;
+    gap: 10px;
+  }
+  label {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  select {
+    width: 100%;
+    min-width: 0;
+  }
+  .saved {
+    display: flex;
+    gap: 8px;
+  }
+  .saved input {
+    flex: 1;
+    min-width: 0;
+  }
+  form button {
+    width: 100%;
+    margin-top: 18px;
+  }
+</style>
