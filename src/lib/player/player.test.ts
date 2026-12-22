@@ -1,0 +1,154 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { buildLoop } from '../music/exercises'
+import type { BassNote } from './bass'
+import { createPlayer } from './player.svelte'
+
+const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} })
+const node = () => ({
+  connect: (to: unknown) => to, disconnect() {}, start() {}, stop() {}, type: '', gain: param(), frequency: param(),
+})
+
+class FakeContext {
+  state = 'suspended'
+  currentTime = 0
+  outputLatency = 0
+  destination = {}
+  onstatechange: (() => void) | null = null
+  createGain = node
+  createOscillator = node
+  createBufferSource = () => ({ ...node(), playbackRate: param() })
+  change(state: string) {
+    this.state = state
+    this.onstatechange?.()
+  }
+  async resume() {
+    this.change('running')
+  }
+}
+
+const loop = buildLoop({ kind: 'spider', startFret: 1, subdivision: 'eighths' }, 20, [])
+const options = { bpm: 60, climb: null, loops: 15, onDone: () => {} }
+let contexts: FakeContext[]
+let frame: () => void
+
+const BASS: BassNote[] = [{ midi: 28, buffer: {} as AudioBuffer, start: 0 }]
+const setup = (load = async () => BASS) =>
+  createPlayer(() => {
+    contexts.push(new FakeContext())
+    return contexts.at(-1) as unknown as AudioContext
+  }, load)
+const runTo = (time: number) => {
+  while (contexts.at(-1)!.currentTime < time) {
+    contexts.at(-1)!.currentTime += 0.025
+    vi.advanceTimersByTime(25)
+    frame()
+  }
+}
+
+beforeEach(() => {
+  contexts = []
+  vi.useFakeTimers()
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => ((frame = f), 1))
+  vi.stubGlobal('cancelAnimationFrame', () => (frame = () => {}))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+test('waits for the bass before counting in', async () => {
+  let loaded = (_: BassNote[]) => {}
+  const player = setup(() => new Promise(resolve => (loaded = resolve)))
+  const starting = player.play(loop, options)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(player).toMatchObject({ playing: true, countIn: 1 })
+  expect(vi.getTimerCount()).toBe(0)
+  loaded(BASS)
+  await starting
+  expect(vi.getTimerCount()).toBe(1)
+})
+
+test('tries again after the bass could not be loaded', async () => {
+  const load = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(BASS)
+  const player = setup(load)
+  await player.play(loop, options)
+  expect(player).toMatchObject({ playing: false, failed: true })
+  await player.play(loop, options)
+  expect(player).toMatchObject({ playing: true, failed: false })
+  player.stop()
+  await player.play(loop, options)
+  expect(load).toHaveBeenCalledTimes(2)
+})
+
+test('shows the count-in, then the note that is sounding', async () => {
+  const player = setup()
+  await player.play(loop, options)
+  runTo(0.5)
+  expect(player).toMatchObject({ playing: true, countIn: 1, index: 0 })
+  runTo(3.5)
+  expect(player).toMatchObject({ playing: true, countIn: 4, index: 0 })
+  runTo(4.8)
+  expect(player).toMatchObject({ playing: true, countIn: 0, index: 1, loop: 1 })
+  runTo(8.2)
+  expect(player.loop).toBe(2)
+  player.stop()
+  expect(player).toMatchObject({ playing: false, index: 0 })
+})
+
+test('calls back when the loops are done', async () => {
+  const player = setup()
+  const onDone = vi.fn()
+  await player.play(loop, { ...options, onDone })
+  runTo(63)
+  expect(onDone).not.toHaveBeenCalled()
+  runTo(69)
+  expect(onDone).toHaveBeenCalledOnce()
+  expect(player.playing).toBe(false)
+})
+
+test('shows a climb when it is heard', async () => {
+  const player = setup()
+  await player.play(loop, { ...options, climb: { step: 5, everyLoops: 1, target: 100, lastLoops: 2 } })
+  runTo(8)
+  expect(player.bpm).toBe(60)
+  runTo(8.3)
+  expect(player.bpm).toBe(65)
+})
+
+test.each(['interrupted', 'suspended'])('stops when the sound is %s, and plays again', async state => {
+  const player = setup()
+  await player.play(loop, options)
+  contexts[0].change(state)
+  expect(player.playing).toBe(false)
+  await player.play(loop, options)
+  expect(player.playing).toBe(true)
+  expect(contexts).toHaveLength(1)
+})
+
+test('makes a new context when the old one was closed', async () => {
+  const player = setup()
+  await player.play(loop, options)
+  contexts[0].change('closed')
+  await player.play(loop, options)
+  expect(player.playing).toBe(true)
+  expect(contexts).toHaveLength(2)
+})
+
+test('stopping while the sound is still starting stays stopped', async () => {
+  const player = setup()
+  const starting = player.play(loop, options)
+  player.stop()
+  await starting
+  expect(player.playing).toBe(false)
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+test('reports a sound that cannot start', async () => {
+  const player = setup()
+  await player.play(loop, options)
+  player.stop()
+  contexts[0].state = 'suspended'
+  contexts[0].resume = () => Promise.reject(new Error('NotAllowedError'))
+  await player.play(loop, options)
+  expect(player).toMatchObject({ playing: false, failed: true })
+})
