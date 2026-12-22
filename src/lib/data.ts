@@ -52,6 +52,8 @@ export interface AppData {
   routines: Routine[]
   /** Exercises you wrote. Routines hold copies of them. */
   exercises: OwnExercise[]
+  /** Ids of the exercises in the warm-up. Null is the standard one. */
+  warmUp: string[] | null
   fingerings: Fingering[]
   settings: Settings
   /** What was changed in the items of built-in routines, by `routineId/itemId`. */
@@ -65,6 +67,7 @@ export const emptyData = (): AppData => ({
   version: 1,
   routines: [],
   exercises: [],
+  warmUp: null,
   fingerings: [],
   settings: {
     maxFret: 20,
@@ -185,6 +188,7 @@ const isAppData = (v: unknown): v is AppData =>
   haveUniqueIds(v.routines) &&
   isListOf(v.exercises, isOwnExercise) &&
   haveUniqueIds(v.exercises) &&
+  (v.warmUp === null || isListOf(v.warmUp, isText)) &&
   isListOf(v.fingerings, isFingering) &&
   haveUniqueIds(v.fingerings) &&
   isSettings(v.settings) &&
@@ -194,6 +198,7 @@ const isAppData = (v: unknown): v is AppData =>
 /** Fills in what older versions didn't save. Exercises used to end after a number of minutes. */
 function upgrade(data: any) {
   data.exercises ??= []
+  data.warmUp ??= null
   data.settings = { ...emptyData().settings, ...data.settings }
   for (const item of [...data.routines.flatMap((r: any) => r.items), ...Object.values<any>(data.lastUsed)]) {
     if (item.climb) item.climb = { lastLoops: 2, ...item.climb }

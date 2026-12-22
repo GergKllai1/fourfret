@@ -1,4 +1,4 @@
-import { BUILTINS, builtins } from './builtins'
+import { BUILTINS, builtins, warmUpChoices } from './builtins'
 import { emptyData, mergeImport, parseData, type Item, type OwnExercise, type Routine, type Settings } from './data'
 import { placeScale } from './music/exercises'
 import type { Fingering } from './music/routes'
@@ -46,11 +46,12 @@ export function createStore(storage: AppStorage) {
   }
 
   const isBuiltin = (id: string) => BUILTINS.some(r => r.id === id)
+  const lastUsed = (routineId: string, item: Item): Item => ({ ...item, ...data.lastUsed[`${routineId}/${item.id}`] })
   const withLastUsed = (routine: Routine): Routine => ({
     ...routine,
-    items: routine.items.map(item => ({ ...item, ...data.lastUsed[`${routine.id}/${item.id}`] })),
+    items: routine.items.map(item => lastUsed(routine.id, item)),
   })
-  const allRoutines = () => [...builtins(data.settings).map(withLastUsed), ...data.routines]
+  const allRoutines = () => [...builtins(data).map(withLastUsed), ...data.routines]
   const findRoutine = (id: string) => allRoutines().find(r => r.id === id)
 
   function put<T extends { id: string }>(list: T[], entry: T) {
@@ -65,7 +66,7 @@ export function createStore(storage: AppStorage) {
       put(routine.items, item)
       routine.updatedAt = now()
     } else {
-      const original = builtins(data.settings).find(r => r.id === routineId)?.items.find(i => i.id === item.id)
+      const original = builtins(data).find(r => r.id === routineId)?.items.find(i => i.id === item.id)
       if (original) data.lastUsed[`${routineId}/${item.id}`] = changes(original, item)
     }
     save()
@@ -89,6 +90,7 @@ export function createStore(storage: AppStorage) {
     get routines() { return allRoutines() },
     routine: findRoutine,
     isBuiltin,
+    get warmUpChoices() { return warmUpChoices(data).map(c => ({ ...c, item: lastUsed('warm-up', c.item) })) },
 
     dismissNotice() {
       notice = null
@@ -126,6 +128,11 @@ export function createStore(storage: AppStorage) {
     },
     deleteRoutine(id: string) {
       data.routines = data.routines.filter(r => r.id !== id)
+      save()
+    },
+    chooseWarmUp(id: string, chosen: boolean) {
+      const ids = warmUpChoices(data).filter(c => c.chosen && c.item.id !== id).map(c => c.item.id)
+      data.warmUp = chosen ? [...ids, id] : ids
       save()
     },
     /** Also updates the routines that use it. */

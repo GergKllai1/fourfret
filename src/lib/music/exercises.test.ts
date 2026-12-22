@@ -76,7 +76,7 @@ test('spider', () =>
   ))
 
 test('string crossing', () =>
-  expect(pos(buildLoop({ kind: 'stringCrossing', subdivision: 'eighths' }, 20, []))).toBe('0:0 1:0 2:0 3:0 2:0 1:0'))
+  expect(pos(buildLoop({ kind: 'stringCrossing', subdivision: 'eighths' }, 20, []))).toBe('0:0 1:0 2:0 3:0 3:0 2:0 1:0 0:0'))
 
 test('open strings play one bar each', () => {
   expect(buildLoop({ kind: 'openStrings', subdivision: 'eighths' }, 20, []).notes).toHaveLength(32)
@@ -143,11 +143,11 @@ test.each<[Exercise, string, string]>([
     'Spider',
     'Each finger on a different string, frets 1 to 4.',
   ],
-  [{ kind: 'openStrings', subdivision: 'eighths' }, 'Open strings', 'One string at a time. Plucking hand only.'],
+  [{ kind: 'openStrings', subdivision: 'eighths' }, 'Open strings', 'Alternate two plucking fingers, all notes equally loud.'],
   [
     { kind: 'stringCrossing', subdivision: 'eighths' },
     'String crossing',
-    'One note per string, low to high and back. Plucking hand only.',
+    'Alternate fingers going up, then drag one finger back down.',
   ],
 ])('names and explains %o', (exercise, title, about) => expect(exerciseTitle(exercise)).toEqual({ title, about }))
 

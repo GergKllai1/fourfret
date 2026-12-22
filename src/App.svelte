@@ -6,6 +6,7 @@
   import Home from './screens/Home.svelte'
   import Play from './screens/Play.svelte'
   import Settings from './screens/Settings.svelte'
+  import WarmUp from './screens/WarmUp.svelte'
   import WriteExercise from './screens/WriteExercise.svelte'
 
   const screen = $derived(router.screen)
@@ -32,6 +33,8 @@
   {/key}
 {:else if screen.name === 'settings'}
   <Settings />
+{:else if screen.name === 'warm-up'}
+  <WarmUp />
 {:else}
   <Home />
 {/if}

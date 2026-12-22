@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { BUILTINS } from './builtins'
+import { BUILTINS, WARM_UPS } from './builtins'
 import { emptyData, mergeImport, parseData, type AppData, type Item, type OwnExercise, type Routine } from './data'
 import { buildLoop, type Exercise } from './music/exercises'
 import type { Fingering } from './music/routes'
@@ -28,7 +28,7 @@ const own: OwnExercise = {
   id: 'c1', name: 'My tab', updatedAt: '2026-12-22T10:00:00.000Z',
   notes: [{ string: 0, fret: 5, ticks: 6 }, { string: 0, fret: 0, ticks: 6, rest: true }, { string: 1, fret: 7, ticks: 12, finger: 4 }],
 }
-const full = (): AppData => ({ ...emptyData(), exercises: [own], routines: [routine], fingerings: [fingering], lastUsed: { 'warm-up/warm-up-1': item } })
+const full = (): AppData => ({ ...emptyData(), exercises: [own], warmUp: ['spider', 'c1'], routines: [routine], fingerings: [fingering], lastUsed: { 'warm-up/warm-up-1': item } })
 
 test('round-trips', () => {
   expect(parseData(JSON.stringify(emptyData()))).toEqual(emptyData())
@@ -63,6 +63,7 @@ test.each<[string, unknown]>([
   ['a volume above full', { ...full(), settings: { ...emptyData().settings, noteVolume: 2 } }],
   ['a starting tempo nobody can play', { ...full(), settings: { ...emptyData().settings, bpm: 500 } }],
   ['a remembered change that is wrong', { ...full(), lastUsed: { 'warm-up/warm-up-1': { bpm: 5 } } }],
+  ['a warm-up that is not a list', { ...full(), warmUp: 'spider' }],
   ['an own exercise without notes', { ...full(), exercises: [{ ...own, notes: [] }] }],
   ['an own exercise with only rests', { ...full(), exercises: [{ ...own, notes: [own.notes[1]] }] }],
   ['a note off the neck', { ...full(), exercises: [{ ...own, notes: [{ string: 0, fret: 25, ticks: 6 }] }] }],
@@ -103,9 +104,9 @@ test('reads data saved when exercises had minutes', () => {
   })
 })
 
-test('reads data from before own exercises', () => {
-  const { exercises: _, ...before } = full()
-  expect(parseData(JSON.stringify(before))).toEqual({ ...full(), exercises: [] })
+test('reads data from before own exercises and warm-up choices', () => {
+  const { exercises: _, warmUp: __, ...before } = full()
+  expect(parseData(JSON.stringify(before))).toEqual({ ...full(), exercises: [], warmUp: null })
 })
 
 test('built-in routines are valid', () => {
@@ -113,6 +114,8 @@ test('built-in routines are valid', () => {
     ['warm-up', [4, 20, 10]],
     ['learn-a-scale', [20, 10, 10, 20]],
   ])
+  const all = WARM_UPS.map((w, i) => ({ ...item, id: String(i), exercise: w.exercise }))
+  expect(parseData(JSON.stringify({ ...emptyData(), routines: [{ ...routine, items: all }] }))).not.toBeNull()
   expect(parseData(JSON.stringify({ ...emptyData(), routines: BUILTINS }))).not.toBeNull()
   for (const { exercise } of BUILTINS.flatMap(r => r.items)) expect(buildLoop(exercise, 20, []).exercise).toEqual(exercise)
 })

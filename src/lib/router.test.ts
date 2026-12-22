@@ -7,6 +7,7 @@ const find = (id: string) => BUILTINS.find(r => r.id === id)
 test.each<Screen>([
   { name: 'home' },
   { name: 'settings' },
+  { name: 'warm-up' },
   { name: 'play', routineId: 'warm-up', item: 1 },
   { name: 'adjust', routineId: 'learn-a-scale', item: 0 },
   { name: 'edit', routineId: 'warm-up' },

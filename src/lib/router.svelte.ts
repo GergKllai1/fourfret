@@ -5,6 +5,7 @@ import { store } from './store.svelte'
 export type Screen =
   | { name: 'home' }
   | { name: 'settings' }
+  | { name: 'warm-up' }
   | { name: 'play' | 'adjust'; routineId: string; item: number }
   | { name: 'edit'; routineId: string }
   /** Writing your own exercise, for this routine. `new` starts an empty one. */
@@ -14,7 +15,7 @@ const HOME: Screen = { name: 'home' }
 
 export function href(screen: Screen): string {
   if (screen.name === 'home') return '#/'
-  if (screen.name === 'settings') return '#/settings'
+  if (screen.name === 'settings' || screen.name === 'warm-up') return `#/${screen.name}`
   const base = `#/${screen.name}/${encodeURIComponent(screen.routineId)}`
   if (screen.name === 'edit') return base
   return `${base}/${screen.name === 'write' ? encodeURIComponent(screen.exerciseId) : screen.item}`
@@ -23,7 +24,7 @@ export function href(screen: Screen): string {
 /** Reads a link, falling back to home when it points at something that doesn't exist. */
 export function parseHash(hash: string, findRoutine: (id: string) => Routine | undefined): Screen {
   const [, name, encodedId, item] = hash.split('/')
-  if (name === 'settings') return { name }
+  if (name === 'settings' || name === 'warm-up') return { name }
   if (!encodedId) return HOME
   let routineId: string
   let last: string
