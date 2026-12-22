@@ -29,7 +29,7 @@ test('copying a built-in routine makes an editable one with the last-used settin
   const copy = store.copyRoutine('warm-up')
   expect(copy).toMatchObject({ name: 'Warm-up (copy)' })
   expect(copy.items[0].bpm).toBe(80)
-  expect(copy.items[0].id).not.toBe('warm-up-1')
+  expect(copy.items[0].id).not.toBe('open-strings')
   expect(store.isBuiltin(copy.id)).toBe(false)
   expect(store.isBuiltin('warm-up')).toBe(true)
   expect(store.routines.map(r => r.name)).toEqual([...BUILTINS.map(r => r.name), 'Warm-up (copy)'])
@@ -69,16 +69,19 @@ test('ready-made routines follow the default tempo and mode', () => {
   store.updateSettings({ bpm: 80, speedUp: true, climb })
   const modes = (id: string) => store.routine(id)!.items.map(i => [i.bpm, i.climb])
   expect(modes('learn-a-scale')).toEqual(Array(4).fill([80, climb]))
-  expect(modes('warm-up')).toEqual(Array(3).fill([80, null]))
+  expect(modes('warm-up')).toEqual(Array(3).fill([60, null]))
+  store.updateSettings({ bpm: 50 })
+  expect(modes('warm-up')).toEqual(Array(3).fill([50, null]))
+  store.updateSettings({ bpm: 80 })
   store.updateSettings({ speedUp: false })
   expect(modes('learn-a-scale')).toEqual(Array(4).fill([80, null]))
 })
 
 test('a changed ready-made exercise still follows the defaults it did not change', () => {
   const store = createStore(memory())
-  store.updateItem('warm-up', { ...store.routine('warm-up')!.items[0], loops: 40 })
+  store.updateItem('learn-a-scale', { ...store.routine('learn-a-scale')!.items[0], loops: 40 })
   store.updateSettings({ bpm: 80 })
-  expect(store.routine('warm-up')!.items[0]).toMatchObject({ loops: 40, bpm: 80 })
+  expect(store.routine('learn-a-scale')!.items[0]).toMatchObject({ loops: 40, bpm: 80 })
 })
 
 test('one key for the whole routine', () => {
@@ -125,6 +128,33 @@ test('changing or deleting your own exercise reaches every routine that uses it'
   store.deleteExercise('c1')
   expect(store.data.exercises).toEqual([])
   expect(store.routine('r1')!.items.map(i => i.id)).toEqual([item.id])
+})
+
+test('choosing the warm-up exercises', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  const ids = () => createStore(storage).routine('warm-up')!.items.map(i => i.id)
+  const start = store.routine('warm-up')!.items.map(i => i.id)
+  expect(start).toEqual(['open-strings', 'string-crossing', 'drill-1234'])
+  store.chooseWarmUp('spider', true)
+  store.chooseWarmUp('string-crossing', false)
+  expect(ids()).toEqual(['open-strings', 'drill-1234', 'spider'])
+  store.updateItem('warm-up', { ...store.routine('warm-up')!.items[2], loops: 5 })
+  store.chooseWarmUp('spider', false)
+  store.chooseWarmUp('spider', true)
+  expect(store.routine('warm-up')!.items[2].loops).toBe(5)
+})
+
+test('your own exercises can be part of the warm-up', () => {
+  const store = createStore(memory())
+  const own = { id: 'c1', name: 'Mine', updatedAt: '', notes: [{ string: 0, fret: 5, ticks: 6 }] }
+  store.saveExercise(own)
+  expect(store.routine('warm-up')!.items).toHaveLength(3)
+  store.chooseWarmUp('c1', true)
+  store.saveExercise({ ...own, name: 'Renamed' })
+  expect(store.routine('warm-up')!.items[3]).toMatchObject({ id: 'c1', exercise: { name: 'Renamed' } })
+  store.deleteExercise('c1')
+  expect(store.routine('warm-up')!.items).toHaveLength(3)
 })
 
 test('settings are saved', () => {

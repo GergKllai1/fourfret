@@ -68,7 +68,7 @@
     </label>
     <h3>When speeding up</h3>
     <ClimbFields climb={settings.climb} onchange={climb => store.updateSettings({ climb })} />
-    <p class="dim">The warm-up always keeps its tempo.</p>
+    <p class="dim">The warm-up stays slow: it starts at 60 BPM at most and keeps its tempo.</p>
   </section>
 
   <section class="card">

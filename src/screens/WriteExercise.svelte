@@ -98,6 +98,7 @@
     const own = { id, name: name.trim() || 'My exercise', notes }
     store.saveExercise({ ...own, updatedAt: '' })
     const routine = store.routine(routineId)
+    if (!saved && routineId === 'warm-up') store.chooseWarmUp(id, true)
     if (!saved && routine && !store.isBuiltin(routineId)) {
       const item = newItem(crypto.randomUUID(), { kind: 'custom', ...own }, $state.snapshot(store.data.settings))
       store.saveRoutine({ ...routine, items: [...routine.items, item] })
@@ -105,7 +106,7 @@
     close()
   }
   function deleteSaved() {
-    if (!confirm(`Delete “${saved!.name}”? It also disappears from the routines that use it.`)) return
+    if (!confirm(`Delete “${saved!.name}”? It also disappears from the warm-up and the routines that use it.`)) return
     store.deleteExercise(saved!.id)
     close()
   }

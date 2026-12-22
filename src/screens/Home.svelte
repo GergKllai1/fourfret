@@ -51,7 +51,9 @@
   <section class="routine">
     <div class="head">
       <h2>{routine.name}</h2>
-      {#if store.isBuiltin(routine.id)}
+      {#if routine.id === 'warm-up'}
+        <a class="link" href={href({ name: 'warm-up' })}>Choose exercises</a>
+      {:else if store.isBuiltin(routine.id)}
         <button class="link" onclick={() => edit(store.copyRoutine(routine.id).id)}>Edit a copy</button>
       {:else}
         <button class="link" onclick={() => edit(routine.id)}>Edit</button>
@@ -91,7 +93,7 @@
         {/each}
       </ol>
     {:else}
-      <p>Nothing here yet. Tap Edit to add an exercise.</p>
+      <p>Nothing here yet. Tap {routine.id === 'warm-up' ? 'Choose exercises' : 'Edit'} to add one.</p>
     {/if}
   </section>
 

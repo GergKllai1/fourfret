@@ -152,7 +152,7 @@ export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Finge
     return { exercise, shape: open, notes: timed(open.flatMap(n => Array<FretNote>(perBar).fill(n))) }
   }
   if (exercise.kind === 'stringCrossing') {
-    return { exercise, shape: open, notes: timed([0, 1, 2, 3, 2, 1].map(s => open[s])) }
+    return { exercise, shape: open, notes: timed([0, 1, 2, 3, 3, 2, 1, 0].map(s => open[s])) }
   }
 
   const startFret = Math.min(exercise.startFret, maxFret - 3)
@@ -214,8 +214,8 @@ export function exerciseTitle(exercise: Exercise): { title: string; about: strin
         about: `Each finger on a different string, frets ${exercise.startFret} to ${exercise.startFret + 3}.`,
       }
     case 'openStrings':
-      return { title: 'Open strings', about: 'One string at a time. Plucking hand only.' }
+      return { title: 'Open strings', about: 'Alternate two plucking fingers, all notes equally loud.' }
     case 'stringCrossing':
-      return { title: 'String crossing', about: 'One note per string, low to high and back. Plucking hand only.' }
+      return { title: 'String crossing', about: 'Alternate fingers going up, then drag one finger back down.' }
   }
 }
