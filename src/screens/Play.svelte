@@ -1,0 +1,290 @@
+<script lang="ts">
+  import { tick } from 'svelte'
+  import { MediaQuery } from 'svelte/reactivity'
+  import Fretboard from '../components/Fretboard.svelte'
+  import Tab from '../components/Tab.svelte'
+  import TempoControls from '../components/TempoControls.svelte'
+  import Volume from '../components/Volume.svelte'
+  import type { Item } from '../lib/data'
+  import { buildLoop, exerciseTitle } from '../lib/music/exercises'
+  import { player } from '../lib/player/player.svelte'
+  import { go, href } from '../lib/router.svelte'
+  import { itemSeconds, lengthText } from '../lib/routines'
+  import { store } from '../lib/store.svelte'
+
+  let { routineId, item: index }: { routineId: string; item: number } = $props()
+
+  const wide = new MediaQuery('min-width: 900px')
+  let showTab = $state(false)
+  let finished = $state(false)
+
+  // Saving re-creates the screen object, so compare the place itself.
+  const place = $derived(`${routineId}/${index}`)
+  const routine = $derived(store.routine(routineId)!)
+  const item = $derived(routine.items[index])
+  const settings = $derived(store.data.settings)
+  const loop = $derived(buildLoop(item.exercise, settings.maxFret, store.data.fingerings))
+  const seconds = $derived(routine.items.map(i => itemSeconds(i, settings.maxFret, store.data.fingerings)))
+  const progress = $derived.by(() => {
+    if (!player.playing) return seconds[index] ? `About ${lengthText([seconds[index]])}` : 'Until you stop'
+    const { climb, loops } = item
+    if (!climb) return loops ? `Loop ${player.loop} of ${Math.max(loops, player.loop)}` : `Loop ${player.loop}`
+    if (player.held) return `Staying at ${player.bpm}`
+    if (player.bpm >= climb.target) return `Last loops, ${player.loop} of ${climb.lastLoops}`
+    return `Loop ${player.loop} of ${climb.everyLoops}, then ${Math.min(climb.target, player.bpm + climb.step)}`
+  })
+  const heading = $derived(exerciseTitle(loop.exercise))
+  const current = $derived(player.playing ? loop.notes[player.index] : null)
+  const root = $derived(loop.exercise.kind === 'scale' ? loop.exercise.root : null)
+
+  $effect(() => player.setVolumes(settings.noteVolume, settings.clickVolume))
+  $effect(() => {
+    void place
+    return () => {
+      player.stop()
+      finished = false
+    }
+  })
+
+  const save = (change: Partial<Item>) => store.updateItem(routineId, { ...item, ...change })
+  const at = (i: number) => ({ name: 'play' as const, routineId, item: i })
+
+  function start() {
+    finished = false
+    void player.play(loop, { bpm: item.bpm, climb: item.climb, loops: item.loops, onDone: next })
+  }
+  async function next() {
+    if (index + 1 >= routine.items.length) {
+      finished = true
+      return
+    }
+    go(at(index + 1), { replace: true })
+    await tick()
+    start()
+  }
+  const toggle = () => (player.playing ? player.stop() : start())
+
+  function setBpm(bpm: number) {
+    save({ bpm })
+    if (player.playing) player.setBpm(bpm)
+  }
+  function setClimb(climb: Item['climb']) {
+    save({ climb })
+    player.setClimb(climb)
+    if (!climb) player.setHeld(false)
+  }
+
+  function setLoops(loops: Item['loops']) {
+    save({ loops })
+    player.setLoops(loops)
+  }
+
+  function onkeydown(event: KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    if ((event.target as Element).closest?.('input, select, dialog, button, a, [role=button]')) return
+    if (event.code === 'Space') {
+      event.preventDefault()
+      if (!event.repeat) toggle()
+    } else if (event.key.toLowerCase() === 'h') {
+      if (player.playing && item.climb) player.setHeld(!player.held)
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      const bpm = player.playing ? player.bpm : item.bpm
+      setBpm(Math.min(200, Math.max(40, bpm + (event.key === 'ArrowUp' ? 1 : -1))))
+    }
+  }
+  // After a mouse click, Space should start and stop, not press the last button again.
+  function releaseFocus() {
+    if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
+  }
+</script>
+
+<svelte:window {onkeydown} onpointerup={releaseFocus} />
+
+<main class={{ wide: wide.current }}>
+  <nav>
+    <a class="link" href={href({ name: 'home' })}>{routine.name}</a>
+    <div>
+      {#if !wide.current}
+        <button class="link" onclick={() => (showTab = !showTab)}>{showTab ? 'Show fretboard' : 'Show tab'}</button>
+      {/if}
+      <Volume />
+    </div>
+  </nav>
+
+  {#if routine.items.length > 1}
+    <ol>
+      {#each routine.items as step, i (step.id)}
+        <li style:flex-grow={seconds[i] ?? 180}>
+          <a
+            href={href(at(i))}
+            aria-label="{i + 1} of {routine.items.length}: {exerciseTitle(buildLoop(step.exercise, settings.maxFret, store.data.fingerings).exercise).title}"
+            aria-current={i === index ? 'step' : undefined}><span></span></a
+          >
+        </li>
+      {/each}
+    </ol>
+  {/if}
+
+  <header>
+    <div>
+      <h1>{heading.title}</h1>
+      <p>{heading.about}</p>
+    </div>
+  </header>
+
+  <section class="view">
+    {#if wide.current || !showTab}
+      <Fretboard shape={loop.shape} {current} {root} maxFret={settings.maxFret} />
+    {/if}
+    {#if wide.current || showTab}
+      <div class="tab"><Tab notes={loop.notes} index={player.playing ? player.index : -1} /></div>
+    {/if}
+  </section>
+
+  <section class="controls">
+    <TempoControls
+      bpm={player.playing ? player.bpm : item.bpm}
+      climb={item.climb}
+      loops={item.loops}
+      onbpm={setBpm}
+      onclimb={setClimb}
+      onloops={setLoops}
+    />
+    <div class="actions">
+      {#if item.climb}
+        <button
+          class="hold"
+          aria-pressed={player.held}
+          disabled={!player.playing}
+          onclick={() => player.setHeld(!player.held)}
+        >
+          {player.held ? 'Holding' : 'Hold'}
+        </button>
+      {/if}
+      <button class="primary big" aria-label={player.playing ? 'Stop' : 'Play'} onclick={toggle}>
+        <span>{player.countIn || (player.playing ? 'Stop' : 'Play')}</span>
+        <small>{progress}</small>
+      </button>
+    </div>
+    {#if wide.current}<p class="dim keys">Space: play or stop. H: hold. Up and down: tempo.</p>{/if}
+    <p class="message" aria-live="polite">
+      {#if player.failed}The sound couldn’t start. Tap Play again.{:else if finished}Routine done. Nice work.{/if}
+    </p>
+  </section>
+</main>
+
+<style>
+  main {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 560px;
+  }
+  nav,
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 16px 0;
+  }
+  nav div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  header {
+    padding: 0 16px 10px;
+  }
+  ol {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0 16px;
+    list-style: none;
+  }
+  li {
+    flex: 1 1 0;
+  }
+  li a {
+    display: block;
+    padding: 17px 0;
+  }
+  li span {
+    display: block;
+    height: 10px;
+    border-radius: 5px;
+    background: var(--ink);
+    opacity: 0.25;
+  }
+  [aria-current] span {
+    background: var(--accent);
+    opacity: 1;
+  }
+  .view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: var(--card);
+  }
+  .tab {
+    padding: 8px 16px;
+  }
+  .controls {
+    --control: var(--soft);
+    display: grid;
+    gap: 10px;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    background: var(--card);
+  }
+  .actions {
+    display: flex;
+    gap: 12px;
+  }
+  .actions button {
+    flex: 1;
+    min-height: 58px;
+    border-radius: 29px;
+    font-weight: 700;
+  }
+  .actions .primary {
+    flex: 1.8;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+  small {
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .hold[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--card);
+  }
+  .message:empty {
+    display: none;
+  }
+  .message {
+    text-align: center;
+  }
+
+  .wide nav,
+  .wide ol,
+  .wide header,
+  .wide .controls,
+  .wide .tab {
+    padding-left: max(40px, 50vw - 590px);
+    padding-right: max(40px, 50vw - 590px);
+  }
+  .wide .controls {
+    grid-template-columns: 260px 1fr 1fr;
+    align-items: start;
+    column-gap: 40px;
+  }
+  .wide .keys {
+    grid-column: 1 / -1;
+  }
+</style>
