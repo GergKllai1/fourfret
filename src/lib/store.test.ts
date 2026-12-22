@@ -1,0 +1,163 @@
+import { expect, test } from 'vitest'
+import { BUILTINS } from './builtins'
+import type { Fingering } from './music/routes'
+import { createStore } from './store.svelte'
+
+function memory(initial: Record<string, string> = {}) {
+  const items = { ...initial }
+  return { items, getItem: (k: string) => items[k] ?? null, setItem: (k: string, v: string) => void (items[k] = v) }
+}
+const fingering: Fingering = {
+  id: 'f1', name: 'Mine', updatedAt: '2026-01-01T00:00:00.000Z', scale: 'major', range: 'oneOctave', route: 'standard',
+  rootString: 0, notes: [{ string: 0, offset: 0, finger: 2 }, { string: 0, offset: 2, finger: 4 }],
+}
+
+test('changes to a built-in item are remembered without touching the original', () => {
+  const storage = memory()
+  const original = structuredClone(BUILTINS)
+  const store = createStore(storage)
+  const [item] = store.routine('warm-up')!.items
+  store.updateItem('warm-up', { ...item, bpm: 80 })
+  expect(createStore(storage).routine('warm-up')!.items[0].bpm).toBe(80)
+  expect(createStore(storage).data.routines).toEqual([])
+  expect(BUILTINS).toEqual(original)
+})
+
+test('copying a built-in routine makes an editable one with the last-used settings', () => {
+  const store = createStore(memory())
+  store.updateItem('warm-up', { ...store.routine('warm-up')!.items[0], bpm: 80 })
+  const copy = store.copyRoutine('warm-up')
+  expect(copy).toMatchObject({ name: 'Warm-up (copy)' })
+  expect(copy.items[0].bpm).toBe(80)
+  expect(copy.items[0].id).not.toBe('warm-up-1')
+  expect(store.isBuiltin(copy.id)).toBe(false)
+  expect(store.isBuiltin('warm-up')).toBe(true)
+  expect(store.routines.map(r => r.name)).toEqual([...BUILTINS.map(r => r.name), 'Warm-up (copy)'])
+})
+
+test('editing and deleting a routine', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  store.saveRoutine({ id: 'r1', name: 'Mine', updatedAt: '2026-01-01T00:00:00.000Z', items: [] })
+  expect(store.routine('r1')!.updatedAt > '2026-01-01T00:00:00.000Z').toBe(true)
+  const [item] = BUILTINS[0].items
+  store.saveRoutine({ ...store.routine('r1')!, name: 'Renamed', items: [item] })
+  store.updateItem('r1', { ...item, loops: 9 })
+  expect(createStore(storage).routine('r1')).toMatchObject({ name: 'Renamed', items: [{ loops: 9 }] })
+  store.deleteRoutine('r1')
+  expect(createStore(storage).routine('r1')).toBeUndefined()
+})
+
+test('deleting a fingering clears it from every item that uses it', () => {
+  const store = createStore(memory())
+  store.saveFingering(fingering)
+  store.saveFingering({ ...fingering, name: 'Renamed' })
+  expect(store.data.fingerings.map(f => f.name)).toEqual(['Renamed'])
+  const item = store.routine('learn-a-scale')!.items[0]
+  if (item.exercise.kind !== 'scale') throw new Error('expected a scale')
+  store.updateItem('learn-a-scale', { ...item, exercise: { ...item.exercise, fingeringId: 'f1' } })
+  const copy = store.copyRoutine('learn-a-scale')
+  store.deleteFingering('f1')
+  expect(store.data.fingerings).toEqual([])
+  expect(store.routine('learn-a-scale')!.items[0].exercise).not.toHaveProperty('fingeringId')
+  expect(store.routine(copy.id)!.items[0].exercise).not.toHaveProperty('fingeringId')
+})
+
+test('ready-made routines follow the default tempo and mode', () => {
+  const store = createStore(memory())
+  const climb = { step: 2, everyLoops: 4, target: 120, lastLoops: 8 }
+  store.updateSettings({ bpm: 80, speedUp: true, climb })
+  const modes = (id: string) => store.routine(id)!.items.map(i => [i.bpm, i.climb])
+  expect(modes('learn-a-scale')).toEqual(Array(4).fill([80, climb]))
+  expect(modes('warm-up')).toEqual(Array(3).fill([80, null]))
+  store.updateSettings({ speedUp: false })
+  expect(modes('learn-a-scale')).toEqual(Array(4).fill([80, null]))
+})
+
+test('a changed ready-made exercise still follows the defaults it did not change', () => {
+  const store = createStore(memory())
+  store.updateItem('warm-up', { ...store.routine('warm-up')!.items[0], loops: 40 })
+  store.updateSettings({ bpm: 80 })
+  expect(store.routine('warm-up')!.items[0]).toMatchObject({ loops: 40, bpm: 80 })
+})
+
+test('one key for the whole routine', () => {
+  const store = createStore(memory())
+  const scales = (id: string) =>
+    store.routine(id)!.items.flatMap(({ exercise: e }) => (e.kind === 'scale' ? [[e.root, e.scale, e.pattern]] : []))
+  store.setKey('learn-a-scale', { root: 0 })
+  store.setKey('learn-a-scale', { scale: 'minorPentatonic' })
+  store.updateSettings({ bpm: 80 })
+  expect(store.routine('learn-a-scale')!.items[0].bpm).toBe(80)
+  const patterns = ['straight', 'straight', 'thirds', 'arpeggio']
+  expect(scales('learn-a-scale')).toEqual(patterns.map(p => [0, 'minorPentatonic', p]))
+  const copy = store.copyRoutine('learn-a-scale')
+  store.setKey(copy.id, { root: 2 })
+  expect(scales(copy.id).map(s => s[0])).toEqual([2, 2, 2, 2])
+  expect(scales('learn-a-scale').map(s => s[0])).toEqual([0, 0, 0, 0])
+})
+
+test('a new key wins over a saved fingering that does not fit it', () => {
+  const store = createStore(memory())
+  // Ends 17 frets above its root, so it only fits the lowest keys.
+  store.saveFingering({ ...fingering, notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 17, finger: 4 }] })
+  const [item] = store.routine('learn-a-scale')!.items
+  store.updateItem('learn-a-scale', { ...item, exercise: { ...item.exercise, fingeringId: 'f1' } as typeof item.exercise })
+  store.setKey('learn-a-scale', { root: 5 })
+  expect(store.routine('learn-a-scale')!.items[0].exercise).toMatchObject({ root: 5, fingeringId: 'f1' })
+  store.setKey('learn-a-scale', { root: 0 })
+  expect(store.routine('learn-a-scale')!.items[0].exercise).toMatchObject({ root: 0 })
+  expect(store.routine('learn-a-scale')!.items[0].exercise).not.toHaveProperty('fingeringId')
+})
+
+test('settings are saved', () => {
+  const storage = memory()
+  createStore(storage).updateSettings({ maxFret: 24 })
+  expect(createStore(storage).data.settings).toMatchObject({ maxFret: 24, noteVolume: 0.7 })
+})
+
+test('unreadable data is set aside', () => {
+  const storage = memory({ fourfret: '{broken' })
+  const store = createStore(storage)
+  expect(storage.items['fourfret-broken']).toBe('{broken')
+  expect(store.data.routines).toEqual([])
+  expect(store.notice).toBe('Your saved data couldn’t be read, so Fourfret started fresh.')
+})
+
+test('export and import', () => {
+  const store = createStore(memory())
+  store.copyRoutine('warm-up')
+  const file = store.exportJson()
+  const other = createStore(memory())
+  expect(other.importJson(file)).toBe(true)
+  expect(other.data.routines).toEqual(store.data.routines)
+  const before = other.exportJson()
+  expect(other.importJson('not a file')).toBe(false)
+  expect(other.exportJson()).toBe(before)
+})
+
+const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError') } }
+const blocked = { getItem: () => { throw new Error('SecurityError') }, setItem: () => { throw new Error('SecurityError') } }
+test.each([['missing', null], ['full', full], ['blocked', blocked]])('works in memory when storage is %s', (_, storage) => {
+  const store = createStore(storage)
+  const copy = store.copyRoutine('warm-up')
+  expect(store.routine(copy.id)).toBeDefined()
+  expect(store.notice).toBe('Changes can’t be saved in this browser. Export them to keep them.')
+})
+
+test('reloading picks up another tab’s changes', () => {
+  const storage = memory()
+  const [one, two] = [createStore(storage), createStore(storage)]
+  const copy = one.copyRoutine('warm-up')
+  two.reload()
+  expect(two.routine(copy.id)).toBeDefined()
+})
+
+test('reloading keeps changes that could not be saved', () => {
+  for (const storage of [full, blocked]) {
+    const store = createStore(storage)
+    const copy = store.copyRoutine('warm-up')
+    store.reload()
+    expect(store.routine(copy.id)).toBeDefined()
+  }
+})
