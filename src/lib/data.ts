@@ -1,0 +1,197 @@
+import { buildLoop, loopSeconds, type Exercise } from './music/exercises'
+import type { Fingering } from './music/routes'
+import { OPEN_STRINGS, SCALES } from './music/scales'
+
+export interface Climb {
+  step: number
+  everyLoops: number
+  target: number
+  /** Loops at the target before the exercise ends. */
+  lastLoops: number
+}
+
+export interface Item {
+  id: string
+  exercise: Exercise
+  /** How many to play at a steady tempo. Null plays until stopped. */
+  loops: number | null
+  bpm: number
+  /** Null keeps the tempo. */
+  climb: Climb | null
+}
+
+export interface Routine {
+  id: string
+  name: string
+  updatedAt: string
+  items: Item[]
+}
+
+export const FRET_COUNTS = [20, 21, 22, 24] as const
+
+export interface Settings {
+  maxFret: (typeof FRET_COUNTS)[number]
+  noteVolume: number
+  clickVolume: number
+  /** Where a new exercise starts. */
+  bpm: number
+  climb: Climb
+  speedUp: boolean
+}
+
+export interface AppData {
+  version: 1
+  routines: Routine[]
+  fingerings: Fingering[]
+  settings: Settings
+  /** What was changed in the items of built-in routines, by `routineId/itemId`. */
+  lastUsed: Record<string, Partial<Item>>
+}
+
+export const MIN_BPM = 40
+export const MAX_BPM = 200
+
+export const emptyData = (): AppData => ({
+  version: 1,
+  routines: [],
+  fingerings: [],
+  settings: {
+    maxFret: 20,
+    noteVolume: 0.7,
+    clickVolume: 0.7,
+    bpm: 60,
+    climb: { step: 5, everyLoops: 2, target: 100, lastLoops: 2 },
+    speedUp: false,
+  },
+  lastUsed: {},
+})
+
+type Fields = Record<string, unknown>
+
+const isObject = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isText = (v: unknown): v is string => typeof v === 'string'
+const isNumber = (v: unknown, min: number, max: number) => typeof v === 'number' && v >= min && v <= max
+const isWhole = (v: unknown, min: number, max: number) => Number.isInteger(v) && isNumber(v, min, max)
+const isOneOf = (v: unknown, options: readonly unknown[]) => options.includes(v)
+const isDate = (v: unknown) => isText(v) && !Number.isNaN(Date.parse(v))
+const isListOf = (v: unknown, check: (entry: unknown) => boolean) => Array.isArray(v) && v.every(check)
+const haveUniqueIds = (v: unknown) => Array.isArray(v) && new Set(v.map(e => e.id)).size === v.length
+
+const SCALE_IDS = SCALES.map(s => s.id)
+const RANGES = ['oneOctave', 'twoOctaves', 'fullBox']
+const ROUTES = ['standard', 'threePerString']
+
+function isExercise(v: unknown): boolean {
+  if (!isObject(v) || !isOneOf(v.subdivision, ['eighths', 'triplets', 'sixteenths'])) return false
+  switch (v.kind) {
+    case 'scale':
+      return (
+        isWhole(v.root, 0, 11) &&
+        isOneOf(v.scale, SCALE_IDS) &&
+        isOneOf(v.range, RANGES) &&
+        isOneOf(v.route, ROUTES) &&
+        isOneOf(v.pattern, ['straight', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4', 'arpeggio']) &&
+        isOneOf(v.direction, ['upDown', 'up', 'down']) &&
+        (v.fingeringId === undefined || isText(v.fingeringId))
+      )
+    case 'chromatic':
+      return isWhole(v.startFret, 1, 24) && Array.isArray(v.order) && v.order.toSorted().join() === '1,2,3,4'
+    case 'spider':
+      return isWhole(v.startFret, 1, 24)
+    default:
+      return isOneOf(v.kind, ['openStrings', 'stringCrossing'])
+  }
+}
+
+const isClimb = (v: unknown) =>
+  isObject(v) &&
+  isWhole(v.step, 1, 20) &&
+  isWhole(v.everyLoops, 1, 16) &&
+  isWhole(v.target, MIN_BPM, MAX_BPM) &&
+  isWhole(v.lastLoops, 1, 99)
+
+const isItem = (v: unknown): boolean =>
+  isObject(v) &&
+  isText(v.id) &&
+  isExercise(v.exercise) &&
+  (v.loops === null || isWhole(v.loops, 1, 999)) &&
+  isWhole(v.bpm, MIN_BPM, MAX_BPM) &&
+  (v.climb === null || isClimb(v.climb))
+
+const VALID_ITEM: Item = { id: '', exercise: { kind: 'openStrings', subdivision: 'eighths' }, loops: 1, bpm: 60, climb: null }
+const isItemChange = (v: unknown) => isObject(v) && isItem({ ...VALID_ITEM, ...v })
+
+const isRoutine = (v: unknown): boolean =>
+  isObject(v) && isText(v.id) && isText(v.name) && isDate(v.updatedAt) && isListOf(v.items, isItem) && haveUniqueIds(v.items)
+
+function isFingering(v: unknown): boolean {
+  if (!isObject(v) || !isText(v.id) || !isText(v.name) || !isDate(v.updatedAt)) return false
+  if (!isOneOf(v.range, RANGES) || !isOneOf(v.route, ROUTES) || !isWhole(v.rootString, 0, 3)) return false
+  const intervals = SCALES.find(s => s.id === v.scale)?.intervals
+  if (!intervals || !Array.isArray(v.notes) || v.notes.length < 2) return false
+  const rootPitch = OPEN_STRINGS[v.rootString as number]
+  return v.notes.every(
+    n =>
+      isObject(n) &&
+      isWhole(n.string, 0, 3) &&
+      isWhole(n.offset, -24, 24) &&
+      isWhole(n.finger, 0, 4) &&
+      intervals.includes((OPEN_STRINGS[n.string as number] + (n.offset as number) - rootPitch + 48) % 12),
+  )
+}
+
+const isSettings = (v: unknown) =>
+  isObject(v) &&
+  isOneOf(v.maxFret, FRET_COUNTS) &&
+  isNumber(v.noteVolume, 0, 1) &&
+  isNumber(v.clickVolume, 0, 1) &&
+  isWhole(v.bpm, MIN_BPM, MAX_BPM) &&
+  isClimb(v.climb) &&
+  typeof v.speedUp === 'boolean'
+
+const isAppData = (v: unknown): v is AppData =>
+  isObject(v) &&
+  v.version === 1 &&
+  isListOf(v.routines, isRoutine) &&
+  haveUniqueIds(v.routines) &&
+  isListOf(v.fingerings, isFingering) &&
+  haveUniqueIds(v.fingerings) &&
+  isSettings(v.settings) &&
+  isObject(v.lastUsed) &&
+  Object.values(v.lastUsed).every(isItemChange)
+
+/** Fills in what older versions didn't save. Exercises used to end after a number of minutes. */
+function upgrade(data: any) {
+  data.settings = { ...emptyData().settings, ...data.settings }
+  for (const item of [...data.routines.flatMap((r: any) => r.items), ...Object.values<any>(data.lastUsed)]) {
+    if (item.climb) item.climb = { lastLoops: 2, ...item.climb }
+    if (item.minutes === undefined) continue
+    item.loops = Math.max(1, Math.round((item.minutes * 60) / loopSeconds(buildLoop(item.exercise, 24, []), item.bpm)))
+    delete item.minutes
+  }
+  return data
+}
+
+/** Reads saved or exported data, or returns null when any part of it is invalid. */
+export function parseData(raw: string): AppData | null {
+  try {
+    const data: unknown = upgrade(JSON.parse(raw))
+    return isAppData(data) ? data : null
+  } catch {
+    return null
+  }
+}
+
+function mergeById<T extends { id: string; updatedAt: string }>(current: T[], imported: T[]): T[] {
+  const kept = current.map(entry => {
+    const other = imported.find(e => e.id === entry.id)
+    return other && Date.parse(other.updatedAt) > Date.parse(entry.updatedAt) ? other : entry
+  })
+  return [...kept, ...imported.filter(e => !current.some(c => c.id === e.id))]
+}
+
+export const mergeImport = (current: AppData, imported: AppData): AppData => ({
+  ...current,
+  routines: mergeById(current.routines, imported.routines),
+  fingerings: mergeById(current.fingerings, imported.fingerings),
+})

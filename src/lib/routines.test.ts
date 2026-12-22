@@ -1,0 +1,40 @@
+import { expect, test } from 'vitest'
+import { BUILTINS } from './builtins'
+import type { Item } from './data'
+import { commonKey, defaultLoops, itemSeconds, lengthText } from './routines'
+
+const drill: Item = {
+  id: 'i1', exercise: { kind: 'chromatic', order: [1, 2, 3, 4], startFret: 5, subdivision: 'eighths' },
+  loops: 10, bpm: 60, climb: null,
+}
+const climb = { step: 20, everyLoops: 2, target: 100, lastLoops: 3 }
+const seconds = (change: Partial<Item>) => itemSeconds({ ...drill, ...change }, 20, [])
+
+test('how long an exercise takes', () => {
+  expect(seconds({})).toBeCloseTo(160)
+  expect(seconds({ bpm: 120 })).toBeCloseTo(80)
+  expect(seconds({ loops: null })).toBeNull()
+  expect(seconds({ climb })).toBeCloseTo(2 * 16 + 2 * 12 + 3 * 9.6)
+  expect(seconds({ climb, loops: null, bpm: 120 })).toBeCloseTo(3 * 8)
+})
+
+test('ready-made routines are about as long as planned', () => {
+  const text = (items: Item[]) => lengthText(items.map(i => itemSeconds(i, 20, [])))
+  expect(BUILTINS.map(r => text(r.items))).toEqual(['5 min', '10 min'])
+  expect(lengthText([10])).toBe('1 min')
+  expect(lengthText([10, null])).toBe('Until you stop')
+})
+
+test('long loops get fewer repeats', () => {
+  expect(defaultLoops(drill.exercise)).toBe(10)
+  expect(defaultLoops({ kind: 'spider', startFret: 1, subdivision: 'eighths' })).toBe(20)
+})
+
+test('the key a routine shares', () => {
+  const [warmUp, learn] = BUILTINS
+  expect(commonKey(learn.items)).toEqual({ root: 7, scale: 'major' })
+  expect(commonKey([drill])).toBeNull()
+  const [first, ...rest] = learn.items
+  const inC = { ...first, exercise: { ...first.exercise, root: 0 } as Item['exercise'] }
+  expect(commonKey([inC, ...rest, ...warmUp.items])).toEqual({ root: null, scale: 'major' })
+})
