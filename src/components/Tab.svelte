@@ -1,26 +1,31 @@
 <script lang="ts">
-  import type { FretNote } from '../lib/music/routes'
+  import { LENGTHS, type TabNote } from '../lib/music/tab'
   import { STRING_NAMES } from '../lib/music/scales'
 
   interface Props {
-    notes: FretNote[]
+    notes: (Omit<TabNote, 'ticks'> & { ticks?: number })[]
     /** The highlighted note, or -1 for none. */
     index: number
     /** Makes the notes tappable and shows them all in one scrolling row. */
     onselect?: (index: number) => void
+    /** Writes the length under each note. */
+    rhythm?: boolean
   }
-  let { notes, index, onselect }: Props = $props()
+  let { notes, index, onselect, rhythm = false }: Props = $props()
 
   const GAP = 46
   const LEFT = 44
   const ROW = 32
   const TOP = 20
 
+  const height = $derived(3 * ROW + 2 * TOP + (rhythm ? 22 : 0))
+  const lengthOf = (ticks?: number) => LENGTHS.find(l => l.ticks === ticks)?.short ?? ''
+  const row = (note: Props['notes'][number]) => (note.rest ? 1.5 : 3 - note.string)
   let width = $state(320)
   const perPage = $derived(Math.max(4, Math.floor((width - LEFT) / GAP)))
   const first = $derived(onselect ? 0 : Math.floor(Math.max(0, index) / perPage) * perPage)
   const shown = $derived(onselect ? notes : notes.slice(first, first + perPage))
-  const drawn = $derived(onselect ? LEFT + notes.length * GAP : width)
+  const drawn = $derived(onselect ? Math.max(width, LEFT + notes.length * GAP) : width)
 
   function pressed(event: KeyboardEvent, i: number) {
     if (event.key !== 'Enter' && event.key !== ' ') return
@@ -30,7 +35,7 @@
 </script>
 
 <div class="tab" bind:clientWidth={width}>
-  <svg width={drawn} height={3 * ROW + 2 * TOP} role={onselect ? 'group' : 'img'} aria-label="Tab">
+  <svg width={drawn} {height} role={onselect ? 'group' : 'img'} aria-label="Tab">
     {#each STRING_NAMES as name, string (name)}
       {const y = $derived(TOP + (3 - string) * ROW)}
       <text class="name" x="10" {y}>{name}</text>
@@ -38,7 +43,7 @@
     {/each}
     {#each shown as note, i (first + i)}
       {const x = $derived(LEFT + i * GAP + 4)}
-      {const y = $derived(TOP + (3 - note.string) * ROW)}
+      {const y = $derived(TOP + row(note) * ROW)}
       {const on = $derived(first + i === index)}
       {#if onselect}
         <g
@@ -46,20 +51,21 @@
           role="button"
           tabindex="0"
           aria-pressed={on}
-          aria-label="Note {i + 1}: {STRING_NAMES[note.string]} string, fret {note.fret}"
+          aria-label={note.rest ? `Note ${i + 1}: rest` : `Note ${i + 1}: ${STRING_NAMES[note.string]} string, fret ${note.fret}`}
           onclick={() => onselect(i)}
           onkeydown={event => pressed(event, i)}
         >
-          <rect x={x - GAP / 2} y="0" width={GAP} height={3 * ROW + 2 * TOP} />
+          <rect x={x - GAP / 2} y="0" width={GAP} {height} />
           <circle cx={x} cy={y} r="15" />
-          <text {x} {y}>{note.fret}</text>
+          <text class={{ rest: note.rest }} {x} {y}>{note.rest ? 'rest' : note.fret}</text>
         </g>
       {:else}
         <g class={['note', { on }]}>
           <circle cx={x} cy={y} r="15" />
-          <text {x} {y}>{note.fret}</text>
+          <text class={{ rest: note.rest }} {x} {y}>{note.rest ? 'rest' : note.fret}</text>
         </g>
       {/if}
+      {#if rhythm}<text class="name" {x} y={height - 17}>{lengthOf(note.ticks)}</text>{/if}
     {/each}
   </svg>
 </div>
@@ -83,6 +89,9 @@
   }
   .note text {
     font-size: 17px;
+  }
+  .note .rest {
+    font-size: 13px;
   }
   .note circle {
     fill: var(--card);

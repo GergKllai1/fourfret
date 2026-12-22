@@ -12,8 +12,10 @@
     /** Makes these spots tappable and shows the whole neck. */
     selectable?: (string: number, fret: number) => boolean
     onselect?: (string: number, fret: number) => void
+    /** Shows only the notes of the shape among the tappable spots. */
+    bare?: boolean
   }
-  let { shape, root, maxFret, current = null, mini = false, selectable, onselect }: Props = $props()
+  let { shape, root, maxFret, current = null, mini = false, selectable, onselect, bare = false }: Props = $props()
 
   const STRINGS = [0, 1, 2, 3]
   const MARKED = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]
@@ -26,7 +28,7 @@
     if (selectable) return { first: 1, last: maxFret }
     const fretted = shape.map(n => n.fret).filter(f => f > 0)
     if (fretted.length === 0) return { first: 1, last: 4 }
-    return { first: Math.max(1, Math.min(...fretted) - 1), last: Math.min(maxFret, Math.max(...fretted) + 1) }
+    return { first: Math.max(1, Math.min(...fretted) - 1), last: Math.max(...fretted, Math.min(maxFret, Math.max(...fretted) + 1)) }
   })
   const count = $derived(frets.last - frets.first + 1)
   /** Room for open strings, or just for the nut. */
@@ -119,7 +121,7 @@
         {const p = $derived(at(string, fret))}
         {#if selectable?.(string, fret)}
           <g
-            class={['spot', { root: pitchClass(string, fret) === root }]}
+            class={['spot', { root: pitchClass(string, fret) === root, hidden: bare && !shape.some(n => n.string === string && n.fret === fret) }]}
             role="button"
             tabindex="0"
             aria-label="{STRING_NAMES[string]} string, fret {fret}"
@@ -229,6 +231,9 @@
   }
   .spot rect {
     fill: transparent;
+  }
+  .spot.hidden:not(:hover, :focus-visible) circle {
+    opacity: 0;
   }
   .spot circle {
     fill: var(--dot);

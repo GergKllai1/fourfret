@@ -13,7 +13,7 @@
 
   let { routineId }: { routineId: string } = $props()
 
-  const KINDS = { scale: 'Scale', chromatic: 'Finger drill', spider: 'Spider', openStrings: 'Open strings', stringCrossing: 'String crossing' }
+  const KINDS = { scale: 'Scale', chromatic: 'Finger drill', spider: 'Spider', openStrings: 'Open strings', stringCrossing: 'String crossing', custom: '' }
   const routine = $derived(store.routine(routineId)!)
   let opened = $state('')
 
@@ -21,7 +21,14 @@
   const update = (item: Item, change: Partial<Item>) => store.updateItem(routineId, { ...item, ...change })
 
   function add(event: Event & { currentTarget: HTMLSelectElement }) {
-    const item = newItem(crypto.randomUUID(), NEW_EXERCISES[Number(event.currentTarget.value)], $state.snapshot(store.data.settings))
+    const { value } = event.currentTarget
+    if (value === 'write') {
+      go({ name: 'write', routineId, exerciseId: 'new' })
+      return
+    }
+    const own = $state.snapshot(store.data.exercises).find(e => e.id === value)
+    const exercise = own ? { kind: 'custom' as const, id: own.id, name: own.name, notes: own.notes } : NEW_EXERCISES[Number(value)]
+    const item = newItem(crypto.randomUUID(), exercise, $state.snapshot(store.data.settings))
     const key = commonKey(routine.items)
     if (item.exercise.kind === 'scale' && key) {
       item.exercise.root = key.root ?? item.exercise.root
@@ -82,6 +89,7 @@
           <summary onclick={event => toggle(event, item.id)}><ExerciseSummary {item} /></summary>
           <div class="fields">
             <ExerciseSettings
+              {routineId}
               button="Change the exercise"
               {exercise}
               onchange={exercise => update(item, { exercise })}
@@ -118,6 +126,12 @@
   <select aria-label="Add exercise" value="" onchange={add}>
     <option value="" disabled>Add exercise…</option>
     {#each NEW_EXERCISES as exercise, i (i)}<option value={i}>{KINDS[exercise.kind]}</option>{/each}
+    {#if store.data.exercises.length}
+      <optgroup label="Your own">
+        {#each store.data.exercises as { id, name } (id)}<option value={id}>{name}</option>{/each}
+      </optgroup>
+    {/if}
+    <option value="write">Write your own…</option>
   </select>
   <button class="delete" onclick={remove}>Delete routine</button>
 </main>

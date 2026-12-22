@@ -180,3 +180,22 @@ test('a fingering too short for its pattern plays straight', () => {
   }
   expect(pos(buildLoop({ ...g, pattern: 'thirds', fingeringId: 'short' }, 20, [short]))).toBe('0:3 0:5 0:3')
 })
+
+test('your own exercise plays as written, filled up to a whole bar', () => {
+  const own: Exercise = {
+    kind: 'custom', id: 'c1', name: 'Mine',
+    notes: [
+      { string: 0, fret: 5, ticks: 12 },
+      { string: 0, fret: 0, ticks: 12, rest: true },
+      { string: 1, fret: 7, ticks: 6 },
+      { string: 0, fret: 5, ticks: 6 },
+    ],
+  }
+  const { notes, shape } = buildLoop(own, 20, [])
+  expect(notes.map(n => [n.fret, n.ticks, !!n.rest])).toEqual([
+    [5, 12, false], [0, 12, true], [7, 6, false], [5, 6, false], [0, 12, true],
+  ])
+  expect(shape.map(n => [n.string, n.fret, n.finger])).toEqual([[0, 5, 1], [1, 7, 3]])
+  expect(exerciseTitle(own)).toEqual({ title: 'Mine', about: 'Your own exercise.' })
+  expect(exerciseTitle({ ...own, about: 'Slowly.' }).about).toBe('Slowly.')
+})
