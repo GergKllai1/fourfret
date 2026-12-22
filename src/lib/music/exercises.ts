@@ -55,19 +55,30 @@ export function availablePatterns(scale: ScaleId, range: Range): { id: Pattern; 
     { id: 'groupsOf3', label: 'Groups of three' },
     { id: 'groupsOf4', label: 'Groups of four' },
   ]
-  if (sevenNotes && range !== 'fullBox') patterns.push({ id: 'arpeggio', label: 'Arpeggio' })
+  if (range !== 'fullBox') patterns.push({ id: 'arpeggio', label: 'Arpeggio' })
   return patterns
 }
 
-function climbing(pattern: Pattern, length: number): number[] {
+/** Where the chord on the root sits in the scale: 1 3 5 7, or 1 3 5 when the scale has gaps. */
+function chordDegrees(scale: ScaleId): number[] {
+  const { intervals } = scaleById(scale)
+  if (intervals.length === 7) return [0, 2, 4, 6]
+  return [0, intervals.findIndex(i => i === 3 || i === 4), intervals.indexOf(7)]
+}
+
+function climbing(pattern: Pattern, length: number, scale: ScaleId): number[] {
   const indices = Array.from({ length }, (_, i) => i)
-  if (pattern === 'arpeggio') return indices.filter(i => i === length - 1 || (i % 7) % 2 === 0)
+  if (pattern === 'arpeggio') {
+    const chord = chordDegrees(scale)
+    const octave = scaleById(scale).intervals.length
+    return indices.filter(i => i === length - 1 || chord.includes(i % octave))
+  }
   const group = GROUPS[pattern]
   return indices.slice(0, length - group.at(-1)!).flatMap(i => group.map(step => i + step))
 }
 
-function sequence(pattern: Pattern, direction: Direction, length: number): number[] {
-  const up = climbing(pattern, length)
+function sequence(pattern: Pattern, direction: Direction, length: number, scale: ScaleId): number[] {
+  const up = climbing(pattern, length, scale)
   const down = up.toReversed()
   return direction === 'up' ? up : direction === 'down' ? down : [...up, ...down.slice(1)]
 }
@@ -118,9 +129,11 @@ function scaleLoop(wanted: ScaleExercise, maxFret: number, fingerings: Fingering
   const pattern = patternFor(exercise)
   const ticks = TICKS[exercise.subdivision]
   const count = placed.notes.length
-  const order = sequence(pattern, exercise.direction, count)
-  const played = order.length ? order : sequence('straight', exercise.direction, count)
+  const order = sequence(pattern, exercise.direction, count, exercise.scale)
+  const played = order.length ? order : sequence('straight', exercise.direction, count, exercise.scale)
   const notes = played.map(i => ({ ...placed.notes[i], ticks }))
+  // The next loop plays the first note again, so one alone in a new bar would only be a long wait.
+  if (exercise.direction === 'upDown' && notes.length > 1 && (notes.length - 1) * ticks % TICKS_PER_BAR === 0) notes.pop()
   const total = notes.length * ticks
   notes[notes.length - 1].ticks += (TICKS_PER_BAR - (total % TICKS_PER_BAR)) % TICKS_PER_BAR
   return { exercise: { ...exercise, pattern }, shape: placed.notes, notes }

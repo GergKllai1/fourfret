@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { availablePatterns, buildLoop, changeScale, exerciseTitle, type Exercise, type Loop } from './exercises'
 import type { Fingering, Range } from './routes'
-import { SCALES } from './scales'
+import { OPEN_STRINGS, SCALES } from './scales'
 
 type ScaleExercise = Extract<Exercise, { kind: 'scale' }>
 const g: ScaleExercise = {
@@ -83,17 +83,17 @@ test('open strings play one bar each', () => {
   expect(ticks(buildLoop({ kind: 'openStrings', subdivision: 'triplets' }, 20, []))).toBe(192)
 })
 
-test('arpeggio only for seven-note scales outside full box', () => {
+test('arpeggio only outside full box', () => {
   const ids = (...args: Parameters<typeof availablePatterns>) => availablePatterns(...args).map(p => p.id)
   expect(ids('major', 'oneOctave')).toContain('arpeggio')
-  expect(ids('blues', 'oneOctave')).not.toContain('arpeggio')
+  expect(ids('blues', 'oneOctave')).toContain('arpeggio')
   expect(ids('major', 'fullBox')).not.toContain('arpeggio')
   expect(availablePatterns('minorPentatonic', 'oneOctave').find(p => p.id === 'thirds')!.label).toBe('Skip one')
 })
 
 test('an unavailable pattern plays straight', () => {
-  const l = buildLoop({ ...g, scale: 'blues', pattern: 'arpeggio' }, 20, [])
-  expect(l.notes).toHaveLength(13)
+  const l = buildLoop({ ...g, range: 'fullBox', pattern: 'arpeggio' }, 20, [])
+  expect(l.notes).toHaveLength(2 * l.shape.length - 1)
   expect(l.exercise).toMatchObject({ pattern: 'straight' })
 })
 
@@ -167,7 +167,8 @@ test('changing a scale exercise keeps only settings that still make sense', () =
   const start = { ...g, pattern: 'arpeggio' as const, fingeringId: 'mine' }
   expect(changeScale(start, { root: 9 }, 20, [mine])).toEqual({ ...start, root: 9 })
   const { fingeringId: _, ...plain } = start
-  expect(changeScale(start, { scale: 'blues' }, 20, [mine])).toEqual({ ...plain, scale: 'blues', pattern: 'straight' })
+  expect(changeScale(start, { scale: 'blues' }, 20, [mine])).toEqual({ ...plain, scale: 'blues' })
+  expect(changeScale(start, { range: 'fullBox' }, 20, [mine])).toEqual({ ...plain, range: 'fullBox', pattern: 'straight' })
   const three = changeScale(g, { range: 'twoOctaves', route: 'threePerString' }, 20, [])
   expect(three.route).toBe('threePerString')
   expect(changeScale(three, { range: 'oneOctave' }, 20, []).route).toBe('standard')
@@ -198,4 +199,21 @@ test('your own exercise plays as written, filled up to a whole bar', () => {
   expect(shape.map(n => [n.string, n.fret, n.finger])).toEqual([[0, 5, 1], [1, 7, 3]])
   expect(exerciseTitle(own)).toEqual({ title: 'Mine', about: 'Your own exercise.' })
   expect(exerciseTitle({ ...own, about: 'Slowly.' }).about).toBe('Slowly.')
+})
+
+test.each([
+  ['minorPentatonic', [0, 3, 7, 12]],
+  ['majorPentatonic', [0, 4, 7, 12]],
+  ['blues', [0, 3, 7, 12]],
+  ['minor', [0, 3, 7, 10, 12]],
+] as const)('the %s arpeggio is its chord', (scale, steps) => {
+  const { notes } = buildLoop({ ...g, scale, pattern: 'arpeggio', direction: 'up' }, 20, [])
+  const pitches = notes.map(n => OPEN_STRINGS[n.string] + n.fret)
+  expect(pitches.map(p => p - pitches[0])).toEqual(steps)
+})
+
+test('a loop that comes back to its first note on a new bar starts over instead of waiting', () => {
+  const loop = buildLoop({ ...g, pattern: 'arpeggio' }, 20, [])
+  expect(loop.notes).toHaveLength(8)
+  expect(ticks(loop)).toBe(48)
 })

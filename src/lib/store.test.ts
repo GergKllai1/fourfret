@@ -68,13 +68,13 @@ test('ready-made routines follow the default tempo and mode', () => {
   const climb = { step: 2, everyLoops: 4, target: 120, lastLoops: 8 }
   store.updateSettings({ bpm: 80, speedUp: true, climb })
   const modes = (id: string) => store.routine(id)!.items.map(i => [i.bpm, i.climb])
-  expect(modes('learn-a-scale')).toEqual(Array(4).fill([80, climb]))
+  expect(modes('learn-a-scale')).toEqual(Array(5).fill([80, climb]))
   expect(modes('warm-up')).toEqual(Array(3).fill([60, null]))
   store.updateSettings({ bpm: 50 })
   expect(modes('warm-up')).toEqual(Array(3).fill([50, null]))
   store.updateSettings({ bpm: 80 })
   store.updateSettings({ speedUp: false })
-  expect(modes('learn-a-scale')).toEqual(Array(4).fill([80, null]))
+  expect(modes('learn-a-scale')).toEqual(Array(5).fill([80, null]))
 })
 
 test('a changed ready-made exercise still follows the defaults it did not change', () => {
@@ -92,12 +92,12 @@ test('one key for the whole routine', () => {
   store.setKey('learn-a-scale', { scale: 'minorPentatonic' })
   store.updateSettings({ bpm: 80 })
   expect(store.routine('learn-a-scale')!.items[0].bpm).toBe(80)
-  const patterns = ['straight', 'straight', 'thirds', 'arpeggio']
+  const patterns = ['straight', 'arpeggio', 'straight', 'thirds', 'straight']
   expect(scales('learn-a-scale')).toEqual(patterns.map(p => [0, 'minorPentatonic', p]))
   const copy = store.copyRoutine('learn-a-scale')
   store.setKey(copy.id, { root: 2 })
-  expect(scales(copy.id).map(s => s[0])).toEqual([2, 2, 2, 2])
-  expect(scales('learn-a-scale').map(s => s[0])).toEqual([0, 0, 0, 0])
+  expect(scales(copy.id).map(s => s[0])).toEqual([2, 2, 2, 2, 2])
+  expect(scales('learn-a-scale').map(s => s[0])).toEqual([0, 0, 0, 0, 0])
 })
 
 test('a new key wins over a saved fingering that does not fit it', () => {

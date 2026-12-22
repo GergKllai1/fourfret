@@ -84,18 +84,23 @@ export function warmUpChoices({ settings, exercises, warmUp }: Omit<AppData, 'la
   })
 }
 
+const SCALE_STEPS: [id: string, Exercise][] = [
+  ['one-octave', scale()],
+  ['chord-notes', scale({ pattern: 'arpeggio' })],
+  ['whole-position', scale({ range: 'fullBox' })],
+  ['thirds', scale({ pattern: 'thirds' })],
+  ['two-octaves', scale({ range: 'twoOctaves' })],
+]
+
 export function builtins(data: Omit<AppData, 'lastUsed'>): Routine[] {
   const routine = (id: string, name: string, items: Item[]): Routine => ({
     id, name, updatedAt: '2026-12-22T00:00:00.000Z', items,
   })
   return [
     routine('warm-up', 'Warm-up', warmUpChoices(data).filter(c => c.chosen).map(c => c.item)),
-    routine('learn-a-scale', 'Learn a scale', [
-      scale(),
-      scale({ range: 'twoOctaves' }),
-      scale({ pattern: 'thirds' }),
-      scale({ pattern: 'arpeggio' }),
-    ].map((exercise, i) => newItem(`learn-a-scale-${i + 1}`, exercise, data.settings))),
+    routine('learn-a-scale', 'Learn a scale', SCALE_STEPS.map(([id, exercise]) => ({
+      ...newItem(id, exercise, data.settings), loops: 10,
+    }))),
   ]
 }
 

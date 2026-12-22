@@ -112,7 +112,7 @@ test('reads data from before own exercises and warm-up choices', () => {
 test('built-in routines are valid', () => {
   expect(BUILTINS.map(r => [r.id, r.items.map(i => i.loops)])).toEqual([
     ['warm-up', [4, 20, 10]],
-    ['learn-a-scale', [20, 10, 10, 20]],
+    ['learn-a-scale', [10, 10, 10, 10, 10]],
   ])
   const all = WARM_UPS.map((w, i) => ({ ...item, id: String(i), exercise: w.exercise }))
   expect(parseData(JSON.stringify({ ...emptyData(), routines: [{ ...routine, items: all }] }))).not.toBeNull()
