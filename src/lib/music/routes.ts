@@ -1,4 +1,4 @@
-import { OPEN_STRINGS, pitchClass, scaleById, type ScaleId } from './scales'
+import { isInScale, OPEN_STRINGS, pitchClass, scaleById, type ScaleId } from './scales'
 
 export type Range = 'oneOctave' | 'twoOctaves' | 'fullBox'
 export type RouteId = 'standard' | 'threePerString'
@@ -88,13 +88,11 @@ function threePerString(intervals: number[]): RouteNote[] {
 /** Every scale note in the one-octave box's four frets, on all strings. */
 function fullBox(choice: RouteChoice, rootFret: number): FretNote[] {
   const low = rootFret + 1 - parse(ONE_OCTAVE[choice.scale])[0].finger
-  const inScale = (string: number, fret: number) =>
-    scaleById(choice.scale).intervals.includes((pitchClass(string, fret) - choice.root + 12) % 12)
   return OPEN_STRINGS.flatMap((_, string) => {
     const notes = [0, 1, 2, 3].map(i => ({ string, fret: low + i, finger: i + 1 }))
     // Four frets leave a one-note gap between strings, reached by stretching down on the next string.
     if (string > 0) notes.unshift({ string, fret: low - 1, finger: low === 1 ? 0 : 1 })
-    return notes.filter(n => inScale(n.string, n.fret))
+    return notes.filter(n => isInScale(choice.root, choice.scale, n.string, n.fret))
   })
 }
 
