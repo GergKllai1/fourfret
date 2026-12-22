@@ -1,21 +1,232 @@
+<script module lang="ts">
+  // Outlives the screen, so coming back shows the routine you left.
+  let selected = $state(BUILTINS[0].id)
+</script>
+
 <script lang="ts">
+  import ExerciseSummary from '../components/ExerciseSummary.svelte'
+  import Volume from '../components/Volume.svelte'
+  import { BUILTINS } from '../lib/builtins'
   import type { Routine } from '../lib/data'
-  import { href } from '../lib/router.svelte'
-  import { itemSeconds, lengthText } from '../lib/routines'
+  import { noteNames, SCALES, type ScaleId } from '../lib/music/scales'
+  import { go, href, open } from '../lib/router.svelte'
+  import { commonKey, itemSeconds, lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
-  const length = (routine: Routine) =>
-    lengthText(routine.items.map(item => itemSeconds(item, store.data.settings.maxFret, store.data.fingerings)))
+  const routine = $derived(store.routine(selected) ?? store.routines[0])
+  const key = $derived(commonKey(routine.items))
+  const length = (r: Routine) =>
+    lengthText(r.items.map(item => itemSeconds(item, store.data.settings.maxFret, store.data.fingerings)))
+
+  function edit(id: string) {
+    selected = id
+    go({ name: 'edit', routineId: id })
+  }
+  function create() {
+    const id = crypto.randomUUID()
+    store.saveRoutine({ id, name: 'My routine', updatedAt: '', items: [] })
+    edit(id)
+  }
 </script>
 
 <main>
-  <h1>Fourfret</h1>
-  <ul>
-    {#each store.routines as routine (routine.id)}
-      <li>
-        <a href={href({ name: 'play', routineId: routine.id, item: 0 })}>{routine.name}</a>
-        <span class="dim">{length(routine)}</span>
-      </li>
+  <header>
+    <h1>Fourfret</h1>
+    <div>
+      <a class="link" href={href({ name: 'settings' })}>Settings</a>
+      <Volume />
+    </div>
+  </header>
+
+  <section class="picker" aria-label="Routines">
+    {#each store.routines as r (r.id)}
+      <button class="tile" aria-pressed={r.id === routine.id} onclick={() => (selected = r.id)}>
+        <strong>{r.name}</strong>
+        <span>{r.items.length ? length(r) : 'Empty'}</span>
+      </button>
     {/each}
-  </ul>
+    <button class="tile new" onclick={create}>New routine</button>
+  </section>
+
+  <section class="routine">
+    <div class="head">
+      <h2>{routine.name}</h2>
+      {#if store.isBuiltin(routine.id)}
+        <button class="link" onclick={() => edit(store.copyRoutine(routine.id).id)}>Edit a copy</button>
+      {:else}
+        <button class="link" onclick={() => edit(routine.id)}>Edit</button>
+      {/if}
+    </div>
+    {#if key}
+      <div class="key">
+        <span>Key</span>
+        <select
+          aria-label="Key of the whole routine"
+          value={key.root ?? ''}
+          onchange={e => store.setKey(routine.id, { root: Number(e.currentTarget.value) })}
+        >
+          {#if key.root === null}<option value="" disabled>Mixed</option>{/if}
+          {#each { length: 12 }, root (root)}
+            <option value={root}>{noteNames(root, key.scale ?? 'major')[0]}</option>
+          {/each}
+        </select>
+        <select
+          aria-label="Scale of the whole routine"
+          value={key.scale ?? ''}
+          onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
+        >
+          {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
+          {#each SCALES as { id, label } (id)}
+            <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+          {/each}
+        </select>
+      </div>
+    {/if}
+    {#if routine.items.length}
+      <ol>
+        {#each routine.items as item, i (item.id)}
+          <li>
+            <a class="card" href={href({ name: 'play', routineId: routine.id, item: i })}><ExerciseSummary {item} /></a>
+          </li>
+        {/each}
+      </ol>
+    {:else}
+      <p>Nothing here yet. Tap Edit to add an exercise.</p>
+    {/if}
+  </section>
+
+  <div class="play">
+    <button class="primary big" disabled={routine.items.length === 0} onclick={() => open(routine.id, 0)}>
+      Play {routine.name}
+    </button>
+  </div>
 </main>
+
+<style>
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 12px 16px 0;
+  }
+  header,
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .key {
+    display: grid;
+    grid-template-columns: auto 90px minmax(0, 260px);
+    justify-content: start;
+    align-items: center;
+    gap: 10px;
+    margin: 2px 0 12px;
+    font-weight: 600;
+  }
+  .key select {
+    min-width: 0;
+  }
+  h1 {
+    font-size: 32px;
+    color: var(--accent);
+  }
+  h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .link {
+    flex: none;
+  }
+  .picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 12px 0 20px;
+  }
+  .tile {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    min-height: 74px;
+    padding: 12px 16px;
+    text-align: left;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .tile strong {
+    font-size: 18px;
+  }
+  .tile span {
+    font-size: 15px;
+  }
+  .tile[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .new {
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--ink);
+    font-weight: 600;
+  }
+  ol {
+    display: grid;
+    gap: 8px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li a {
+    display: block;
+    padding: 10px;
+    text-decoration: none;
+  }
+  .play {
+    position: sticky;
+    bottom: 0;
+    padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+    background: var(--bg);
+  }
+  .play button {
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 900px) {
+    main {
+      display: grid;
+      grid-template: auto auto 1fr / 280px 1fr;
+      column-gap: 40px;
+      padding: 24px 40px 40px;
+    }
+    header {
+      grid-column: 1 / -1;
+      margin-bottom: 16px;
+    }
+    .picker {
+      grid-row: 2 / 4;
+      grid-template-columns: 1fr;
+      align-content: start;
+      margin: 0;
+    }
+    .play {
+      grid-area: 2 / 2;
+      padding: 0 0 20px;
+      z-index: 1;
+    }
+    .routine {
+      grid-area: 3 / 2;
+    }
+  }
+</style>
