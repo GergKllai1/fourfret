@@ -1,8 +1,33 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   base: '/fourfret/',
-  plugins: [svelte()],
+  plugins: [
+    svelte(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      // Registers without the plugin's own client, which would reload the page during playing.
+      injectRegister: 'script-defer',
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,woff2,mp3}'] },
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'Fourfret',
+        short_name: 'Fourfret',
+        description: 'Practise bass scales and speed exercises on a fretboard, in time with a metronome.',
+        display: 'standalone',
+        start_url: '/fourfret/',
+        scope: '/fourfret/',
+        background_color: '#a5d8c6',
+        theme_color: '#a5d8c6',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+    }),
+  ],
   test: { include: ['src/**/*.test.ts'], coverage: { include: ['src/lib/**/*.ts'] } },
 })
