@@ -6,6 +6,7 @@
   import Home from './screens/Home.svelte'
   import Play from './screens/Play.svelte'
   import Settings from './screens/Settings.svelte'
+  import WriteExercise from './screens/WriteExercise.svelte'
 
   const screen = $derived(router.screen)
 </script>
@@ -25,6 +26,10 @@
   {/key}
 {:else if screen.name === 'edit' && !store.isBuiltin(screen.routineId)}
   <EditRoutine routineId={screen.routineId} />
+{:else if screen.name === 'write'}
+  {#key screen.exerciseId}
+    <WriteExercise routineId={screen.routineId} exerciseId={screen.exerciseId} />
+  {/key}
 {:else if screen.name === 'settings'}
   <Settings />
 {:else}

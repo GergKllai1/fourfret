@@ -35,11 +35,11 @@
     if (player.bpm >= climb.target) return `Last loops, ${player.loop} of ${climb.lastLoops}`
     return `Loop ${player.loop} of ${climb.everyLoops}, then ${Math.min(climb.target, player.bpm + climb.step)}`
   })
-  const current = $derived(player.playing ? loop.notes[player.index] : null)
+  const note = $derived(player.playing ? loop.notes[player.index] : null)
+  const current = $derived(note?.rest ? null : note)
   const hurts = $derived(loop.exercise.kind === 'chromatic' || loop.exercise.kind === 'spider')
   const root = $derived(loop.exercise.kind === 'scale' ? loop.exercise.root : null)
 
-  $effect(() => player.setVolumes(settings.noteVolume, settings.clickVolume))
   $effect(() => {
     void place
     return () => {
@@ -141,6 +141,7 @@
 
   <header>
     <ExerciseSettings
+      {routineId}
       exercise={loop.exercise}
       onchange={setExercise}
       adjustHref={href({ name: 'adjust', routineId, item: index })}
@@ -155,7 +156,11 @@
       <Fretboard shape={loop.shape} {current} {root} maxFret={settings.maxFret} />
     {/if}
     {#if wide.current || showTab}
-      <div class="tab"><Tab notes={loop.notes} index={player.playing ? player.index : -1} /></div>
+      <div class="tab"><Tab
+          notes={loop.notes}
+          index={player.playing ? player.index : -1}
+          rhythm={loop.exercise.kind === 'custom'}
+        /></div>
     {/if}
   </section>
 

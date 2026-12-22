@@ -1,5 +1,5 @@
 import { BUILTINS, builtins } from './builtins'
-import { emptyData, mergeImport, parseData, type Item, type Routine, type Settings } from './data'
+import { emptyData, mergeImport, parseData, type Item, type OwnExercise, type Routine, type Settings } from './data'
 import { placeScale } from './music/exercises'
 import type { Fingering } from './music/routes'
 import type { Key } from './routines'
@@ -126,6 +126,24 @@ export function createStore(storage: AppStorage) {
     },
     deleteRoutine(id: string) {
       data.routines = data.routines.filter(r => r.id !== id)
+      save()
+    },
+    /** Also updates the routines that use it. */
+    saveExercise({ id, name, notes }: OwnExercise) {
+      put(data.exercises, { id, name, notes, updatedAt: now() })
+      for (const routine of data.routines) {
+        for (const item of routine.items) {
+          if (item.exercise.kind === 'custom' && item.exercise.id === id) item.exercise = { kind: 'custom', id, name, notes }
+        }
+      }
+      save()
+    },
+    /** Also takes it out of every routine. */
+    deleteExercise(id: string) {
+      data.exercises = data.exercises.filter(e => e.id !== id)
+      for (const routine of data.routines) {
+        routine.items = routine.items.filter(i => i.exercise.kind !== 'custom' || i.exercise.id !== id)
+      }
       save()
     },
     saveFingering(fingering: Fingering) {

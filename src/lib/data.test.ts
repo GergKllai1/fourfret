@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { BUILTINS } from './builtins'
-import { emptyData, mergeImport, parseData, type AppData, type Item, type Routine } from './data'
+import { emptyData, mergeImport, parseData, type AppData, type Item, type OwnExercise, type Routine } from './data'
 import { buildLoop, type Exercise } from './music/exercises'
 import type { Fingering } from './music/routes'
 
@@ -17,13 +17,18 @@ const routine: Routine = {
     { ...item, id: 'i3', exercise: { kind: 'spider', startFret: 1, subdivision: 'eighths' } },
     { ...item, id: 'i4', exercise: { kind: 'openStrings', subdivision: 'sixteenths' } },
     { ...item, id: 'i5', exercise: { kind: 'stringCrossing', subdivision: 'eighths' } },
+    { ...item, id: 'i6', exercise: { kind: 'custom', id: 'c1', name: 'My tab', notes: [{ string: 3, fret: 2, ticks: 4 }] } },
   ],
 }
 const fingering: Fingering = {
   id: 'f1', name: 'My G', updatedAt: '2026-12-22T10:00:00.000Z', scale: 'major', range: 'oneOctave', route: 'standard',
   rootString: 0, notes: [{ string: 0, offset: 0, finger: 2 }, { string: 0, offset: 2, finger: 4 }],
 }
-const full = (): AppData => ({ ...emptyData(), routines: [routine], fingerings: [fingering], lastUsed: { 'warm-up/warm-up-1': item } })
+const own: OwnExercise = {
+  id: 'c1', name: 'My tab', updatedAt: '2026-12-22T10:00:00.000Z',
+  notes: [{ string: 0, fret: 5, ticks: 6 }, { string: 0, fret: 0, ticks: 6, rest: true }, { string: 1, fret: 7, ticks: 12, finger: 4 }],
+}
+const full = (): AppData => ({ ...emptyData(), exercises: [own], routines: [routine], fingerings: [fingering], lastUsed: { 'warm-up/warm-up-1': item } })
 
 test('round-trips', () => {
   expect(parseData(JSON.stringify(emptyData()))).toEqual(emptyData())
@@ -58,6 +63,10 @@ test.each<[string, unknown]>([
   ['a volume above full', { ...full(), settings: { ...emptyData().settings, noteVolume: 2 } }],
   ['a starting tempo nobody can play', { ...full(), settings: { ...emptyData().settings, bpm: 500 } }],
   ['a remembered change that is wrong', { ...full(), lastUsed: { 'warm-up/warm-up-1': { bpm: 5 } } }],
+  ['an own exercise without notes', { ...full(), exercises: [{ ...own, notes: [] }] }],
+  ['an own exercise with only rests', { ...full(), exercises: [{ ...own, notes: [own.notes[1]] }] }],
+  ['a note off the neck', { ...full(), exercises: [{ ...own, notes: [{ string: 0, fret: 25, ticks: 6 }] }] }],
+  ['a note without length', withItem({ exercise: { kind: 'custom', id: 'c1', name: 'x', notes: [{ string: 0, fret: 5, ticks: 0 }] } })],
   ['a date that is not one', { ...full(), routines: [{ ...routine, updatedAt: 'yesterday' }] }],
   ['two routines with the same id', { ...full(), routines: [routine, routine] }],
 ])('rejects %s', (_, data) => expect(parseData(JSON.stringify(data))).toBeNull())
@@ -73,10 +82,12 @@ test('import keeps the newer copy, adds new entries and leaves settings alone', 
     settings: { ...emptyData().settings, maxFret: 24 },
     routines: [{ ...routine, name: 'Old', updatedAt: older }, { ...routine, id: 'r2', name: 'New' }],
     fingerings: [{ ...fingering, name: 'Newer', updatedAt: newer }],
+    exercises: [{ ...own, name: 'Old', updatedAt: older }, { ...own, id: 'c2' }],
   }
   const merged = mergeImport(current, imported)
   expect(merged.routines.map(r => r.name)).toEqual(['Mine', 'New'])
   expect(merged.fingerings.map(f => f.name)).toEqual(['Newer'])
+  expect(merged.exercises.map(e => [e.id, e.name])).toEqual([['c1', 'My tab'], ['c2', 'My tab']])
   expect(merged.settings).toEqual(current.settings)
   expect(merged.lastUsed).toEqual(current.lastUsed)
 })
@@ -90,6 +101,11 @@ test('reads data saved when exercises had minutes', () => {
   expect(parseData(JSON.stringify(saved))).toEqual({
     ...full(), routines: [{ ...routine, items: [upgraded] }], lastUsed: { 'warm-up/warm-up-1': upgraded },
   })
+})
+
+test('reads data from before own exercises', () => {
+  const { exercises: _, ...before } = full()
+  expect(parseData(JSON.stringify(before))).toEqual({ ...full(), exercises: [] })
 })
 
 test('built-in routines are valid', () => {

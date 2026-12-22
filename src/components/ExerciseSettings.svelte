@@ -11,16 +11,18 @@
   } from '../lib/music/exercises'
   import { availableRoots, type Range, type RouteId } from '../lib/music/routes'
   import { noteNames, scaleById, SCALES, type ScaleId } from '../lib/music/scales'
+  import { href } from '../lib/router.svelte'
   import { store } from '../lib/store.svelte'
 
   interface Props {
+    routineId: string
     exercise: Exercise
     onchange: (exercise: Exercise) => void
     adjustHref?: string
     /** Opens from a plain button with this text instead of the page heading. */
     button?: string
   }
-  let { exercise, onchange, adjustHref, button }: Props = $props()
+  let { routineId, exercise, onchange, adjustHref, button }: Props = $props()
 
   const RANGES: [Range, string][] = [['oneOctave', '1 octave'], ['twoOctaves', '2 octaves'], ['fullBox', 'Full box']]
   const DIRECTIONS: [Direction, string][] = [['upDown', 'Up and down'], ['up', 'Up only'], ['down', 'Down only']]
@@ -38,7 +40,12 @@
     ),
   )
 
-  let dialog: HTMLDialogElement
+  let dialog = $state<HTMLDialogElement>()!
+  const writeHref = $derived(
+    exercise.kind === 'custom' && store.data.exercises.some(e => e.id === exercise.id)
+      ? href({ name: 'write', routineId, exerciseId: exercise.id })
+      : undefined,
+  )
   const title = $derived(exerciseTitle(exercise))
   const maxFret = $derived(store.data.settings.maxFret)
   const fingerings = $derived(
@@ -70,7 +77,16 @@
   }
 </script>
 
-{#if button}
+{#if exercise.kind === 'custom'}
+  {#if !button}
+    <div class="heading">
+      <h1>{title.title}</h1>
+      <p>{title.about}{#if writeHref}&nbsp;<a href={writeHref}>Change it</a>{/if}</p>
+    </div>
+  {:else if writeHref}
+    <a class="button" href={writeHref}>{button}</a>
+  {/if}
+{:else if button}
   <button onclick={() => dialog.showModal()}>{button}</button>
 {:else}
   <div class="heading">
@@ -79,103 +95,105 @@
   </div>
 {/if}
 
-<dialog bind:this={dialog} aria-label="Exercise settings">
-  <h2>{title.title}</h2>
-  <div class="fields">
-    {#if exercise.kind === 'scale'}
-      <label>
-        Scale
-        <select value={exercise.scale} onchange={e => change({ scale: e.currentTarget.value as ScaleId })}>
-          {#each SCALES as { id, label } (id)}
-            <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
-          {/each}
-        </select>
-      </label>
-      <label>
-        Root
-        <select value={exercise.root} onchange={e => change({ root: Number(e.currentTarget.value) })}>
-          {#each Array.from({ length: 12 }, (_, i) => i) as root (root)}
-            <option value={root} disabled={!roots.includes(root)}>{noteNames(root, exercise.scale)[0]}</option>
-          {/each}
-        </select>
-      </label>
-      <label>
-        Range
-        <select value={exercise.range} onchange={e => change({ range: e.currentTarget.value as Range })}>
-          {#each RANGES as [id, label] (id)}<option value={id}>{label}</option>{/each}
-        </select>
-      </label>
-      {#if exercise.range !== 'fullBox'}
+{#if exercise.kind !== 'custom'}
+  <dialog bind:this={dialog} aria-label="Exercise settings">
+    <h2>{title.title}</h2>
+    <div class="fields">
+      {#if exercise.kind === 'scale'}
         <label>
-          Route
-          <select value={fingering?.id ?? exercise.route} onchange={e => chooseRoute(e.currentTarget.value)}>
-            <option value="standard">Standard</option>
-            {#if exercise.range === 'twoOctaves' && scaleById(exercise.scale).intervals.length === 7}
-              <option value="threePerString">Three notes per string</option>
-            {/if}
-            {#each fingerings as { id, name } (id)}<option value={id}>{name}</option>{/each}
+          Scale
+          <select value={exercise.scale} onchange={e => change({ scale: e.currentTarget.value as ScaleId })}>
+            {#each SCALES as { id, label } (id)}
+              <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+            {/each}
           </select>
         </label>
-        {#if fingering}
-          <div class="saved">
-            <input
-              aria-label="Name of this fingering"
-              maxlength="60"
-              value={fingering.name}
-              onchange={e => rename(e.currentTarget.value)}
-            />
-            <button onclick={remove}>Delete</button>
-          </div>
+        <label>
+          Root
+          <select value={exercise.root} onchange={e => change({ root: Number(e.currentTarget.value) })}>
+            {#each Array.from({ length: 12 }, (_, i) => i) as root (root)}
+              <option value={root} disabled={!roots.includes(root)}>{noteNames(root, exercise.scale)[0]}</option>
+            {/each}
+          </select>
+        </label>
+        <label>
+          Range
+          <select value={exercise.range} onchange={e => change({ range: e.currentTarget.value as Range })}>
+            {#each RANGES as [id, label] (id)}<option value={id}>{label}</option>{/each}
+          </select>
+        </label>
+        {#if exercise.range !== 'fullBox'}
+          <label>
+            Route
+            <select value={fingering?.id ?? exercise.route} onchange={e => chooseRoute(e.currentTarget.value)}>
+              <option value="standard">Standard</option>
+              {#if exercise.range === 'twoOctaves' && scaleById(exercise.scale).intervals.length === 7}
+                <option value="threePerString">Three notes per string</option>
+              {/if}
+              {#each fingerings as { id, name } (id)}<option value={id}>{name}</option>{/each}
+            </select>
+          </label>
+          {#if fingering}
+            <div class="saved">
+              <input
+                aria-label="Name of this fingering"
+                maxlength="60"
+                value={fingering.name}
+                onchange={e => rename(e.currentTarget.value)}
+              />
+              <button onclick={remove}>Delete</button>
+            </div>
+          {/if}
+          {#if adjustHref}<a class="button" href={adjustHref}>Adjust the notes</a>{/if}
         {/if}
-        {#if adjustHref}<a class="button" href={adjustHref}>Adjust the notes</a>{/if}
+        <label>
+          Pattern
+          <select value={exercise.pattern} onchange={e => change({ pattern: e.currentTarget.value as Pattern })}>
+            {#each availablePatterns(exercise.scale, exercise.range) as { id, label } (id)}
+              <option value={id}>{label}</option>
+            {/each}
+          </select>
+        </label>
+        <label>
+          Direction
+          <select value={exercise.direction} onchange={e => change({ direction: e.currentTarget.value as Direction })}>
+            {#each DIRECTIONS as [id, label] (id)}<option value={id}>{label}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if exercise.kind === 'chromatic'}
+        <label>
+          Finger order
+          <select
+            value={exercise.order.join('-')}
+            onchange={e =>
+              onchange({ ...exercise, order: e.currentTarget.value.split('-').map(Number) as typeof exercise.order })}
+          >
+            {#each ORDERS as order (order.join('-'))}<option>{order.join('-')}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if exercise.kind === 'chromatic' || exercise.kind === 'spider'}
+        <label>
+          Starting fret
+          <select value={exercise.startFret} onchange={e => onchange({ ...exercise, startFret: Number(e.currentTarget.value) })}>
+            {#each Array.from({ length: maxFret - 3 }, (_, i) => i + 1) as fret (fret)}<option value={fret}>{fret}</option>{/each}
+          </select>
+        </label>
       {/if}
       <label>
-        Pattern
-        <select value={exercise.pattern} onchange={e => change({ pattern: e.currentTarget.value as Pattern })}>
-          {#each availablePatterns(exercise.scale, exercise.range) as { id, label } (id)}
-            <option value={id}>{label}</option>
-          {/each}
-        </select>
-      </label>
-      <label>
-        Direction
-        <select value={exercise.direction} onchange={e => change({ direction: e.currentTarget.value as Direction })}>
-          {#each DIRECTIONS as [id, label] (id)}<option value={id}>{label}</option>{/each}
-        </select>
-      </label>
-    {/if}
-    {#if exercise.kind === 'chromatic'}
-      <label>
-        Finger order
+        Rhythm
         <select
-          value={exercise.order.join('-')}
-          onchange={e =>
-            onchange({ ...exercise, order: e.currentTarget.value.split('-').map(Number) as typeof exercise.order })}
+          value={exercise.subdivision}
+          onchange={e => onchange({ ...exercise, subdivision: e.currentTarget.value as Subdivision })}
         >
-          {#each ORDERS as order (order.join('-'))}<option>{order.join('-')}</option>{/each}
+          {#each SUBDIVISIONS as [id, label] (id)}<option value={id}>{label}</option>{/each}
         </select>
       </label>
-    {/if}
-    {#if exercise.kind === 'chromatic' || exercise.kind === 'spider'}
-      <label>
-        Starting fret
-        <select value={exercise.startFret} onchange={e => onchange({ ...exercise, startFret: Number(e.currentTarget.value) })}>
-          {#each Array.from({ length: maxFret - 3 }, (_, i) => i + 1) as fret (fret)}<option value={fret}>{fret}</option>{/each}
-        </select>
-      </label>
-    {/if}
-    <label>
-      Rhythm
-      <select
-        value={exercise.subdivision}
-        onchange={e => onchange({ ...exercise, subdivision: e.currentTarget.value as Subdivision })}
-      >
-        {#each SUBDIVISIONS as [id, label] (id)}<option value={id}>{label}</option>{/each}
-      </select>
-    </label>
-  </div>
-  <form method="dialog"><button class="primary">Done</button></form>
-</dialog>
+    </div>
+    <form method="dialog"><button class="primary">Done</button></form>
+  </dialog>
+{/if}
 
 <style>
   .heading {

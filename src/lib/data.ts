@@ -1,5 +1,6 @@
 import { buildLoop, loopSeconds, type Exercise } from './music/exercises'
 import type { Fingering } from './music/routes'
+import { MAX_NOTES, type TabNote } from './music/tab'
 import { OPEN_STRINGS, SCALES } from './music/scales'
 
 export interface Climb {
@@ -27,6 +28,13 @@ export interface Routine {
   items: Item[]
 }
 
+export interface OwnExercise {
+  id: string
+  name: string
+  updatedAt: string
+  notes: TabNote[]
+}
+
 export const FRET_COUNTS = [20, 21, 22, 24] as const
 
 export interface Settings {
@@ -42,6 +50,8 @@ export interface Settings {
 export interface AppData {
   version: 1
   routines: Routine[]
+  /** Exercises you wrote. Routines hold copies of them. */
+  exercises: OwnExercise[]
   fingerings: Fingering[]
   settings: Settings
   /** What was changed in the items of built-in routines, by `routineId/itemId`. */
@@ -54,6 +64,7 @@ export const MAX_BPM = 200
 export const emptyData = (): AppData => ({
   version: 1,
   routines: [],
+  exercises: [],
   fingerings: [],
   settings: {
     maxFret: 20,
@@ -81,8 +92,23 @@ const SCALE_IDS = SCALES.map(s => s.id)
 const RANGES = ['oneOctave', 'twoOctaves', 'fullBox']
 const ROUTES = ['standard', 'threePerString']
 
+const isTabNote = (v: unknown) =>
+  isObject(v) &&
+  isWhole(v.string, 0, 3) &&
+  isWhole(v.fret, 0, 24) &&
+  isWhole(v.ticks, 1, 48) &&
+  (v.finger === undefined || isWhole(v.finger, 0, 4)) &&
+  (v.rest === undefined || v.rest === true)
+
+const isTab = (v: unknown) =>
+  isListOf(v, isTabNote) && (v as TabNote[]).length <= MAX_NOTES && (v as TabNote[]).some(n => !n.rest)
+
 function isExercise(v: unknown): boolean {
-  if (!isObject(v) || !isOneOf(v.subdivision, ['eighths', 'triplets', 'sixteenths'])) return false
+  if (!isObject(v)) return false
+  if (v.kind === 'custom') {
+    return isText(v.id) && isText(v.name) && (v.about === undefined || isText(v.about)) && isTab(v.notes)
+  }
+  if (!isOneOf(v.subdivision, ['eighths', 'triplets', 'sixteenths'])) return false
   switch (v.kind) {
     case 'scale':
       return (
@@ -121,6 +147,9 @@ const isItem = (v: unknown): boolean =>
 const VALID_ITEM: Item = { id: '', exercise: { kind: 'openStrings', subdivision: 'eighths' }, loops: 1, bpm: 60, climb: null }
 const isItemChange = (v: unknown) => isObject(v) && isItem({ ...VALID_ITEM, ...v })
 
+const isOwnExercise = (v: unknown) =>
+  isObject(v) && isText(v.id) && isText(v.name) && isDate(v.updatedAt) && isTab(v.notes)
+
 const isRoutine = (v: unknown): boolean =>
   isObject(v) && isText(v.id) && isText(v.name) && isDate(v.updatedAt) && isListOf(v.items, isItem) && haveUniqueIds(v.items)
 
@@ -154,6 +183,8 @@ const isAppData = (v: unknown): v is AppData =>
   v.version === 1 &&
   isListOf(v.routines, isRoutine) &&
   haveUniqueIds(v.routines) &&
+  isListOf(v.exercises, isOwnExercise) &&
+  haveUniqueIds(v.exercises) &&
   isListOf(v.fingerings, isFingering) &&
   haveUniqueIds(v.fingerings) &&
   isSettings(v.settings) &&
@@ -162,6 +193,7 @@ const isAppData = (v: unknown): v is AppData =>
 
 /** Fills in what older versions didn't save. Exercises used to end after a number of minutes. */
 function upgrade(data: any) {
+  data.exercises ??= []
   data.settings = { ...emptyData().settings, ...data.settings }
   for (const item of [...data.routines.flatMap((r: any) => r.items), ...Object.values<any>(data.lastUsed)]) {
     if (item.climb) item.climb = { lastLoops: 2, ...item.climb }
@@ -193,5 +225,6 @@ function mergeById<T extends { id: string; updatedAt: string }>(current: T[], im
 export const mergeImport = (current: AppData, imported: AppData): AppData => ({
   ...current,
   routines: mergeById(current.routines, imported.routines),
+  exercises: mergeById(current.exercises, imported.exercises),
   fingerings: mergeById(current.fingerings, imported.fingerings),
 })

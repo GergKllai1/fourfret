@@ -147,7 +147,8 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
         const time = Math.max(event.time, context.currentTime)
         if (event.type === 'click') playClick(context, outputs.clicks, time, event.accent)
         if (event.type === 'note') {
-          const { string, fret } = loop.notes[event.index]
+          const { string, fret, rest } = loop.notes[event.index]
+          if (rest) continue
           playBass(context, outputs.notes, notes, OPEN_STRINGS[string] + fret, time, event.duration)
         }
       }

@@ -3,7 +3,9 @@
 Practise scales and speed exercises on 4-string bass. Fourfret shows where your finger goes on the
 fretboard, in time with a metronome that can speed up, and strings exercises together into routines.
 
-It runs entirely in the browser. Routines are saved on the device and can be exported to a file.
+You can also write your own exercises, or paste them as a text tab.
+
+It runs entirely in the browser. Everything you make is saved on the device and can be exported to a file.
 
 ## Run it
 

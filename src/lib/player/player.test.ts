@@ -95,6 +95,16 @@ test('shows the count-in, then the note that is sounding', async () => {
   expect(player).toMatchObject({ playing: false, index: 0 })
 })
 
+test('a rest makes no sound', async () => {
+  const player = setup()
+  const own = buildLoop({ kind: 'custom', id: 'c', name: 'x', notes: [{ string: 0, fret: 5, ticks: 12 }] }, 20, [])
+  await player.play(own, { ...options, loops: 1 })
+  const sources = vi.spyOn(contexts[0], 'createBufferSource')
+  runTo(7.5)
+  expect(own.notes).toHaveLength(2)
+  expect(sources).toHaveBeenCalledTimes(1)
+})
+
 test('calls back when the loops are done', async () => {
   const player = setup()
   const onDone = vi.fn()

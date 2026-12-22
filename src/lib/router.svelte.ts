@@ -7,6 +7,8 @@ export type Screen =
   | { name: 'settings' }
   | { name: 'play' | 'adjust'; routineId: string; item: number }
   | { name: 'edit'; routineId: string }
+  /** Writing your own exercise, for this routine. `new` starts an empty one. */
+  | { name: 'write'; routineId: string; exerciseId: string }
 
 const HOME: Screen = { name: 'home' }
 
@@ -14,7 +16,8 @@ export function href(screen: Screen): string {
   if (screen.name === 'home') return '#/'
   if (screen.name === 'settings') return '#/settings'
   const base = `#/${screen.name}/${encodeURIComponent(screen.routineId)}`
-  return screen.name === 'edit' ? base : `${base}/${screen.item}`
+  if (screen.name === 'edit') return base
+  return `${base}/${screen.name === 'write' ? encodeURIComponent(screen.exerciseId) : screen.item}`
 }
 
 /** Reads a link, falling back to home when it points at something that doesn't exist. */
@@ -23,14 +26,17 @@ export function parseHash(hash: string, findRoutine: (id: string) => Routine | u
   if (name === 'settings') return { name }
   if (!encodedId) return HOME
   let routineId: string
+  let last: string
   try {
     routineId = decodeURIComponent(encodedId)
+    last = decodeURIComponent(item ?? '')
   } catch {
     return HOME
   }
   const routine = findRoutine(routineId)
   if (!routine) return HOME
   if (name === 'edit') return { name, routineId }
+  if (name === 'write' && last) return { name, routineId, exerciseId: last }
   if (name !== 'play' && name !== 'adjust') return HOME
   const exercise = /^\d+$/.test(item ?? '') ? routine.items[Number(item)]?.exercise : undefined
   if (!exercise) return HOME

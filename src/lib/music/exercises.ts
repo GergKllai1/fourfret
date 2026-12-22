@@ -1,4 +1,5 @@
 import { buildRoute, type FretNote, type Fingering, type PlacedRoute, type Range, type RouteChoice } from './routes'
+import { suggestFingers, type TabNote } from './tab'
 import { noteNames, scaleById, type ScaleId } from './scales'
 
 export type Subdivision = 'eighths' | 'triplets' | 'sixteenths'
@@ -19,9 +20,11 @@ export type Exercise =
   | { kind: 'spider'; startFret: number; subdivision: Subdivision }
   | { kind: 'openStrings'; subdivision: Subdivision }
   | { kind: 'stringCrossing'; subdivision: Subdivision }
+  | { kind: 'custom'; id: string; name: string; about?: string; notes: TabNote[] }
 
 export interface TimedNote extends FretNote {
   ticks: number
+  rest?: true
 }
 
 export interface Loop {
@@ -126,8 +129,18 @@ function scaleLoop(wanted: ScaleExercise, maxFret: number, fingerings: Fingering
 export const loopSeconds = ({ notes }: Loop, bpm: number): number =>
   (notes.reduce((sum, n) => sum + n.ticks, 0) / TICKS_PER_BEAT) * (60 / bpm)
 
+function customLoop(exercise: Extract<Exercise, { kind: 'custom' }>): Loop {
+  const fingered = suggestFingers(exercise.notes.filter(n => !n.rest))
+  const spots = new Map(fingered.map(n => [`${n.string}/${n.fret}`, { string: n.string, fret: n.fret, finger: n.finger }]))
+  const notes = exercise.notes.map((n): TimedNote => (n.rest ? { ...n, finger: 0 } : fingered.shift()!))
+  const missing = -notes.reduce((sum, n) => sum + n.ticks, 0) % TICKS_PER_BAR
+  if (missing) notes.push({ string: 0, fret: 0, finger: 0, ticks: TICKS_PER_BAR + missing, rest: true })
+  return { exercise, shape: [...spots.values()], notes }
+}
+
 export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Fingering[]): Loop {
   if (exercise.kind === 'scale') return scaleLoop(exercise, maxFret, fingerings)
+  if (exercise.kind === 'custom') return customLoop(exercise)
 
   const ticks = TICKS[exercise.subdivision]
   const strings = [0, 1, 2, 3]
@@ -193,6 +206,8 @@ export function exerciseTitle(exercise: Exercise): { title: string; about: strin
         title: `Finger drill ${exercise.order.join('-')}`,
         about: `One finger per fret on every string, frets ${exercise.startFret} to ${exercise.startFret + 3}.`,
       }
+    case 'custom':
+      return { title: exercise.name, about: exercise.about ?? 'Your own exercise.' }
     case 'spider':
       return {
         title: 'Spider',

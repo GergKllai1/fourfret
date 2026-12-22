@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { player } from '../lib/player/player.svelte'
   import { store } from '../lib/store.svelte'
 
   const settings = $derived(store.data.settings)
+  $effect(() => player.setVolumes(settings.noteVolume, settings.clickVolume))
 </script>
 
 <button class="round" popovertarget="volume" aria-label="Volume">

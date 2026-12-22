@@ -110,6 +110,23 @@ test('a new key wins over a saved fingering that does not fit it', () => {
   expect(store.routine('learn-a-scale')!.items[0].exercise).not.toHaveProperty('fingeringId')
 })
 
+test('changing or deleting your own exercise reaches every routine that uses it', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  const own = { id: 'c1', name: 'Mine', updatedAt: '', notes: [{ string: 0, fret: 5, ticks: 6 }] }
+  store.saveExercise(own)
+  const [item] = BUILTINS[0].items
+  const { updatedAt: _, ...exercise } = own
+  store.saveRoutine({ id: 'r1', name: 'R', updatedAt: '', items: [{ ...item, id: 'a', exercise: { kind: 'custom', ...exercise } }, item] })
+  store.saveExercise({ ...own, name: 'Renamed', notes: [{ string: 1, fret: 7, ticks: 6 }] })
+  const again = createStore(storage)
+  expect(again.data.exercises.map(e => e.name)).toEqual(['Renamed'])
+  expect(again.routine('r1')!.items[0].exercise).toMatchObject({ kind: 'custom', name: 'Renamed', notes: [{ fret: 7 }] })
+  store.deleteExercise('c1')
+  expect(store.data.exercises).toEqual([])
+  expect(store.routine('r1')!.items.map(i => i.id)).toEqual([item.id])
+})
+
 test('settings are saved', () => {
   const storage = memory()
   createStore(storage).updateSettings({ maxFret: 24 })
