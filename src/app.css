@@ -1,3 +1,148 @@
+@font-face {
+  font-family: Figtree;
+  src: url('@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #a5d8c6;
+  --card: #f6fbf8;
+  --soft: #d8ede4;
+  --ink: #0e2b26;
+  --dim: #31504a;
+  --line: #7fa99b;
+  --accent: #d3272b;
+  --on-accent: #ffffff;
+  --board: #ecc383;
+  --fret: #8d7450;
+  --string: #57534a;
+  --inlay: #231d16;
+  --dot: #fbf1df;
+  --control: var(--card);
+  font: 16px/1.45 Figtree, system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+select,
+input,
+.button {
+  font: inherit;
+  color: inherit;
+  background-color: var(--control);
+  border: 0;
+  border-radius: 22px;
+  min-height: 44px;
+  padding: 0 16px;
+}
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.primary.big {
+  min-height: 58px;
+  border-radius: 29px;
+  font-size: 19px;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 4px;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.round {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 26px;
+  flex: none;
+}
+/* A light panel, with controls one step darker than it. */
+.card {
+  --control: var(--soft);
+  background: var(--card);
+  border-radius: 22px;
+}
+.dim {
+  color: var(--dim);
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+svg text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+dialog {
+  --control: var(--soft);
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 24px;
+  color: var(--ink);
+  background: var(--card);
+  border: 0;
+  border-radius: 28px;
+}
+dialog::backdrop {
+  background: rgb(14 43 38 / 0.6);
 }
