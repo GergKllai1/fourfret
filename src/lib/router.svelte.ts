@@ -1,8 +1,10 @@
 import type { Routine } from './data'
+import { player } from './player/player.svelte'
 import { store } from './store.svelte'
 
 export type Screen =
   | { name: 'home' }
+  | { name: 'settings' }
   | { name: 'play' | 'adjust'; routineId: string; item: number }
   | { name: 'edit'; routineId: string }
 
@@ -10,6 +12,7 @@ const HOME: Screen = { name: 'home' }
 
 export function href(screen: Screen): string {
   if (screen.name === 'home') return '#/'
+  if (screen.name === 'settings') return '#/settings'
   const base = `#/${screen.name}/${encodeURIComponent(screen.routineId)}`
   return screen.name === 'edit' ? base : `${base}/${screen.item}`
 }
@@ -17,6 +20,7 @@ export function href(screen: Screen): string {
 /** Reads a link, falling back to home when it points at something that doesn't exist. */
 export function parseHash(hash: string, findRoutine: (id: string) => Routine | undefined): Screen {
   const [, name, encodedId, item] = hash.split('/')
+  if (name === 'settings') return { name }
   if (!encodedId) return HOME
   let routineId: string
   try {
@@ -50,4 +54,18 @@ export function go(screen: Screen, { replace = false } = {}) {
   } else {
     location.hash = href(screen)
   }
+}
+
+let startOnOpen = false
+
+/** Opens an exercise and starts it. Call this straight from a tap. */
+export function open(routineId: string, item: number) {
+  player.prepare()
+  startOnOpen = true
+  go({ name: 'play', routineId, item })
+}
+export function takeStart() {
+  const start = startOnOpen
+  startOnOpen = false
+  return start
 }

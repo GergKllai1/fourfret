@@ -2,8 +2,10 @@
   import { router } from './lib/router.svelte'
   import { store } from './lib/store.svelte'
   import Adjust from './screens/Adjust.svelte'
+  import EditRoutine from './screens/EditRoutine.svelte'
   import Home from './screens/Home.svelte'
   import Play from './screens/Play.svelte'
+  import Settings from './screens/Settings.svelte'
 
   const screen = $derived(router.screen)
 </script>
@@ -21,6 +23,10 @@
   {#key `${screen.routineId}/${screen.item}`}
     <Adjust routineId={screen.routineId} item={screen.item} />
   {/key}
+{:else if screen.name === 'edit' && !store.isBuiltin(screen.routineId)}
+  <EditRoutine routineId={screen.routineId} />
+{:else if screen.name === 'settings'}
+  <Settings />
 {:else}
   <Home />
 {/if}
