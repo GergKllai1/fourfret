@@ -1,0 +1,152 @@
+import { expect, test } from 'vitest'
+import { availablePatterns, buildLoop, exerciseTitle, type Exercise, type Loop } from './exercises'
+import type { Fingering, Range } from './routes'
+import { SCALES } from './scales'
+
+type ScaleExercise = Extract<Exercise, { kind: 'scale' }>
+const g: ScaleExercise = {
+  kind: 'scale', root: 7, scale: 'major', range: 'oneOctave', route: 'standard',
+  pattern: 'straight', direction: 'upDown', subdivision: 'eighths',
+}
+const pos = (l: Loop) => l.notes.map(n => `${n.string}:${n.fret}`).join(' ')
+const ticks = (l: Loop) => l.notes.reduce((sum, n) => sum + n.ticks, 0)
+
+test('up and down does not repeat the top and ends on the root', () => {
+  const l = buildLoop(g, 20, [])
+  expect(l.notes).toHaveLength(15)
+  expect(l.notes[14]).toMatchObject({ string: 0, fret: 3, ticks: 12 })
+  expect(ticks(l)).toBe(96)
+  expect(l.shape).toHaveLength(8)
+})
+
+test('thirds', () =>
+  expect(pos(buildLoop({ ...g, pattern: 'thirds', direction: 'up' }, 20, []))).toBe(
+    '0:3 1:2 0:5 1:3 1:2 1:5 1:3 2:2 1:5 2:4 2:2 2:5',
+  ))
+
+test('groups of four', () =>
+  expect(pos(buildLoop({ ...g, pattern: 'groupsOf4', direction: 'up' }, 20, [])).split(' ').slice(0, 8).join(' ')).toBe(
+    '0:3 0:5 1:2 1:3 0:5 1:2 1:3 1:5',
+  ))
+
+test('two-octave arpeggio', () =>
+  expect(pos(buildLoop({ ...g, range: 'twoOctaves', pattern: 'arpeggio', direction: 'up' }, 20, []))).toBe(
+    '0:3 0:7 1:5 1:9 1:10 2:9 3:7 3:11 3:12',
+  ))
+
+test('down is up reversed', () => {
+  for (const pattern of ['straight', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4', 'arpeggio'] as const) {
+    const up = pos(buildLoop({ ...g, pattern, direction: 'up' }, 20, []))
+    const down = pos(buildLoop({ ...g, pattern, direction: 'down' }, 20, []))
+    expect(down).toBe(up.split(' ').reverse().join(' '))
+  }
+})
+
+test('scale loops always fill whole bars', () => {
+  for (const { id: scale } of SCALES)
+    for (const range of ['oneOctave', 'twoOctaves', 'fullBox'] as Range[])
+      for (const { id: pattern } of availablePatterns(scale, range))
+        for (const direction of ['upDown', 'up', 'down'] as const)
+          for (const subdivision of ['eighths', 'triplets', 'sixteenths'] as const) {
+            const l = buildLoop({ ...g, scale, range, pattern, direction, subdivision }, 20, [])
+            expect(ticks(l) % 48).toBe(0)
+            expect(l.notes.length).toBeGreaterThan(3)
+          }
+})
+
+test('chromatic is 32 even notes, reversed on the way back', () => {
+  const l = buildLoop({ kind: 'chromatic', order: [1, 3, 2, 4], startFret: 5, subdivision: 'triplets' }, 20, [])
+  expect(l.notes.slice(0, 4).map(n => n.fret)).toEqual([5, 7, 6, 8])
+  expect(l.notes.slice(16, 20)).toEqual(
+    [8, 6, 7, 5].map((fret, i) => ({ string: 3, fret, finger: [4, 2, 3, 1][i], ticks: 4 })),
+  )
+  expect(ticks(l)).toBe(128)
+  expect(l.shape).toHaveLength(16)
+})
+
+test('finger exercises stay on the neck', () => {
+  const l = buildLoop({ kind: 'chromatic', order: [1, 2, 3, 4], startFret: 19, subdivision: 'eighths' }, 20, [])
+  expect(Math.max(...l.notes.map(n => n.fret))).toBe(20)
+  expect(l.exercise).toMatchObject({ startFret: 17 })
+})
+
+test('spider', () =>
+  expect(pos(buildLoop({ kind: 'spider', startFret: 1, subdivision: 'eighths' }, 20, []))).toBe(
+    '0:1 1:2 2:3 3:4 3:1 2:2 1:3 0:4',
+  ))
+
+test('string crossing', () =>
+  expect(pos(buildLoop({ kind: 'stringCrossing', subdivision: 'eighths' }, 20, []))).toBe('0:0 1:0 2:0 3:0 2:0 1:0'))
+
+test('open strings play one bar each', () => {
+  expect(buildLoop({ kind: 'openStrings', subdivision: 'eighths' }, 20, []).notes).toHaveLength(32)
+  expect(ticks(buildLoop({ kind: 'openStrings', subdivision: 'triplets' }, 20, []))).toBe(192)
+})
+
+test('arpeggio only for seven-note scales outside full box', () => {
+  const ids = (...args: Parameters<typeof availablePatterns>) => availablePatterns(...args).map(p => p.id)
+  expect(ids('major', 'oneOctave')).toContain('arpeggio')
+  expect(ids('blues', 'oneOctave')).not.toContain('arpeggio')
+  expect(ids('major', 'fullBox')).not.toContain('arpeggio')
+  expect(availablePatterns('minorPentatonic', 'oneOctave').find(p => p.id === 'thirds')!.label).toBe('Skip one')
+})
+
+test('an unavailable pattern plays straight', () => {
+  const l = buildLoop({ ...g, scale: 'blues', pattern: 'arpeggio' }, 20, [])
+  expect(l.notes).toHaveLength(13)
+  expect(l.exercise).toMatchObject({ pattern: 'straight' })
+})
+
+test('a root that no longer fits moves to the lowest one that does', () => {
+  const wide: Fingering = {
+    id: 'wide', name: '', updatedAt: '', scale: 'major', range: 'oneOctave', route: 'standard', rootString: 0,
+    notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 14, finger: 1 }],
+  }
+  const l = buildLoop({ ...g, root: 3, fingeringId: 'wide' }, 20, [wide])
+  expect(l.exercise).toMatchObject({ root: 4, fingeringId: 'wide' })
+  expect(l.notes[0].fret).toBe(0)
+})
+
+test('a fingering that is missing or fits nowhere gives the standard route', () => {
+  const huge: Fingering = {
+    id: 'huge', name: '', updatedAt: '', scale: 'major', range: 'oneOctave', route: 'standard', rootString: 0,
+    notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 24, finger: 1 }],
+  }
+  for (const fingeringId of ['gone', 'huge']) {
+    const l = buildLoop({ ...g, fingeringId }, 20, [huge])
+    expect(pos(l)).toBe(pos(buildLoop(g, 20, [])))
+    expect(l.exercise).not.toHaveProperty('fingeringId')
+  }
+})
+
+test('three per string on a scale that lacks it gives the standard route', () =>
+  expect(buildLoop({ ...g, scale: 'blues', range: 'twoOctaves', route: 'threePerString' }, 20, []).exercise)
+    .toMatchObject({ route: 'standard', root: 7 }))
+
+test.each<[Exercise, string, string]>([
+  [g, 'G major', 'One octave up and back.'],
+  [{ ...g, range: 'twoOctaves', direction: 'up' }, 'G major, 2 octaves', 'Two octaves, going up.'],
+  [{ ...g, pattern: 'thirds' }, 'G major in thirds', 'One octave up and back, skipping every other note.'],
+  [{ ...g, pattern: 'arpeggio' }, 'G major arpeggio', 'One octave up and back, only the notes of the chord.'],
+  [
+    { ...g, scale: 'blues', pattern: 'thirds', range: 'fullBox', direction: 'down' },
+    'G blues skipping one, full box',
+    'Every scale note in one position, going down, skipping every other note.',
+  ],
+  [
+    { kind: 'chromatic', order: [1, 3, 2, 4], startFret: 5, subdivision: 'eighths' },
+    'Finger drill 1-3-2-4',
+    'One finger per fret on every string, frets 5 to 8.',
+  ],
+  [
+    { kind: 'spider', startFret: 1, subdivision: 'eighths' },
+    'Spider',
+    'Each finger on a different string, frets 1 to 4.',
+  ],
+  [{ kind: 'openStrings', subdivision: 'eighths' }, 'Open strings', 'One string at a time. Plucking hand only.'],
+  [
+    { kind: 'stringCrossing', subdivision: 'eighths' },
+    'String crossing',
+    'One note per string, low to high and back. Plucking hand only.',
+  ],
+])('names and explains %o', (exercise, title, about) => expect(exerciseTitle(exercise)).toEqual({ title, about }))
