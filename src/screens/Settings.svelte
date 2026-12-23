@@ -60,7 +60,12 @@
     <p aria-live="polite">{importMessage}</p>
   </section>
 
-  <p class="dim">Bass recorded by Andrea Biasior for FreePats.</p>
+  <p class="dim">
+    Bass recorded by Andrea Biasior for FreePats. Clean guitar by FreePats. Distorted guitar made from recordings by
+    FreePats and <a href="https://zenodo.org/records/14963133">Guitar-TECHS</a> (Pedroza et al.), prepared by
+    <a href="https://github.com/hartmamt/riffsmith">Matt Hartman</a> and changed for Fourfret, under
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+  </p>
 </main>
 
 <style>

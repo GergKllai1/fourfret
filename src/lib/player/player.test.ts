@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { Chord } from '../ear/loops'
 import { buildLoop } from '../music/exercises'
-import type { BassNote } from './bass'
+import type { Guitar } from './guitar'
 import { createPlayer } from './player.svelte'
+import type { Recording } from './recordings'
 
 const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} })
 const node = () => ({
@@ -31,12 +33,14 @@ const options = { bpm: 60, climb: null, loops: 15, countIn: true, onDone: () => 
 let contexts: FakeContext[]
 let frame: () => void
 
-const BASS: BassNote[] = [{ midi: 28, buffer: {} as AudioBuffer, start: 0 }]
-const setup = (load = async () => BASS) =>
+const BASS: Recording[] = [{ midi: 28, buffer: {} as AudioBuffer, start: 0 }]
+const GUITAR: Guitar = { clean: BASS, power: BASS }
+const chords = { chords: [{ root: 9, type: 'minor' }, { root: 4, type: 'major' }] } satisfies { chords: Chord[] }
+const setup = (load = async () => BASS, loadChords = async () => GUITAR) =>
   createPlayer(() => {
     contexts.push(new FakeContext())
     return contexts.at(-1) as unknown as AudioContext
-  }, load)
+  }, load, loadChords)
 const runTo = (time: number) => {
   while (contexts.at(-1)!.currentTime < time) {
     contexts.at(-1)!.currentTime += 0.025
@@ -57,7 +61,7 @@ afterEach(() => {
 })
 
 test('waits for the bass before counting in', async () => {
-  let loaded = (_: BassNote[]) => {}
+  let loaded = (_: Recording[]) => {}
   const player = setup(() => new Promise(resolve => (loaded = resolve)))
   const starting = player.play(loop, options)
   await vi.advanceTimersByTimeAsync(1000)
@@ -170,4 +174,61 @@ test('reports a sound that cannot start', async () => {
   contexts[0].resume = () => Promise.reject(new Error('NotAllowedError'))
   await player.play(loop, options)
   expect(player).toMatchObject({ playing: false, failed: true })
+})
+
+test('plays a strummed chord each bar without loading the bass', async () => {
+  const load = vi.fn(async () => BASS)
+  const player = setup(load)
+  await player.play(chords, { ...options, countIn: false, loops: null })
+  runTo(0.5)
+  expect(player.index).toBe(0)
+  const sources = vi.spyOn(contexts[0], 'createBufferSource')
+  runTo(4.3)
+  expect(player.index).toBe(1)
+  // E major has six strings.
+  expect(sources).toHaveBeenCalledTimes(6)
+  expect(load).not.toHaveBeenCalled()
+})
+
+test('the strings of a chord start one after another and end together', async () => {
+  const player = setup()
+  const starts: number[] = []
+  const stops: number[] = []
+  const starting = player.play(chords, { ...options, countIn: false })
+  contexts[0].createBufferSource = () => ({
+    ...node(), playbackRate: param(), start: (t = 0) => starts.push(t), stop: (t = 0) => stops.push(t),
+  })
+  await starting
+  runTo(0.1)
+  expect(starts).toHaveLength(5)
+  starts.forEach((time, i) => expect(time).toBeCloseTo(0.1 + i * 0.022))
+  stops.forEach(time => expect(time).toBeCloseTo(4.15))
+})
+
+test('tries again after the guitar could not be loaded, and the bass still plays', async () => {
+  const loadChords = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(GUITAR)
+  const player = setup(undefined, loadChords)
+  await player.play(chords, options)
+  expect(player).toMatchObject({ playing: false, failed: true })
+  await player.play(loop, options)
+  expect(player).toMatchObject({ playing: true, failed: false })
+  await player.play(chords, options)
+  await player.play(chords, options)
+  expect(player).toMatchObject({ playing: true, failed: false })
+  expect(loadChords).toHaveBeenCalledTimes(2)
+})
+
+test('a chord loop replaces a playing bass loop', async () => {
+  const player = setup()
+  await player.play(loop, options)
+  await player.play(chords, options)
+  expect(vi.getTimerCount()).toBe(1)
+})
+
+test('getting ready loads only the bass', async () => {
+  const load = vi.fn(async () => BASS)
+  const loadChords = vi.fn(async () => GUITAR)
+  setup(load, loadChords).prepare()
+  expect(load).toHaveBeenCalledOnce()
+  expect(loadChords).not.toHaveBeenCalled()
 })

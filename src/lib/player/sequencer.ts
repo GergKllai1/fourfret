@@ -8,7 +8,7 @@ export type PlayEvent =
   | { type: 'done'; time: number }
 
 export interface SequencerOptions {
-  notes: TimedNote[]
+  notes: Pick<TimedNote, 'ticks'>[]
   bpm: number
   climb: Climb | null
   /** How many to play when there is no climb. Null plays until stopped. */
@@ -21,7 +21,7 @@ export interface SequencerOptions {
 /** Turns a loop into timed events, one tick at a time. */
 export class Sequencer {
   held = false
-  private notes: TimedNote[]
+  private notes: SequencerOptions['notes']
   private bpm: number
   private nextBpm: number | null = null
   private climb: Climb | null
