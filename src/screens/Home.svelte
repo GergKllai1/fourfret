@@ -39,7 +39,12 @@
   <header class="bar">
     <h1><a href={href({ name: 'home' })}><img src={logo} alt="" />Fourfret</a></h1>
     <div>
-      <a class="link" href={href({ name: 'settings' })}>Settings</a>
+      <a class="button round small" aria-label="Settings" title="Settings" href={href({ name: 'settings' })}>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="8" pathLength="16" stroke-dasharray="1" />
+        </svg>
+      </a>
       <Volume />
     </div>
   </header>
@@ -74,14 +79,14 @@
   </nav>
 
   {#if routine}
-    <a class="link all" href={href({ name: 'home' })}>All routines</a>
+    <a class="button back all" href={href({ name: 'home' })}>All routines</a>
     <section class="routine">
       <div class="bar">
         <h2>{routine.name}</h2>
         {#if store.isBuiltin(routine.id)}
-          <a class="link" href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
+          <a class="button" href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
         {:else}
-          <button class="link" onclick={() => edit(routine.id)}>Edit</button>
+          <button onclick={() => edit(routine.id)}>Edit</button>
         {/if}
       </div>
       {#if tempo}
@@ -189,15 +194,12 @@
     justify-content: start;
     align-items: center;
     gap: 8px 10px;
-    margin: 2px 0 12px;
+    margin: 10px 0 12px;
     font-weight: 600;
   }
   .rhythm,
   .climb {
     grid-column: 2 / -1;
-  }
-  .climb {
-    font-weight: 400;
   }
   .common select {
     min-width: 0;
@@ -216,9 +218,6 @@
   h2 {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-  .link {
-    flex: none;
   }
   .intro {
     display: grid;
@@ -244,6 +243,7 @@
     min-height: 74px;
     padding: 12px 20px;
     text-align: left;
+    font-weight: 400;
     line-height: 1.3;
     overflow-wrap: anywhere;
   }
@@ -258,7 +258,7 @@
     color: var(--on-accent);
   }
   .all {
-    justify-self: start;
+    margin: 10px 0 12px;
   }
   .new {
     align-items: center;
@@ -294,6 +294,11 @@
     overflow-wrap: anywhere;
   }
 
+  @media (max-width: 379px) {
+    .common {
+      grid-template-columns: auto 82px minmax(0, 260px);
+    }
+  }
   @media (max-width: 899px) {
     main:not(.start) .picker {
       display: none;

@@ -55,7 +55,7 @@
 
 <main>
   <nav>
-    <a class="link" href={href({ name: 'play', routineId, item: index })}>Back</a>
+    <a class="button back" href={href({ name: 'play', routineId, item: index })}>Back</a>
     <Volume />
   </nav>
   <h1>Adjust {title}</h1>

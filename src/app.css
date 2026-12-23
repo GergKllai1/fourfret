@@ -21,6 +21,7 @@
   --inlay: #231d16;
   --dot: #fbf1df;
   --control: var(--card);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230e2b26' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
   font: 16px/1.45 Figtree, system-ui, sans-serif;
 }
 
@@ -63,6 +64,7 @@ select,
 input,
 .button {
   font: inherit;
+  font-weight: 500;
   color: inherit;
   background-color: var(--control);
   border: 0;
@@ -78,6 +80,43 @@ button,
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
+}
+select {
+  appearance: none;
+  padding-right: 30px;
+  background-image: var(--chevron);
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+@media (max-width: 379px) {
+  select {
+    padding: 0 26px 0 12px;
+  }
+}
+/* A button that opens more choices, with the same arrow as a select. */
+.menu {
+  justify-content: space-between;
+  gap: 10px;
+  padding-right: 12px;
+  text-align: left;
+}
+.menu::after,
+.back::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 8px;
+  background: var(--chevron);
+}
+.back {
+  gap: 6px;
+  padding-left: 12px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.back::before {
+  rotate: 90deg;
 }
 button:disabled {
   opacity: 0.45;
@@ -100,6 +139,7 @@ button:disabled {
   padding: 0;
   border-radius: 4px;
   background: none;
+  font-weight: inherit;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -110,6 +150,10 @@ button:disabled {
   border-radius: 50%;
   font-size: 26px;
   flex: none;
+}
+.round.small {
+  width: 44px;
+  height: 44px;
 }
 /* A light panel, with controls one step darker than it. */
 .card {
@@ -131,6 +175,11 @@ nav,
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.bar > button,
+.bar > .button,
+nav > div {
+  flex: none;
 }
 /* The main button, always in reach at the bottom of the screen. */
 .dock {
@@ -193,6 +242,15 @@ dialog {
   background: var(--card);
   border: 0;
   border-radius: 28px;
+  font-weight: 400;
+}
+@media (max-width: 359px) {
+  nav {
+    gap: 6px;
+  }
+  dialog {
+    padding: 18px;
+  }
 }
 dialog form button {
   width: 100%;

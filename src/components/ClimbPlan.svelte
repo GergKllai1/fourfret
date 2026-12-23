@@ -20,11 +20,11 @@
   ]
 </script>
 
-<button class="plan" onclick={() => dialog.showModal()}>
+<button class="plan menu" onclick={() => dialog.showModal()}>
   {#if Object.values(climb).includes(null)}
-    Mixed ways of speeding up ▾
+    Mixed ways of speeding up
   {:else}
-    +{climb.step} every {climb.everyLoops === 1 ? 'loop' : `${climb.everyLoops} loops`} to {climb.target}, then {climb.lastLoops} more ▾
+    +{climb.step} every {climb.everyLoops === 1 ? 'loop' : `${climb.everyLoops} loops`} to {climb.target}
   {/if}
 </button>
 
@@ -50,15 +50,8 @@
 <style>
   .plan {
     width: 100%;
-    padding: 0 8px;
-    white-space: nowrap;
-  }
-  @media (max-width: 359px) {
-    .plan {
-      font-size: 14px;
-      line-height: 1.2;
-      white-space: normal;
-    }
+    line-height: 1.2;
+    text-wrap: balance;
   }
   div {
     display: grid;

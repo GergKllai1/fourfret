@@ -10,7 +10,7 @@
   const steps = $derived(info.intervals.map((from, i) => STEP_NAMES[(info.intervals[i + 1] ?? 12) - from]))
 </script>
 
-<button class="round" aria-label="About this scale" onclick={() => dialog.showModal()}>?</button>
+<button class="round small" aria-label="About this scale" onclick={() => dialog.showModal()}>?</button>
 
 <dialog bind:this={dialog} aria-label="About this scale">
   <h2>{names[0]} {info.label}</h2>
@@ -28,8 +28,6 @@
 
 <style>
   .round {
-    width: 44px;
-    height: 44px;
     font-size: 18px;
     font-weight: 700;
   }

@@ -118,10 +118,10 @@
 
 <main class={{ wide: wide.current }}>
   <nav>
-    <a class="link" href={href({ name: 'routine', routineId })}>{routine.name}</a>
+    <a class="button back" href={href({ name: 'routine', routineId })}>{routine.name}</a>
     <div>
       {#if !wide.current}
-        <button class="link" onclick={() => (showTab = !showTab)}>{showTab ? 'Hide tab' : 'Show tab'}</button>
+        <button onclick={() => (showTab = !showTab)}>{showTab ? 'Hide tab' : 'Show tab'}</button>
       {/if}
       <Volume />
     </div>

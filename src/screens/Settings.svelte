@@ -26,7 +26,7 @@
 
 <main>
   <nav>
-    <a class="link" href={href({ name: 'home' })}>Home</a>
+    <a class="button back" href={href({ name: 'home' })}>Home</a>
     <Volume />
   </nav>
   <h1>Settings</h1>

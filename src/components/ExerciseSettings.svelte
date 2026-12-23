@@ -90,7 +90,7 @@
   <button onclick={() => dialog.showModal()}>{button}</button>
 {:else}
   <div class="heading">
-    <h1><button onclick={() => dialog.showModal()}>{title.title} ▾</button></h1>
+    <h1><button class="menu" onclick={() => dialog.showModal()}>{title.title}</button></h1>
     <p>{title.about}</p>
   </div>
 {/if}
@@ -157,7 +157,7 @@
           {#if adjustHref}
             <div class="row">
               <span>Notes</span>
-              <a class="button" href={adjustHref} aria-label="Adjust the notes">Adjust <span aria-hidden="true">›</span></a>
+              <a class="button menu" href={adjustHref} aria-label="Adjust the notes">Adjust</a>
             </div>
           {/if}
         {/if}
@@ -231,7 +231,7 @@
     padding: 0;
     border-radius: 4px;
     background: none;
-    text-align: left;
+    font-weight: inherit;
     letter-spacing: inherit;
   }
   h2 {
@@ -244,7 +244,7 @@
   label,
   .row {
     display: grid;
-    grid-template-columns: 110px 1fr;
+    grid-template-columns: 98px 1fr;
     align-items: center;
     gap: 10px;
   }
@@ -252,9 +252,8 @@
     width: 100%;
     min-width: 0;
   }
-  .row .button {
-    justify-content: space-between;
-    padding-left: 20px;
+  .row .menu::after {
+    rotate: -90deg;
   }
   .saved {
     display: flex;
