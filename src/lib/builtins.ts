@@ -103,8 +103,8 @@ export interface Choice {
 }
 const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves']]
 const PATTERN_ORDER: Pattern[] = ['straight', 'arpeggio', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4']
-/** Part of Scales until you choose your own. */
-const STANDARD_STEPS: Record<string, string> = {
+/** Saved choices use these ids. The others are named after their range and pattern. */
+const STEP_IDS: Record<string, string> = {
   'oneOctave-straight': 'one-octave',
   'oneOctave-arpeggio': 'chord-notes',
   'oneOctave-thirds': 'thirds',
@@ -115,21 +115,18 @@ const STANDARD_STEPS: Record<string, string> = {
 /** Every range with every pattern that goes with it. */
 const SCALE_STEPS: Suggestion[] = RANGES.flatMap(([range, group]) =>
   PATTERN_ORDER.filter(pattern => availablePatterns('major', range).some(p => p.id === pattern)).map(pattern => {
-    const standard = STANDARD_STEPS[`${range}-${pattern}`]
+    const id = STEP_IDS[`${range}-${pattern}`] ?? `${range}-${pattern}`
     const exercise = scale({ range, pattern })
     const loops = Math.min(10, defaultLoops(exercise))
-    return { id: standard ?? `${range}-${pattern}`, group, exercise, loops, standard: !!standard }
+    return { id, group, exercise, loops, standard: ['one-octave', 'thirds'].includes(id) }
   }),
 )
 
 const PLUCKING: Subdivision[] = ['sixteenths', 'gallop', 'reverseGallop', 'triplets']
 const inE = (settings: Partial<ScaleExercise>) => scale({ root: 4, scale: 'minor', subdivision: 'gallop', ...settings })
 const SPEED_STEPS: Suggestion[] = [
-  { id: 'open-strings', group: 'Plucking hand', exercise: openStrings('gallop'), standard: true },
-  {
-    id: 'string-crossing', group: 'Plucking hand', standard: true,
-    exercise: { kind: 'stringCrossing', subdivision: 'gallop', stay: 'beat' },
-  },
+  { id: 'open-strings', group: 'Plucking hand', exercise: openStrings('gallop') },
+  { id: 'string-crossing', group: 'Plucking hand', exercise: { kind: 'stringCrossing', subdivision: 'gallop', stay: 'beat' } },
   { id: 'bar-each', group: 'Both hands', exercise: inE({ stay: 'bar', direction: 'up' }), standard: true },
   { id: 'beat-each', group: 'Both hands', exercise: inE({ stay: 'beat' }), standard: true },
   { id: 'run', group: 'Both hands', exercise: inE({ range: 'twoOctaves' }) },
@@ -172,7 +169,7 @@ const READY_MADE: ReadyMade[] = [
   },
   {
     id: 'learn-a-scale', name: 'Scales', about: 'Any scale in any key', heading: 'Scales', fixedShape: true, suggestions: SCALE_STEPS,
-    intro: 'Choose the ways you want to practise your scale. Start with one octave up and back, and add more as it gets easy. Three to five at a time is plenty.',
+    intro: 'Choose the ways you want to practise your scale. Start with one octave, in order and in thirds. When that gets easy, swap in the full box, which has every note within reach, or two octaves, which move up the neck. Two or three at a time is plenty.',
   },
   {
     id: 'speed', name: 'Speed', about: 'Faster fingers, with gallops', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
