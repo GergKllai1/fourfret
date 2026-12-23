@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import logo from '../assets/logo.svg'
   import BpmInput from '../components/BpmInput.svelte'
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import Volume from '../components/Volume.svelte'
@@ -30,7 +31,7 @@
 
 <main>
   <header class="bar">
-    <h1>Fourfret</h1>
+    <h1><img src={logo} alt="" />Fourfret</h1>
     <div>
       <a class="link" href={href({ name: 'settings' })}>Settings</a>
       <Volume />
@@ -157,8 +158,14 @@
     min-width: 0;
   }
   h1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 32px;
     color: var(--accent);
+  }
+  h1 img {
+    height: 48px;
   }
   h2 {
     min-width: 0;
