@@ -80,7 +80,7 @@ export interface Choice {
 }
 const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves']]
 const PATTERN_ORDER: Pattern[] = ['straight', 'arpeggio', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4']
-/** Part of Learn a scale until you choose your own. */
+/** Part of Scales until you choose your own. */
 const STANDARD_STEPS: Record<string, string> = {
   'oneOctave-straight': 'one-octave',
   'oneOctave-arpeggio': 'chord-notes',
@@ -142,7 +142,7 @@ const READY_MADE: ReadyMade[] = [
     start: settings => ({ ...settings, bpm: Math.min(60, settings.bpm), speedUp: false }),
   },
   {
-    id: 'learn-a-scale', name: 'Learn a scale', heading: 'Learn a scale', fixedShape: true, suggestions: SCALE_STEPS,
+    id: 'learn-a-scale', name: 'Scales', heading: 'Scales', fixedShape: true, suggestions: SCALE_STEPS,
     intro: 'Choose the ways you want to practise your scale. Start with one octave up and back, and add more as it gets easy. Three to five at a time is plenty.',
     start: settings => settings,
   },
