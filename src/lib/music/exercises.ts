@@ -121,7 +121,7 @@ function climbing(pattern: Pattern, length: number, scale: ScaleId): number[] {
 function sequence(pattern: Pattern, direction: Direction, length: number, scale: ScaleId): number[] {
   const up = climbing(pattern, length, scale)
   const down = up.toReversed()
-  return direction === 'up' ? up : direction === 'down' ? down : [...up, ...down.slice(1)]
+  return direction === 'up' ? up : direction === 'down' ? down : [...up, ...down]
 }
 
 /** Where a scale exercise sits on the neck, before its pattern and direction are applied. */
@@ -172,10 +172,11 @@ function scaleLoop(wanted: ScaleExercise, maxFret: number, fingerings: Fingering
   const count = placed.notes.length
   const order = sequence(pattern, exercise.direction, count, exercise.scale)
   const played = order.length ? order : sequence('straight', exercise.direction, count, exercise.scale)
-  const inOrder = played.map(i => placed.notes[i])
-  // The next loop plays the first note again, so one alone in a new bar would only be a long wait.
-  const withoutLast = inRhythm(inOrder.slice(0, -1), subdivision, stay)
-  if (exercise.direction === 'upDown' && withoutLast.length && sumTicks(withoutLast) % TICKS_PER_BAR === 0) inOrder.pop()
+  let inOrder = played.map(i => placed.notes[i])
+  // With the top note played once, some loops come back to their first note right on a new bar. They start over there.
+  const topOnce = inOrder.toSpliced(inOrder.length / 2, 1).slice(0, -1)
+  const comesRound = topOnce.length > 0 && sumTicks(inRhythm(topOnce, subdivision, stay)) % TICKS_PER_BAR === 0
+  if (exercise.direction === 'upDown' && comesRound) inOrder = topOnce
   if (stay === 'beat') while (inOrder.length % 4) inOrder.push(inOrder.at(-1)!)
   const notes = inRhythm(inOrder, subdivision, stay)
   notes.at(-1)!.ticks += short(sumTicks(notes), TICKS_PER_BAR)
