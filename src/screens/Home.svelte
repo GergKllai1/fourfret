@@ -53,10 +53,10 @@
     <section class="intro">
       <h2>Free bass practice in your browser</h2>
       <p>
-        Practise scales, arpeggios, warm-ups and speed on a 4-string bass. Fourfret shows every note on the fretboard and
-        in a tab, in time with a metronome that can speed up.
+        Warm up, learn your scales and build up speed on a 4-string bass. You see every note on the fretboard and in a
+        tab, and a metronome keeps you in time.
       </p>
-      <p>Pick a routine to start, make your own, or train your ear on guitar chords.</p>
+      <p>Pick a routine or make your own. You can also train your ear by guessing the chords of a guitar loop.</p>
     </section>
   {/if}
 
@@ -70,7 +70,7 @@
         <span>{length}</span>
       </a>
     {/each}
-    <button class="tile new" onclick={create}>New routine</button>
+    <button class="tile new bare" onclick={create}>New routine</button>
     <h2>Ear training</h2>
     <a class="button tile" href={href({ name: 'ear' })}>
       <strong>Guess the chords</strong>
@@ -181,6 +181,8 @@
 
 <style>
   main {
+    display: flex;
+    flex-direction: column;
     max-width: 1100px;
     margin: 0 auto;
     padding: 12px 16px 0;
@@ -209,12 +211,15 @@
   .common select {
     min-width: 0;
   }
+  .all {
+    align-self: start;
+  }
   h1 a {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 32px;
-    color: var(--accent);
+    font: 42px/1 Yellowtail, cursive;
+    letter-spacing: 0;
     text-decoration: none;
   }
   h1 img {
@@ -229,6 +234,12 @@
     gap: 8px;
     max-width: 640px;
     margin-top: 12px;
+  }
+  .intro h2 {
+    font-size: 33px;
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
   }
   .picker {
     display: grid;
@@ -259,8 +270,8 @@
     font-size: 15px;
   }
   .tile[aria-current] {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--action);
+    color: var(--on-action);
   }
   .all {
     margin: 10px 0 12px;
@@ -268,7 +279,6 @@
   .new {
     align-items: center;
     min-height: 48px;
-    background: none;
     box-shadow: inset 0 0 0 2px var(--ink);
     font-weight: 600;
   }
@@ -336,8 +346,12 @@
       margin: 0 0 24px;
     }
     .play {
+      margin: 0;
       padding: 0 0 20px;
       z-index: 1;
+    }
+    .play::before {
+      display: none;
     }
     footer,
     .routine {

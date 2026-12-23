@@ -1,28 +1,74 @@
 @font-face {
-  font-family: Figtree;
-  src: url('@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2');
-  font-weight: 300 900;
+  font-family: 'New Rocker';
+  src: url('@fontsource/new-rocker/files/new-rocker-latin-400-normal.woff2') format('woff2');
   font-display: swap;
 }
 
+/* Only the name in the logo. */
+@font-face {
+  font-family: Yellowtail;
+  src: url('@fontsource/yellowtail/files/yellowtail-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* A sunburst bass: the page is the body, panels are the pickguard and the fretboard is the neck. */
 :root {
   color-scheme: light;
-  --bg: #a5d8c6;
-  --card: #f6fbf8;
-  --soft: #d8ede4;
-  --ink: #0e2b26;
-  --dim: #31504a;
-  --line: #7fa99b;
-  --accent: #d3272b;
+  --edge: #2b0f09;
+  --on-body: #f8eeda;
+  --card: #f8eeda;
+  --soft: #ecdcbd;
+  --line: #b3987a;
+  --accent: #c4381c;
   --on-accent: #ffffff;
-  --board: #ecc383;
-  --fret: #8d7450;
-  --string: #57534a;
-  --inlay: #231d16;
-  --dot: #fbf1df;
+  --action: #f0a63a;
+  --on-action: #2a120b;
+  --right: #cbdcae;
+  --wrong: #a3161a;
+  --board: #331b13;
+  --fret: #b3a896;
+  --string: #ddd3c2;
+  --inlay: #efe7d8;
+  --dot: #f8eeda;
   --control: var(--card);
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230e2b26' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
-  font: 16px/1.45 Figtree, system-ui, sans-serif;
+  --focus: var(--on-body);
+  font: 18px/1.4 'New Rocker', system-ui, sans-serif;
+  font-synthesis: none;
+}
+/* Straight on the body, where text is light. */
+:root,
+.bare,
+.link {
+  --ink: var(--on-body);
+  --dim: #f6e4cb;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f8eeda' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+}
+@media (max-width: 359px) {
+  :root {
+    font-size: 16px;
+  }
+}
+.panel,
+.card,
+dialog,
+button:not(.bare, .link),
+.button,
+select,
+input {
+  --ink: #2a120b;
+  --dim: #69483a;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%232a120b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  color: var(--ink);
+}
+.panel,
+.card,
+dialog {
+  --focus: var(--ink);
+}
+/* These outlines fall outside the card, or on the dark fretboard. */
+a.card,
+.board {
+  --focus: var(--on-body);
 }
 
 *,
@@ -31,11 +77,23 @@
   box-sizing: border-box;
 }
 
+html {
+  background: var(--edge);
+}
 body {
+  overflow-x: clip;
   margin: 0;
-  background: var(--bg);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
+}
+/* Safari on phones doesn't keep a fixed background in place, so this is an element. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  height: 100lvh;
+  background: radial-gradient(ellipse 95% 62% at 50% 40%, #a84918 0%, #9a3f16 32%, #6b2411 62%, var(--edge) 100%);
 }
 
 h1,
@@ -45,8 +103,8 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 28px;
-  font-weight: 800;
+  font-size: 30px;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
@@ -65,7 +123,6 @@ input,
 .button {
   font: inherit;
   font-weight: 500;
-  color: inherit;
   background-color: var(--control);
   border: 0;
   border-radius: 22px;
@@ -123,14 +180,18 @@ button:disabled {
   cursor: default;
 }
 .primary {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
   font-weight: 700;
 }
 .primary.big {
   min-height: 58px;
   border-radius: 29px;
   font-size: 19px;
+}
+.bare {
+  background: none;
+  color: inherit;
 }
 .link {
   display: inline-flex;
@@ -139,6 +200,7 @@ button:disabled {
   padding: 0;
   border-radius: 4px;
   background: none;
+  color: inherit;
   font-weight: inherit;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -165,7 +227,7 @@ button:disabled {
   color: var(--dim);
 }
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -185,8 +247,19 @@ nav > div {
 .dock {
   position: sticky;
   bottom: 0;
+  margin-top: auto;
   padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
-  background: var(--bg);
+}
+/* As wide as the screen. */
+.dock::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  background: linear-gradient(transparent, var(--edge) 28px);
+}
+main:has(> .dock) {
+  min-height: 100dvh;
 }
 .dock > * {
   width: 100%;
@@ -216,10 +289,10 @@ nav > div {
   align-items: center;
   gap: 12px;
 }
-.delete {
+button.delete {
   justify-self: start;
   margin-top: 12px;
-  color: #a3161a;
+  color: var(--wrong);
 }
 [aria-live]:empty {
   display: none;
@@ -238,7 +311,6 @@ dialog {
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
   padding: 24px;
-  color: var(--ink);
   background: var(--card);
   border: 0;
   border-radius: 28px;
@@ -256,5 +328,5 @@ dialog form button {
   width: 100%;
 }
 dialog::backdrop {
-  background: rgb(14 43 38 / 0.6);
+  background: rgb(20 7 4 / 0.7);
 }

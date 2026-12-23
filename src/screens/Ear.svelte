@@ -212,7 +212,8 @@
 
 <style>
   main {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 12px;
     max-width: 600px;
     margin: 0 auto;
@@ -279,14 +280,14 @@
     box-shadow: inset 0 0 0 3px var(--ink);
   }
   .slot.wrong {
-    color: #a3161a;
+    color: var(--wrong);
   }
   .slot.right,
   .slot.shown {
     cursor: default;
   }
   .slot.right {
-    background: var(--bg);
+    background: var(--right);
   }
   .slot[aria-current] {
     background: var(--accent);

@@ -153,6 +153,9 @@
     border-radius: 22px;
     cursor: pointer;
   }
+  summary:focus-visible {
+    outline-offset: -5px;
+  }
   summary::-webkit-details-marker {
     display: none;
   }

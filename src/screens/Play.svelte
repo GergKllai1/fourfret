@@ -153,7 +153,7 @@
     {/if}
   </header>
 
-  <section class="view">
+  <section class="view panel">
     <div class="neck"><Fretboard shape={loop.shape} {current} {key} maxFret={settings.maxFret} /></div>
     {#if wide.current || showTab}
       <div class="tab"><Tab
@@ -164,7 +164,7 @@
     {/if}
   </section>
 
-  <section class="controls">
+  <section class="controls panel">
     <TempoControls
       bpm={player.playing ? player.bpm : item.bpm}
       climb={item.climb}
@@ -248,7 +248,7 @@
     opacity: 0.25;
   }
   [aria-current] span {
-    background: var(--accent);
+    background: var(--action);
     opacity: 1;
   }
   .view {
@@ -286,6 +286,9 @@
     flex-direction: column;
     font-weight: 700;
     line-height: 1.2;
+  }
+  .actions .toggle:first-child {
+    flex: 1.25;
   }
   .actions .primary {
     flex: 1.8;
