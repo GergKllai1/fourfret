@@ -77,12 +77,12 @@ test('one key for the whole routine', () => {
     store.routine(id)!.items.flatMap(({ exercise: e }) => (e.kind === 'scale' ? [[e.root, e.scale, e.pattern]] : []))
   store.setKey('learn-a-scale', { root: 0 })
   store.setKey('learn-a-scale', { scale: 'minorPentatonic' })
-  const patterns = ['straight', 'arpeggio', 'thirds', 'straight', 'straight']
+  const patterns = ['straight', 'thirds']
   expect(scales('learn-a-scale')).toEqual(patterns.map(p => [0, 'minorPentatonic', p]))
   const copy = store.copyRoutine('learn-a-scale')
   store.setKey(copy.id, { root: 2 })
-  expect(scales(copy.id).map(s => s[0])).toEqual([2, 2, 2, 2, 2])
-  expect(scales('learn-a-scale').map(s => s[0])).toEqual([0, 0, 0, 0, 0])
+  expect(scales(copy.id).map(s => s[0])).toEqual([2, 2])
+  expect(scales('learn-a-scale').map(s => s[0])).toEqual([0, 0])
 })
 
 test('a new key wins over a saved fingering that does not fit it', () => {
@@ -150,7 +150,6 @@ test('choosing the exercises of Scales, in the key it has', () => {
   expect(store.choices('learn-a-scale')).toHaveLength(17)
   store.setKey('learn-a-scale', { root: 4, scale: 'phrygian' })
   expect(store.choices('learn-a-scale').every(c => c.item.exercise.kind === 'scale' && c.item.exercise.root === 4)).toBe(true)
-  for (const id of ['chord-notes', 'whole-position', 'two-octaves']) store.choose('learn-a-scale', id, false)
   store.choose('learn-a-scale', 'oneOctave-fourths', true)
   expect(scales()).toEqual(['one-octave', 'thirds', 'oneOctave-fourths'].map(id => [id, 4, 'phrygian']))
   store.setKey('learn-a-scale', { root: 0, scale: 'dorian' })
@@ -175,20 +174,20 @@ test('one tempo for the whole routine', () => {
   expect(store.routine('warm-up')!.items[0].climb!.target).toBe(200)
   store.setTempo('warm-up', { speedUp: false })
   expect(tempos('warm-up')).toEqual(Array(4).fill([90, null]))
-  expect(tempos('learn-a-scale')).toEqual(Array(5).fill([60, null]))
+  expect(tempos('learn-a-scale')).toEqual(Array(2).fill([60, null]))
 })
 
 test('one way of speeding up for the whole routine', () => {
   const store = createStore(memory())
   const climbs = () => store.routine('speed')!.items.map(i => i.climb)
   const usual = { ...USUAL_CLIMB, everyLoops: 1 }
-  expect(climbs()).toEqual(Array(4).fill(usual))
+  expect(climbs()).toEqual(Array(2).fill(usual))
   store.updateItem('speed', { ...store.routine('speed')!.items[0], climb: { ...usual, step: 10 } })
   store.setClimb('speed', { target: 140 })
-  expect(climbs().map(c => [c!.step, c!.target])).toEqual([[10, 140], [5, 140], [5, 140], [5, 140]])
+  expect(climbs().map(c => [c!.step, c!.target])).toEqual([[10, 140], [5, 140]])
   store.setClimb('speed', { step: 2 })
   store.choose('speed', 'run', true)
-  expect(climbs()).toEqual(Array(5).fill({ ...usual, step: 2, target: 140 }))
+  expect(climbs()).toEqual(Array(3).fill({ ...usual, step: 2, target: 140 }))
   store.setClimb('learn-a-scale', { step: 2 })
   expect(store.routine('learn-a-scale')!.items.every(i => i.climb === null)).toBe(true)
 })
@@ -241,10 +240,10 @@ test('one rhythm for all of Speed, also for exercises added later', () => {
   const storage = memory()
   const store = createStore(storage)
   const rhythms = () => createStore(storage).routine('speed')!.items.map(({ exercise: e }) => e.kind !== 'custom' && e.subdivision)
-  expect(rhythms()).toEqual(Array(4).fill('gallop'))
+  expect(rhythms()).toEqual(Array(2).fill('gallop'))
   store.setRhythm('speed', 'triplets')
   store.choose('speed', 'finger-drill', true)
-  expect(rhythms()).toEqual(Array(5).fill('triplets'))
+  expect(rhythms()).toEqual(Array(3).fill('triplets'))
   store.saveRoutine({ id: 'r1', name: 'R', updatedAt: '', items: [
     { ...BUILTINS[0].items[0], exercise: { kind: 'custom', id: 'c1', name: 'x', notes: [{ string: 0, fret: 5, ticks: 6 }] } },
   ] })
@@ -307,7 +306,7 @@ test('a new exercise in your own routine matches the others', () => {
   const spider = { kind: 'spider', startFret: 5, subdivision: 'eighths' } as const
   store.addItem(id, store.routine('learn-a-scale')!.items[0].exercise)
   store.addItem(id, spider)
-  const added = store.routine(id)!.items.slice(5)
+  const added = store.routine(id)!.items.slice(-2)
   expect(added.map(i => [i.bpm, !!i.climb])).toEqual([[100, true], [100, true]])
   expect(added.map(i => i.exercise)).toMatchObject([{ root: 9, scale: 'minor' }, spider])
   store.saveRoutine({ id: 'r1', name: 'Empty', updatedAt: '', items: [] })
