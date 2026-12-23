@@ -47,8 +47,9 @@ test('scale loops always fill whole bars', () => {
     for (const range of ['oneOctave', 'twoOctaves', 'fullBox'] as Range[])
       for (const { id: pattern } of availablePatterns(scale, range))
         for (const direction of ['upDown', 'up', 'down'] as const)
-          for (const subdivision of ['eighths', 'triplets', 'sixteenths'] as const) {
-            const l = buildLoop({ ...g, scale, range, pattern, direction, subdivision }, 20, [])
+          for (const subdivision of ['eighths', 'triplets', 'sixteenths', 'gallop', 'reverseGallop'] as const)
+            for (const stay of [undefined, 'beat', 'bar'] as const) {
+            const l = buildLoop({ ...g, scale, range, pattern, direction, subdivision, stay }, 20, [])
             expect(ticks(l) % 48).toBe(0)
             expect(l.notes.length).toBeGreaterThan(3)
           }
@@ -62,6 +63,43 @@ test('chromatic is 32 even notes, reversed on the way back', () => {
   )
   expect(ticks(l)).toBe(128)
   expect(l.shape).toHaveLength(16)
+})
+
+const lengths = (l: { notes: { ticks: number }[] }) => l.notes.map(n => n.ticks)
+
+test('a gallop is one 8th and two 16ths on every beat', () => {
+  const open = buildLoop({ kind: 'openStrings', subdivision: 'gallop' }, 20, [])
+  expect(lengths(open)).toEqual(Array(16).fill([6, 3, 3]).flat())
+  expect(open.notes.map(n => n.string)).toEqual([0, 1, 2, 3].flatMap(s => Array(12).fill(s)))
+  expect(lengths(buildLoop({ kind: 'openStrings', subdivision: 'reverseGallop' }, 20, [])).slice(0, 3)).toEqual([3, 3, 6])
+})
+
+test('uneven loops end on a beat', () => {
+  for (const subdivision of ['gallop', 'reverseGallop'] as const) {
+    const exercises: Exercise[] = [
+      { kind: 'spider', startFret: 5, subdivision }, { kind: 'stringCrossing', subdivision },
+      { kind: 'chromatic', order: [1, 2, 3, 4], startFret: 5, subdivision },
+    ]
+    for (const exercise of exercises) expect(ticks(buildLoop(exercise, 20, [])) % 12).toBe(0)
+  }
+})
+
+test('staying on each note repeats it in the rhythm', () => {
+  const beat = buildLoop({ ...g, subdivision: 'gallop', stay: 'beat' }, 20, [])
+  expect(pos(beat).split(' ').slice(0, 7)).toEqual(['0:3', '0:3', '0:3', '0:5', '0:5', '0:5', '1:2'])
+  // 15 notes up and back, and the last one again to fill the bar.
+  expect(lengths(beat)).toEqual(Array(16).fill([6, 3, 3]).flat())
+  const bar = buildLoop({ ...g, subdivision: 'sixteenths', stay: 'bar' }, 20, [])
+  expect(ticks(bar)).toBe(14 * 48)
+  expect(bar.notes.slice(0, 17).map(n => n.fret)).toEqual([...Array(16).fill(3), 5])
+  expect(buildLoop({ kind: 'spider', startFret: 5, subdivision: 'gallop', stay: 'beat' }, 20, []).notes).toHaveLength(24)
+})
+
+test('the title tells the rhythm and how long to stay', () => {
+  expect(exerciseTitle({ ...g, subdivision: 'gallop', stay: 'bar' })).toEqual({
+    title: 'G major, gallop', about: 'One octave up and back, one bar on each note.',
+  })
+  expect(exerciseTitle({ kind: 'openStrings', subdivision: 'sixteenths' }).title).toBe('Open strings, 16ths')
 })
 
 test('finger exercises stay on the neck', () => {

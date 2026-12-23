@@ -14,7 +14,7 @@ const routine: Routine = {
   items: [
     item,
     { ...item, id: 'i2', climb: null, loops: null, exercise: { kind: 'chromatic', order: [1, 3, 2, 4], startFret: 5, subdivision: 'triplets' } },
-    { ...item, id: 'i3', exercise: { kind: 'spider', startFret: 1, subdivision: 'eighths' } },
+    { ...item, id: 'i3', exercise: { kind: 'spider', startFret: 1, subdivision: 'gallop', stay: 'bar' } },
     { ...item, id: 'i4', exercise: { kind: 'openStrings', subdivision: 'sixteenths' } },
     { ...item, id: 'i5', exercise: { kind: 'stringCrossing', subdivision: 'eighths' } },
     { ...item, id: 'i6', exercise: { kind: 'custom', id: 'c1', name: 'My tab', notes: [{ string: 3, fret: 2, ticks: 4 }] } },
@@ -51,6 +51,8 @@ test.each<[string, unknown]>([
   ['no loops', withItem({ loops: 0 })],
   ['a climb that never climbs', withItem({ climb: { step: 0, everyLoops: 2, target: 100, lastLoops: 2 } })],
   ['an unknown exercise', withItem({ exercise: { kind: 'slap', subdivision: 'eighths' } })],
+  ['an unknown rhythm', withExercise({ subdivision: 'swing' })],
+  ['an unknown stay', withExercise({ stay: 'week' })],
   ['an unknown scale', withExercise({ scale: 'bebop' })],
   ['a built-in object key as scale', withExercise({ scale: 'constructor' })],
   ['an unknown root', withExercise({ root: 12 })],
@@ -115,6 +117,7 @@ test('built-in routines are valid', () => {
   expect(BUILTINS.map(r => [r.id, r.items.map(i => i.loops)])).toEqual([
     ['warm-up', [4, 20, 10]],
     ['learn-a-scale', [10, 10, 10, 10, 10]],
+    ['speed', [10, 10, 10, 5, 10]],
   ])
   const all = WARM_UPS.map((w, i) => ({ ...item, id: String(i), exercise: w.exercise }))
   expect(parseData(JSON.stringify({ ...emptyData(), routines: [{ ...routine, items: all }] }))).not.toBeNull()

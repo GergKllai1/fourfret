@@ -28,6 +28,12 @@
       Loosen your shoulders, arms and hands first. Then start slowly and gently, and stop if anything hurts. Five to ten
       minutes is plenty.
     </p>
+  {:else if routineId === 'speed'}
+    <h1>Speed</h1>
+    <p>
+      Every exercise starts slowly and speeds up. Stay loose: when it gets tense or uneven, hold the tempo or go back a
+      little. Stop if anything hurts.
+    </p>
   {:else}
     <h1>Learn a scale</h1>
     <p>

@@ -7,6 +7,7 @@
     type Exercise,
     type Pattern,
     type ScaleExercise,
+    type Stay,
     type Subdivision,
   } from '../lib/music/exercises'
   import { availableRoots, type Range, type RouteId } from '../lib/music/routes'
@@ -30,6 +31,8 @@
     ['eighths', '8th notes'],
     ['triplets', 'Triplets'],
     ['sixteenths', '16th notes'],
+    ['gallop', 'Gallop'],
+    ['reverseGallop', 'Reverse gallop'],
   ]
   const ORDERS = [1, 2, 3, 4].flatMap(a =>
     [1, 2, 3, 4].flatMap(b =>
@@ -46,7 +49,7 @@
       ? href({ name: 'write', routineId, exerciseId: exercise.id })
       : undefined,
   )
-  const hasRange = $derived(!!button || routineId === 'warm-up')
+  const hasRange = $derived(!!button || (store.isBuiltin(routineId) && routineId !== 'learn-a-scale'))
   const title = $derived(exerciseTitle(exercise))
   const maxFret = $derived(store.data.settings.maxFret)
   const fingerings = $derived(
@@ -198,6 +201,19 @@
           {#each SUBDIVISIONS as [id, label] (id)}<option value={id}>{label}</option>{/each}
         </select>
       </label>
+      {#if exercise.kind === 'scale' || exercise.kind === 'chromatic' || exercise.kind === 'spider'}
+        <label>
+          Each note
+          <select
+            value={exercise.stay ?? ''}
+            onchange={e => onchange({ ...exercise, stay: (e.currentTarget.value || undefined) as Stay | undefined })}
+          >
+            <option value="">Once</option>
+            <option value="beat">One beat</option>
+            <option value="bar">One bar</option>
+          </select>
+        </label>
+      {/if}
       {#if exercise.kind === 'scale' && !hasRange}
         <p class="dim">
           For another range or pattern,

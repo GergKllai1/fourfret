@@ -193,6 +193,17 @@ test('one tempo for the whole routine', () => {
   expect(tempos('learn-a-scale')).toEqual(Array(5).fill([60, null]))
 })
 
+test('Speed gets its own way of speeding up back', () => {
+  const store = createStore(memory())
+  store.updateSettings({ climb: { step: 15, everyLoops: 2, target: 120, lastLoops: 2 } })
+  const before = store.routine('speed')!.items.map(i => i.climb)
+  expect(before.map(c => [c!.step, c!.everyLoops])).toEqual([[15, 1], [15, 1], [15, 1], [20, 1], [15, 1]])
+  store.setTempo('speed', { speedUp: false })
+  expect(store.routine('speed')!.items.every(i => !i.climb)).toBe(true)
+  store.setTempo('speed', { speedUp: true })
+  expect(store.routine('speed')!.items.map(i => i.climb)).toEqual(before)
+})
+
 test('an exercise added while the tempos differ has the last one set for all', () => {
   const store = createStore(memory())
   store.setTempo('warm-up', { bpm: 120 })
