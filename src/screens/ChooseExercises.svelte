@@ -56,7 +56,8 @@
 
 <style>
   main {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 14px;
     max-width: 720px;
     margin: 0 auto;
@@ -88,7 +89,7 @@
     margin: 8px 14px 8px 50px;
   }
   .card:has(:focus-visible) {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--on-body);
     outline-offset: 2px;
   }
   input {

@@ -93,7 +93,7 @@
     opacity: 0;
   }
   .files label:focus-within {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 </style>

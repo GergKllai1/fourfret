@@ -91,7 +91,7 @@
   <button onclick={() => dialog.showModal()}>{button}</button>
 {:else}
   <div class="heading">
-    <h1><button class="menu" onclick={() => dialog.showModal()}>{title.title}</button></h1>
+    <h1><button class="menu bare" onclick={() => dialog.showModal()}>{title.title}</button></h1>
     <p>{title.about}</p>
   </div>
 {/if}
@@ -235,7 +235,6 @@
     min-height: 40px;
     padding: 0;
     border-radius: 4px;
-    background: none;
     font-weight: inherit;
     letter-spacing: inherit;
   }

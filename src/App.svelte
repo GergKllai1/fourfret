@@ -14,7 +14,7 @@
 </script>
 
 {#if store.notice}
-  <div class="notice" role="status">
+  <div class="notice panel" role="status">
     <span>{store.notice}</span>
     <button onclick={store.dismissNotice}>Close</button>
   </div>

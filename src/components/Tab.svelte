@@ -128,7 +128,7 @@
     font-size: 13px;
   }
   .note text {
-    font-size: 17px;
+    font-size: 21px;
   }
   .note .rest {
     font-size: 13px;

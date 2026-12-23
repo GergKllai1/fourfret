@@ -37,8 +37,7 @@
     margin: 0;
     padding: 12px 20px;
     border: 0;
-    color: var(--ink);
-    box-shadow: 0 8px 30px rgb(14 43 38 / 0.35);
+    box-shadow: 0 8px 30px rgb(20 7 4 / 0.45);
   }
   @supports (position-area: bottom) {
     [popover] {
