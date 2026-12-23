@@ -3,6 +3,7 @@
   import { store } from './lib/store.svelte'
   import Adjust from './screens/Adjust.svelte'
   import ChooseExercises from './screens/ChooseExercises.svelte'
+  import Ear from './screens/Ear.svelte'
   import EditRoutine from './screens/EditRoutine.svelte'
   import Home from './screens/Home.svelte'
   import Play from './screens/Play.svelte'
@@ -33,6 +34,8 @@
   {/key}
 {:else if screen.name === 'settings'}
   <Settings />
+{:else if screen.name === 'ear'}
+  <Ear />
 {:else if screen.name === 'choose' && store.isBuiltin(screen.routineId)}
   <ChooseExercises routineId={screen.routineId} />
 {:else}
