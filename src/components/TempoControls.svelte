@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_BPM, MIN_BPM, type Climb } from '../lib/data'
+  import { clampBpm, MAX_BPM, MIN_BPM, type Climb } from '../lib/data'
   import { withCurrent } from '../lib/routines'
   import { store } from '../lib/store.svelte'
   import ClimbFields from './ClimbFields.svelte'
@@ -21,7 +21,7 @@
   let dialog: HTMLDialogElement
   let repeat: ReturnType<typeof setTimeout> | undefined
   let repeated = false
-  const change = (value: number) => onbpm(Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(value))))
+  const change = (value: number) => onbpm(clampBpm(value))
 
   function hold(step: number) {
     release()
@@ -186,8 +186,5 @@
     display: grid;
     gap: 10px;
     margin: 12px 0 18px;
-  }
-  form button {
-    width: 100%;
   }
 </style>

@@ -39,15 +39,22 @@ export interface Loop {
 
 export const TICKS_PER_BEAT = 12
 export const TICKS_PER_BAR = 4 * TICKS_PER_BEAT
-/** The lengths of the notes in one beat. */
-const BEATS: Record<Subdivision, number[]> = {
-  eighths: [6, 6],
-  triplets: [4, 4, 4],
-  sixteenths: [3, 3, 3, 3],
-  gallop: [6, 3, 3],
-  reverseGallop: [3, 3, 6],
+
+interface Rhythm {
+  label: string
+  /** The lengths of the notes in one beat. */
+  beat: number[]
+  /** Added to the exercise's title. */
+  title: string
 }
-export const isUneven = (subdivision: Subdivision): boolean => new Set(BEATS[subdivision]).size > 1
+export const RHYTHMS: Record<Subdivision, Rhythm> = {
+  eighths: { label: '8th notes', beat: [6, 6], title: '' },
+  triplets: { label: 'Triplets', beat: [4, 4, 4], title: ', triplets' },
+  sixteenths: { label: '16th notes', beat: [3, 3, 3, 3], title: ', 16ths' },
+  gallop: { label: 'Gallop', beat: [6, 3, 3], title: ', gallop' },
+  reverseGallop: { label: 'Reverse gallop', beat: [3, 3, 6], title: ', reverse gallop' },
+}
+export const isUneven = (subdivision: Subdivision): boolean => new Set(RHYTHMS[subdivision].beat).size > 1
 
 const sumTicks = (notes: { ticks: number }[]): number => notes.reduce((sum, n) => sum + n.ticks, 0)
 /** How far a length falls short of a whole number of these. */
@@ -55,47 +62,59 @@ const short = (ticks: number, of: number): number => (of - (ticks % of)) % of
 
 /** Gives the notes their lengths, playing each one as often as fits in its stay. */
 function inRhythm(notes: FretNote[], subdivision: Subdivision, stay?: Stay): TimedNote[] {
-  const beat = BEATS[subdivision]
+  const { beat } = RHYTHMS[subdivision]
   const times = stay ? beat.length * (stay === 'bar' ? 4 : 1) : 1
   return notes.flatMap(n => Array<FretNote>(times).fill(n)).map((n, i) => ({ ...n, ticks: beat[i % beat.length] }))
 }
 
-const GROUPS: Record<Exclude<Pattern, 'arpeggio'>, number[]> = {
-  straight: [0],
-  thirds: [0, 2],
-  fourths: [0, 3],
-  groupsOf3: [0, 1, 2],
-  groupsOf4: [0, 1, 2, 3],
+interface PatternInfo {
+  label: string
+  /** Added to the exercise's title. */
+  title: string
+  about: string
+  /** Steps in the scale played from every note. The arpeggio picks notes by chord instead. */
+  group?: number[]
+  /** For scales without seven notes, where a third isn't a third. */
+  gapped?: { label: string; title: string }
 }
+export const PATTERNS: Record<Pattern, PatternInfo> = {
+  straight: { label: 'Straight', title: '', about: '', group: [0] },
+  thirds: {
+    label: 'Thirds', title: ' in thirds', about: ', skipping every other note', group: [0, 2],
+    gapped: { label: 'Skip one', title: ' skipping one' },
+  },
+  fourths: {
+    label: 'Fourths', title: ' in fourths', about: ', skipping two notes at a time', group: [0, 3],
+    gapped: { label: 'Skip two', title: ' skipping two' },
+  },
+  groupsOf3: { label: 'Groups of three', title: ' in groups of three', about: ', three notes at a time', group: [0, 1, 2] },
+  groupsOf4: { label: 'Groups of four', title: ' in groups of four', about: ', four notes at a time', group: [0, 1, 2, 3] },
+  arpeggio: { label: 'Arpeggio', title: ' arpeggio', about: ', only the notes of the chord' },
+}
+const hasSevenNotes = (scale: ScaleId): boolean => scaleById(scale).intervals.length === 7
+const patternNames = (pattern: Pattern, scale: ScaleId): { label: string; title: string } =>
+  (!hasSevenNotes(scale) && PATTERNS[pattern].gapped) || PATTERNS[pattern]
 
-export function availablePatterns(scale: ScaleId, range: Range): { id: Pattern; label: string }[] {
-  const sevenNotes = scaleById(scale).intervals.length === 7
-  const patterns: { id: Pattern; label: string }[] = [
-    { id: 'straight', label: 'Straight' },
-    { id: 'thirds', label: sevenNotes ? 'Thirds' : 'Skip one' },
-    { id: 'fourths', label: sevenNotes ? 'Fourths' : 'Skip two' },
-    { id: 'groupsOf3', label: 'Groups of three' },
-    { id: 'groupsOf4', label: 'Groups of four' },
-  ]
-  if (range !== 'fullBox') patterns.push({ id: 'arpeggio', label: 'Arpeggio' })
-  return patterns
-}
+export const availablePatterns = (scale: ScaleId, range: Range): { id: Pattern; label: string }[] =>
+  (Object.keys(PATTERNS) as Pattern[])
+    .filter(id => id !== 'arpeggio' || range !== 'fullBox')
+    .map(id => ({ id, label: patternNames(id, scale).label }))
 
 /** Where the chord on the root sits in the scale: 1 3 5 7, or 1 3 5 when the scale has gaps. */
 function chordDegrees(scale: ScaleId): number[] {
+  if (hasSevenNotes(scale)) return [0, 2, 4, 6]
   const { intervals } = scaleById(scale)
-  if (intervals.length === 7) return [0, 2, 4, 6]
   return [0, intervals.findIndex(i => i === 3 || i === 4), intervals.indexOf(7)]
 }
 
 function climbing(pattern: Pattern, length: number, scale: ScaleId): number[] {
   const indices = Array.from({ length }, (_, i) => i)
-  if (pattern === 'arpeggio') {
+  const { group } = PATTERNS[pattern]
+  if (!group) {
     const chord = chordDegrees(scale)
     const octave = scaleById(scale).intervals.length
     return indices.filter(i => i === length - 1 || chord.includes(i % octave))
   }
-  const group = GROUPS[pattern]
   return indices.slice(0, length - group.at(-1)!).flatMap(i => group.map(step => i + step))
 }
 
@@ -210,26 +229,6 @@ const RANGE_ABOUT: Record<Range, string> = {
   oneOctave: 'One octave', twoOctaves: 'Two octaves', fullBox: 'Every scale note in one position',
 }
 const DIRECTION_ABOUT: Record<Direction, string> = { upDown: ' up and back', up: ', going up', down: ', going down' }
-const PATTERN_TITLE: Record<Pattern, [sevenNotes: string, fewerNotes: string]> = {
-  straight: ['', ''],
-  thirds: [' in thirds', ' skipping one'],
-  fourths: [' in fourths', ' skipping two'],
-  groupsOf3: [' in groups of three', ' in groups of three'],
-  groupsOf4: [' in groups of four', ' in groups of four'],
-  arpeggio: [' arpeggio', ' arpeggio'],
-}
-const PATTERN_ABOUT: Record<Pattern, string> = {
-  straight: '',
-  thirds: ', skipping every other note',
-  fourths: ', skipping two notes at a time',
-  groupsOf3: ', three notes at a time',
-  groupsOf4: ', four notes at a time',
-  arpeggio: ', only the notes of the chord',
-}
-
-const RHYTHM_TITLE: Partial<Record<Subdivision, string>> = {
-  triplets: ', triplets', sixteenths: ', 16ths', gallop: ', gallop', reverseGallop: ', reverse gallop',
-}
 const STAY_TITLE: Record<Stay, string> = { beat: ', one beat each', bar: ', one bar each' }
 const STAY_ABOUT: Record<Stay, string> = { beat: ', one beat on each note.', bar: ', one bar on each note.' }
 
@@ -239,7 +238,7 @@ export function exerciseTitle(exercise: Exercise): { title: string; about: strin
   if (exercise.kind === 'custom') return { title, about }
   const stay = 'stay' in exercise && exercise.stay
   return {
-    title: title + (RHYTHM_TITLE[exercise.subdivision] ?? '') + (stay ? STAY_TITLE[stay] : ''),
+    title: title + RHYTHMS[exercise.subdivision].title + (stay ? STAY_TITLE[stay] : ''),
     about: stay ? about.replace(/\.$/, STAY_ABOUT[stay]) : about,
   }
 }
@@ -248,12 +247,10 @@ function plainTitle(exercise: Exercise): { title: string; about: string } {
   switch (exercise.kind) {
     case 'scale': {
       const { root, scale, range, direction, pattern } = exercise
-      const { label, intervals } = scaleById(scale)
-      const suffix = PATTERN_TITLE[pattern][intervals.length === 7 ? 0 : 1]
       const comma = range === 'fullBox' && direction === 'upDown' ? ',' : ''
       return {
-        title: `${noteNames(root, scale)[0]} ${label}${suffix}${RANGE_TITLE[range]}`,
-        about: `${RANGE_ABOUT[range]}${comma}${DIRECTION_ABOUT[direction]}${PATTERN_ABOUT[pattern]}.`,
+        title: `${noteNames(root, scale)[0]} ${scaleById(scale).label}${patternNames(pattern, scale).title}${RANGE_TITLE[range]}`,
+        about: `${RANGE_ABOUT[range]}${comma}${DIRECTION_ABOUT[direction]}${PATTERNS[pattern].about}.`,
       }
     }
     case 'chromatic':

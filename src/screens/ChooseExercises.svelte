@@ -1,20 +1,18 @@
 <script lang="ts">
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import Volume from '../components/Volume.svelte'
+  import { OWN_GROUP, readyMade } from '../lib/builtins'
   import { href } from '../lib/router.svelte'
-  import { itemSeconds, lengthText } from '../lib/routines'
+  import { lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
   let { routineId }: { routineId: string } = $props()
 
-  const OWN = 'Your own'
-  const warmUp = $derived(routineId === 'warm-up')
+  const routine = $derived(readyMade(routineId)!)
   const choices = $derived(store.choices(routineId))
-  const groups = $derived([...new Set([...choices.map(c => c.group), ...(warmUp ? [OWN] : [])])])
+  const groups = $derived([...new Set([...choices.map(c => c.group), ...(routine.own ? [OWN_GROUP] : [])])])
   const chosen = $derived(choices.filter(c => c.chosen).map(c => c.item))
-  const length = $derived(
-    lengthText(chosen.map(item => itemSeconds(item, store.data.settings.maxFret, store.data.fingerings))),
-  )
+  const length = $derived(lengthText(chosen.map(store.seconds)))
 </script>
 
 <main>
@@ -22,25 +20,8 @@
     <a class="link" href={href({ name: 'home' })}>Home</a>
     <Volume />
   </nav>
-  {#if warmUp}
-    <h1>Your warm-up</h1>
-    <p>
-      Loosen your shoulders, arms and hands first. Then start slowly and gently, and stop if anything hurts. Five to ten
-      minutes is plenty.
-    </p>
-  {:else if routineId === 'speed'}
-    <h1>Speed</h1>
-    <p>
-      Every exercise starts slowly and speeds up. Stay loose: when it gets tense or uneven, hold the tempo or go back a
-      little. Stop if anything hurts.
-    </p>
-  {:else}
-    <h1>Learn a scale</h1>
-    <p>
-      Choose the ways you want to practise your scale. Start with one octave up and back, and add more as it gets easy.
-      Three to five at a time is plenty.
-    </p>
-  {/if}
+  <h1>{routine.heading}</h1>
+  <p>{routine.intro}</p>
 
   {#each groups as group (group)}
     <section>
@@ -55,18 +36,18 @@
             />
             <ExerciseSummary {item} />
           </label>
-          {#if group === OWN}
+          {#if group === OWN_GROUP}
             <a class="link" href={href({ name: 'write', routineId, exerciseId: item.id })}>Change</a>
           {/if}
         </div>
       {/each}
-      {#if group === OWN}
+      {#if group === OWN_GROUP}
         <a class="button" href={href({ name: 'write', routineId, exerciseId: 'new' })}>Write your own</a>
       {/if}
     </section>
   {/each}
 
-  <div class="done">
+  <div class="dock">
     <a class="button primary big" href={href({ name: 'home' })}>
       Done, {chosen.length === 1 ? '1 exercise' : `${chosen.length} exercises`}{chosen.length ? `, ${length.toLowerCase()}` : ''}
     </a>
@@ -80,11 +61,6 @@
     max-width: 720px;
     margin: 0 auto;
     padding: 8px 16px 0;
-  }
-  nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
   }
   section {
     display: grid;
@@ -124,14 +100,5 @@
   }
   section .button {
     justify-self: start;
-  }
-  .done {
-    position: sticky;
-    bottom: 0;
-    padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
-    background: var(--bg);
-  }
-  .done a {
-    width: 100%;
   }
 </style>

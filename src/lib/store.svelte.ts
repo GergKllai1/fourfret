@@ -1,8 +1,8 @@
-import { BUILTINS, builtins, choicesFor, newItem, type Choice } from './builtins'
-import { emptyData, mergeImport, parseData, type Climb, type Item, type OwnExercise, type Routine, type Settings } from './data'
-import { placeScale, type Exercise } from './music/exercises'
+import { builtins, choicesFor, newItem, readyMade, type Choice } from './builtins'
+import { asExercise, emptyData, mergeImport, parseData, type Climb, type Item, type OwnExercise, type Routine, type Settings } from './data'
+import { buildLoop, placeScale, type Exercise } from './music/exercises'
 import type { Fingering } from './music/routes'
-import { commonKey, commonTempo, type Common, type Key, type Tempo } from './routines'
+import { commonKey, commonTempo, itemSeconds, type Common, type Key, type Tempo } from './routines'
 
 const KEY = 'fourfret'
 const NOT_SAVED = 'Changes can’t be saved in this browser. Export them to keep them.'
@@ -45,10 +45,10 @@ export function createStore(storage: AppStorage) {
     }
   }
 
-  const isBuiltin = (id: string) => BUILTINS.some(r => r.id === id)
+  const isBuiltin = (id: string) => !!readyMade(id)
   function lastUsed(routineId: string, item: Item): Item {
     const used: Item = { ...item, ...data.lastUsed[`${routineId}/${item.id}`] }
-    if (routineId !== 'learn-a-scale' || item.exercise.kind !== 'scale' || used.exercise.kind !== 'scale') return used
+    if (!readyMade(routineId)?.fixedShape || item.exercise.kind !== 'scale' || used.exercise.kind !== 'scale') return used
     // They tell its exercises apart, but older versions let you change them.
     const { range, pattern } = item.exercise
     return { ...used, exercise: { ...used.exercise, range, pattern } }
@@ -134,6 +134,10 @@ export function createStore(storage: AppStorage) {
     isBuiltin,
     choices,
     usualClimb,
+    /** The exercise as played on this bass. */
+    loop: (exercise: Exercise) => buildLoop(exercise, data.settings.maxFret, data.fingerings),
+    /** See `itemSeconds`. */
+    seconds: (item: Item) => itemSeconds(item, data.settings.maxFret, data.fingerings),
 
     dismissNotice() {
       notice = null
@@ -183,11 +187,11 @@ export function createStore(storage: AppStorage) {
       updateItems(routineId, all.map(c => c.item))
     },
     /** Also updates the routines that use it. */
-    saveExercise({ id, name, notes }: OwnExercise) {
-      put(data.exercises, { id, name, notes, updatedAt: now() })
+    saveExercise(own: OwnExercise) {
+      put(data.exercises, { ...own, updatedAt: now() })
       for (const routine of data.routines) {
         for (const item of routine.items) {
-          if (item.exercise.kind === 'custom' && item.exercise.id === id) item.exercise = { kind: 'custom', id, name, notes }
+          if (item.exercise.kind === 'custom' && item.exercise.id === own.id) item.exercise = asExercise(own)
         }
       }
       save()

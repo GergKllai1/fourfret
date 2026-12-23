@@ -34,7 +34,7 @@
   <h1>Settings</h1>
 
   <section class="card">
-    <label>
+    <label class="field">
       Frets on your bass
       <select
         value={settings.maxFret}
@@ -51,11 +51,11 @@
       For new exercises, and wherever you haven’t changed the tempo yourself. To change a whole routine, use its Tempo on
       the home screen.
     </p>
-    <label>
+    <label class="field">
       Start at (BPM)
       <BpmInput label="Start at (BPM)" value={settings.bpm} onchange={bpm => store.updateSettings({ bpm })} />
     </label>
-    <label>
+    <label class="field">
       Normally
       <select
         value={settings.speedUp ? 'up' : 'keep'}
@@ -67,8 +67,10 @@
     </label>
     <h3>When speeding up</h3>
     <ClimbFields climb={settings.climb} onchange={climb => store.updateSettings({ climb })} />
-    <p class="dim">The warm-up starts at 60 BPM at most and keeps its tempo, and Speed always speeds up, until you change that on the
-      home screen.</p>
+    <p class="dim">
+      The warm-up starts at 60 BPM at most and keeps its tempo, and Speed always speeds up, until you change that on the
+      home screen.
+    </p>
   </section>
 
   <section class="card">
@@ -99,21 +101,10 @@
     margin: 0 auto;
     padding: 8px 16px calc(32px + env(safe-area-inset-bottom));
   }
-  nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
   section {
     display: grid;
     gap: 12px;
     padding: 18px;
-  }
-  section > label {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
-    align-items: center;
-    gap: 12px;
   }
   .files {
     display: flex;
@@ -129,8 +120,5 @@
   .files label:focus-within {
     outline: 3px solid var(--ink);
     outline-offset: 2px;
-  }
-  [aria-live]:empty {
-    display: none;
   }
 </style>

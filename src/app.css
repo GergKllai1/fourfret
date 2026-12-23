@@ -125,6 +125,57 @@ button:disabled {
   outline-offset: 2px;
 }
 
+nav,
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* The main button, always in reach at the bottom of the screen. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+.dock > * {
+  width: 100%;
+}
+/* Two buttons side by side, the main one wider. */
+.pair {
+  display: flex;
+  gap: 12px;
+  max-width: 420px;
+}
+.pair button {
+  flex: 1;
+  min-height: 52px;
+}
+.pair .primary {
+  flex: 1.6;
+}
+.name {
+  display: grid;
+  gap: 4px;
+  max-width: 420px;
+}
+/* A label with its control on one row. */
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 12px;
+}
+.delete {
+  justify-self: start;
+  margin-top: 12px;
+  color: #a3161a;
+}
+[aria-live]:empty {
+  display: none;
+}
+
 svg text {
   text-anchor: middle;
   dominant-baseline: central;
@@ -142,6 +193,9 @@ dialog {
   background: var(--card);
   border: 0;
   border-radius: 28px;
+}
+dialog form button {
+  width: 100%;
 }
 dialog::backdrop {
   background: rgb(14 43 38 / 0.6);

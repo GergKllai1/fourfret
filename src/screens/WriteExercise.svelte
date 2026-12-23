@@ -11,6 +11,7 @@
   import Tab from '../components/Tab.svelte'
   import Volume from '../components/Volume.svelte'
   import { buildLoop, TICKS_PER_BAR, type Exercise } from '../lib/music/exercises'
+  import { readyMade } from '../lib/builtins'
   import { LENGTHS, MAX_NOTES, parseTab } from '../lib/music/tab'
   import { player } from '../lib/player/player.svelte'
   import { go } from '../lib/router.svelte'
@@ -96,7 +97,7 @@
     const id = saved?.id ?? crypto.randomUUID()
     const own = { id, name: name.trim() || 'My exercise', notes }
     store.saveExercise({ ...own, updatedAt: '' })
-    if (!saved && routineId === 'warm-up') store.choose(routineId, id, true)
+    if (!saved && readyMade(routineId)?.own) store.choose(routineId, id, true)
     if (!saved && store.routine(routineId) && !store.isBuiltin(routineId)) store.addItem(routineId, { kind: 'custom', ...own })
     close()
   }
@@ -119,10 +120,10 @@
     <Volume />
   </nav>
   <h1>{saved ? 'Change your exercise' : 'Write an exercise'}</h1>
-  <label>Name <input bind:value={name} maxlength="60" placeholder="My exercise" /></label>
+  <label class="name">Name <input bind:value={name} maxlength="60" placeholder="My exercise" /></label>
 
   <section class="card" bind:this={editor}>
-    <div class="head">
+    <div class="bar">
       <p>{notes.length ? `${notes.length} notes, ${bars === 1 ? '1 bar' : `${bars} bars`}` : 'Tap the neck to add a note.'}</p>
       <button onclick={() => paste.showModal()}>Paste a tab</button>
     </div>
@@ -159,7 +160,7 @@
     <p class="dim">A new note goes after the selected one. Tap a note in the tab to change its length or finger.</p>
   </section>
 
-  <div class="actions">
+  <div class="pair">
     <button onclick={listen} disabled={!sounds}>{player.playing ? 'Stop' : 'Listen'}</button>
     <button class="primary" onclick={save} disabled={!sounds}>Save</button>
   </div>
@@ -177,7 +178,7 @@
     placeholder={'G|---------5-7-|\nD|-----5-7-----|\nA|-5-7---------|\nE|-------------|'}
   ></textarea>
   <p aria-live="polite">{message}</p>
-  <div class="actions">
+  <div class="pair">
     <button onclick={() => paste.close()}>Cancel</button>
     <button class="primary" onclick={readPasted}>Add</button>
   </div>
@@ -191,18 +192,6 @@
     margin: 0 auto;
     padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
   }
-  nav,
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  label {
-    display: grid;
-    gap: 4px;
-    max-width: 420px;
-  }
   section {
     display: grid;
     gap: 14px;
@@ -210,7 +199,7 @@
     padding: 14px 0;
   }
   section > p,
-  .head,
+  .bar,
   .tools {
     padding: 0 16px;
   }
@@ -228,23 +217,6 @@
     overflow-x: auto;
     overflow-y: hidden;
   }
-  .actions {
-    display: flex;
-    gap: 12px;
-    max-width: 420px;
-  }
-  .actions button {
-    flex: 1;
-    min-height: 52px;
-  }
-  .actions .primary {
-    flex: 1.6;
-  }
-  .delete {
-    justify-self: start;
-    margin-top: 12px;
-    color: #a3161a;
-  }
   textarea {
     display: block;
     width: 100%;
@@ -261,11 +233,8 @@
   dialog p {
     margin-top: 8px;
   }
-  dialog .actions {
+  dialog .pair {
     margin-top: 14px;
-  }
-  [aria-live]:empty {
-    display: none;
   }
   @media (min-width: 700px) {
     .tools {

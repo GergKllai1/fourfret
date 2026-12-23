@@ -15,19 +15,10 @@
 </script>
 
 {#each FIELDS as { key, label, options, text } (key)}
-  <label>
+  <label class="field">
     {label}
     <select value={climb[key]} onchange={e => onchange({ ...climb, [key]: Number(e.currentTarget.value) })}>
       {#each withCurrent(options, climb[key]) as value (value)}<option {value}>{text(value)}</option>{/each}
     </select>
   </label>
 {/each}
-
-<style>
-  label {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
-    align-items: center;
-    gap: 12px;
-  }
-</style>

@@ -79,8 +79,8 @@
     </p>
   </section>
 
-  <label>Name <input bind:value={name} maxlength="60" /></label>
-  <div class="actions">
+  <label class="name">Name <input bind:value={name} maxlength="60" /></label>
+  <div class="pair">
     <button onclick={reset}>Reset</button>
     <button class="primary" onclick={save}>Save as mine</button>
   </div>
@@ -93,11 +93,6 @@
     max-width: 1180px;
     margin: 0 auto;
     padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
-  }
-  nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
   }
   section {
     display: grid;
@@ -116,22 +111,5 @@
   strong {
     display: block;
     color: var(--accent);
-  }
-  label {
-    display: grid;
-    gap: 4px;
-    max-width: 420px;
-  }
-  .actions {
-    display: flex;
-    gap: 12px;
-    max-width: 420px;
-  }
-  .actions button {
-    flex: 1;
-    min-height: 52px;
-  }
-  .actions .primary {
-    flex: 1.6;
   }
 </style>
