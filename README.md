@@ -1,7 +1,11 @@
 # Fourfret
 
-Practise scales and speed exercises on 4-string bass. Fourfret shows where your finger goes on the
-fretboard, in time with a metronome that can speed up, and strings exercises together into routines.
+Practise scales and speed exercises on 4-string bass. Fourfret shows the notes on the fretboard and in
+a tab, in time with a metronome that can speed up, and strings exercises together into routines.
+
+**[Open Fourfret](https://gergkllai1.github.io/fourfret/)**
+
+I'm a beginner bassist who just wanted a practice tool for myself. If it helps you too, great.
 
 You can also write your own exercises, or paste them as a text tab.
 
@@ -26,3 +30,8 @@ Every push to `main` is tested, built and published to GitHub Pages. In the repo
 
 The site's address includes the repository name. If that changes, or a custom domain is added,
 update `base`, `start_url` and `scope` in `vite.config.ts`.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The bass was recorded by Andrea Biasior for FreePats and
+is in the public domain (CC0).
