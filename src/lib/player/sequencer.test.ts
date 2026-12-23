@@ -6,7 +6,7 @@ import { Sequencer, type PlayEvent } from './sequencer'
 const notes = (count: number, ticks = 6): TimedNote[] =>
   Array.from({ length: count }, (_, fret) => ({ string: 0, fret, finger: 1, ticks }))
 const start = (options: Partial<ConstructorParameters<typeof Sequencer>[0]> = {}) =>
-  new Sequencer({ notes: notes(8), bpm: 60, climb: null, loops: null, startTime: 0, ...options })
+  new Sequencer({ notes: notes(8), bpm: 60, climb: null, loops: null, countIn: true, startTime: 0, ...options })
 const of = <T extends PlayEvent['type']>(events: PlayEvent[], type: T) =>
   events.filter((e): e is Extract<PlayEvent, { type: T }> => e.type === type)
 const round = (events: PlayEvent[]) => events.map(e => ({ ...e, time: Math.round(e.time * 1e6) / 1e6 }))
@@ -20,6 +20,12 @@ test('counts in one bar, then plays', () => {
   expect(played.map(e => [e.time, e.index])).toEqual([[4, 0], [4.5, 1]])
   expect(played[0].duration).toBeCloseTo(0.5)
   expect(of(events, 'click')[4]).toEqual({ type: 'click', time: 4, accent: true, countIn: false })
+})
+
+test('without a count-in the first note plays at once', () => {
+  const events = round(start({ countIn: false }).advance(0.9))
+  expect(of(events, 'note').map(e => [e.time, e.index])).toEqual([[0, 0], [0.5, 1]])
+  expect(of(events, 'click')).toEqual([{ type: 'click', time: 0, accent: true, countIn: false }])
 })
 
 test('small steps give the same events as one large step', () => {

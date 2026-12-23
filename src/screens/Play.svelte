@@ -38,7 +38,7 @@
   const note = $derived(player.playing ? loop.notes[player.index] : null)
   const current = $derived(note?.rest ? null : note)
   const hurts = $derived(loop.exercise.kind === 'chromatic' || loop.exercise.kind === 'spider')
-  const root = $derived(loop.exercise.kind === 'scale' ? loop.exercise.root : null)
+  const key = $derived(loop.exercise.kind === 'scale' ? loop.exercise : null)
 
   $effect(() => {
     void place
@@ -57,7 +57,7 @@
 
   function start() {
     finished = false
-    void player.play(loop, { bpm: item.bpm, climb: item.climb, loops: item.loops, onDone: next })
+    void player.play(loop, { bpm: item.bpm, climb: item.climb, loops: item.loops, countIn: settings.countIn, onDone: next })
   }
   async function next() {
     if (index + 1 >= routine.items.length) {
@@ -153,7 +153,7 @@
 
   <section class="view">
     {#if wide.current || !showTab}
-      <Fretboard shape={loop.shape} {current} {root} maxFret={settings.maxFret} />
+      <Fretboard shape={loop.shape} {current} {key} maxFret={settings.maxFret} />
     {/if}
     {#if wide.current || showTab}
       <div class="tab"><Tab

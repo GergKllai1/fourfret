@@ -27,7 +27,7 @@ class FakeContext {
 }
 
 const loop = buildLoop({ kind: 'spider', startFret: 1, subdivision: 'eighths' }, 20, [])
-const options = { bpm: 60, climb: null, loops: 15, onDone: () => {} }
+const options = { bpm: 60, climb: null, loops: 15, countIn: true, onDone: () => {} }
 let contexts: FakeContext[]
 let frame: () => void
 
@@ -93,6 +93,15 @@ test('shows the count-in, then the note that is sounding', async () => {
   expect(player.loop).toBe(2)
   player.stop()
   expect(player).toMatchObject({ playing: false, index: 0 })
+})
+
+test('without a count-in it never shows one', async () => {
+  const player = setup()
+  const starting = player.play(loop, { ...options, countIn: false })
+  expect(player).toMatchObject({ playing: true, countIn: 0 })
+  await starting
+  runTo(0.8)
+  expect(player).toMatchObject({ playing: true, countIn: 0, index: 1 })
 })
 
 test('a rest makes no sound', async () => {

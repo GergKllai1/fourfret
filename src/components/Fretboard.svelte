@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { FretNote } from '../lib/music/routes'
-  import { pitchClass, STRING_NAMES } from '../lib/music/scales'
+  import { noteName, pitchClass, STRING_NAMES, type ScaleId } from '../lib/music/scales'
 
   interface Props {
     shape: FretNote[]
-    root: number | null
+    /** Marks the root and spells the notes. */
+    key: { root: number; scale: ScaleId } | null
     maxFret: number
     current?: FretNote | null
     /** A small picture without numbers. */
@@ -15,7 +16,7 @@
     /** Shows only the notes of the shape among the tappable spots. */
     bare?: boolean
   }
-  let { shape, root, maxFret, current = null, mini = false, selectable, onselect, bare = false }: Props = $props()
+  let { shape, key, maxFret, current = null, mini = false, selectable, onselect, bare = false }: Props = $props()
 
   const STRINGS = [0, 1, 2, 3]
   const MARKED = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]
@@ -63,7 +64,7 @@
     place(middle(fret), pad + (vertical ? string : 3 - string) * stringGap)
   const line = (from: { x: number; y: number }, to: { x: number; y: number }) =>
     ({ x1: from.x, y1: from.y, x2: to.x, y2: to.y })
-  const isRoot = (note: FretNote) => pitchClass(note.string, note.fret) === root
+  const isRoot = (note: FretNote) => pitchClass(note.string, note.fret) === key?.root
 
   const marked = $derived(MARKED.filter(f => f >= frets.first && f <= frets.last))
   const spots = $derived(
@@ -121,7 +122,7 @@
         {const p = $derived(at(string, fret))}
         {#if selectable?.(string, fret)}
           <g
-            class={['spot', { root: pitchClass(string, fret) === root, hidden: bare && !shape.some(n => n.string === string && n.fret === fret) }]}
+            class={['spot', { root: pitchClass(string, fret) === key?.root, hidden: bare && !shape.some(n => n.string === string && n.fret === fret) }]}
             role="button"
             tabindex="0"
             aria-label="{STRING_NAMES[string]} string, fret {fret}"
@@ -139,7 +140,7 @@
           {const p = $derived(at(note.string, note.fret))}
           <g class={['dot', { root: isRoot(note) }]}>
             <circle cx={p.x} cy={p.y} r={radius} />
-            {#if !mini}<text x={p.x} y={p.y} font-size={radius * 0.95}>{note.finger}</text>{/if}
+            {#if !mini}<text x={p.x} y={p.y} font-size={radius * 0.95}>{noteName(note.string, note.fret, key)}</text>{/if}
           </g>
         {/each}
       {/if}
@@ -148,7 +149,7 @@
         {const p = $derived(at(current.string, current.fret))}
         <g class="now">
           <circle cx={p.x} cy={p.y} r={radius * 1.18} />
-          <text x={p.x} y={p.y} font-size={radius * 1.15}>{current.finger}</text>
+          <text x={p.x} y={p.y} font-size={radius * 1.15}>{noteName(current.string, current.fret, key)}</text>
         </g>
       {/if}
     </svg>

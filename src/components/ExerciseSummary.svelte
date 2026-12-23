@@ -15,7 +15,7 @@
 </script>
 
 <span class="summary">
-  <Fretboard mini shape={loop.shape} root={loop.exercise.kind === 'scale' ? loop.exercise.root : null} {maxFret} />
+  <Fretboard mini shape={loop.shape} key={loop.exercise.kind === 'scale' ? loop.exercise : null} {maxFret} />
   <span>
     <strong>{text.title}</strong>
     <span class="dim">{text.about}</span>

@@ -13,6 +13,8 @@ export interface SequencerOptions {
   climb: Climb | null
   /** How many to play when there is no climb. Null plays until stopped. */
   loops: number | null
+  /** Starts with a bar of clicks. */
+  countIn: boolean
   startTime: number
 }
 
@@ -25,17 +27,18 @@ export class Sequencer {
   private climb: Climb | null
   private time: number
   private loops: number | null
-  private tick = -TICKS_PER_BAR
+  private tick: number
   private index = 0
   private noteEnd = 0
   private finished = 0
   private done = false
 
-  constructor({ notes, bpm, climb, loops, startTime }: SequencerOptions) {
+  constructor({ notes, bpm, climb, loops, countIn, startTime }: SequencerOptions) {
     this.notes = notes
     this.bpm = bpm
     this.climb = climb
     this.loops = loops
+    this.tick = countIn ? -TICKS_PER_BAR : 0
     this.time = startTime
   }
 

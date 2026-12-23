@@ -47,6 +47,16 @@
         {#each FRET_COUNTS as frets (frets)}<option value={frets}>{frets}</option>{/each}
       </select>
     </label>
+    <label>
+      Count-in
+      <select
+        value={settings.countIn ? 'on' : 'off'}
+        onchange={e => store.updateSettings({ countIn: e.currentTarget.value === 'on' })}
+      >
+        <option value="on">Four clicks</option>
+        <option value="off">Off</option>
+      </select>
+    </label>
   </section>
 
   <section class="card">
