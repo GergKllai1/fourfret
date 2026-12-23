@@ -1,5 +1,5 @@
 import { asExercise, emptyData, START_BPM, USUAL_CLIMB, type AppData, type Climb, type Item, type Routine } from './data'
-import { availablePatterns, buildLoop, loopSeconds, type Exercise, type Pattern, type ScaleExercise, type Subdivision } from './music/exercises'
+import { availablePatterns, type Exercise, type Pattern, type ScaleExercise, type Subdivision } from './music/exercises'
 import type { Range } from './music/routes'
 import type { TabNote } from './music/tab'
 import { defaultLoops } from './routines'
@@ -97,25 +97,19 @@ const SCALE_STEPS: Suggestion[] = RANGES.flatMap(([range, group]) =>
   }),
 )
 
-const inE = (settings: Partial<ScaleExercise>) => scale({ root: 4, scale: 'minor', ...settings })
+const PLUCKING: Subdivision[] = ['sixteenths', 'gallop', 'reverseGallop', 'triplets']
+const inE = (settings: Partial<ScaleExercise>) => scale({ root: 4, scale: 'minor', subdivision: 'gallop', ...settings })
 const SPEED_STEPS: Suggestion[] = [
-  { id: 'sixteenths', group: 'Plucking hand', exercise: openStrings('sixteenths'), standard: true },
-  { id: 'gallop', group: 'Plucking hand', exercise: openStrings('gallop'), standard: true },
-  { id: 'reverse-gallop', group: 'Plucking hand', exercise: openStrings('reverseGallop'), standard: true },
-  { id: 'triplets', group: 'Plucking hand', exercise: openStrings('triplets') },
-  { id: 'gallop-bar', group: 'Both hands', exercise: inE({ subdivision: 'gallop', stay: 'bar' }), standard: true },
-  { id: 'gallop-beat', group: 'Both hands', exercise: inE({ subdivision: 'gallop', stay: 'beat' }), standard: true },
-  { id: 'reverse-gallop-beat', group: 'Both hands', exercise: inE({ subdivision: 'reverseGallop', stay: 'beat' }) },
-  { id: 'sixteenths-beat', group: 'Both hands', exercise: inE({ subdivision: 'sixteenths', stay: 'beat' }) },
-  { id: 'gallop-run', group: 'Both hands', exercise: inE({ subdivision: 'gallop' }) },
-  { id: 'drill', group: 'Both hands', exercise: chromatic([1, 2, 3, 4], 'sixteenths') },
+  { id: 'open-strings', group: 'Plucking hand', exercise: openStrings('gallop'), standard: true },
+  {
+    id: 'string-crossing', group: 'Plucking hand', standard: true,
+    exercise: { kind: 'stringCrossing', subdivision: 'gallop', stay: 'beat' },
+  },
+  { id: 'bar-each', group: 'Both hands', exercise: inE({ stay: 'bar', direction: 'up' }), standard: true },
+  { id: 'beat-each', group: 'Both hands', exercise: inE({ stay: 'beat' }), standard: true },
+  { id: 'run', group: 'Both hands', exercise: inE({ range: 'twoOctaves' }) },
+  { id: 'finger-drill', group: 'Both hands', exercise: chromatic([1, 2, 3, 4], 'gallop') },
 ]
-
-/** Long loops speed up in bigger steps. */
-function speedClimb(exercise: Exercise): Climb {
-  const long = loopSeconds(buildLoop(exercise, 24, []), 60) > 20
-  return { ...USUAL_CLIMB, step: long ? 10 : 5, everyLoops: 1 }
-}
 
 interface ReadyMade {
   id: string
@@ -125,7 +119,9 @@ interface ReadyMade {
   intro: string
   suggestions: Suggestion[]
   /** How its exercises speed up from the start. Without it they keep their tempo. */
-  climb?: (exercise: Exercise) => Climb
+  climb?: Climb
+  /** The whole routine is played in one of these. */
+  rhythms?: Subdivision[]
   /** Can also hold the exercises you wrote. */
   own?: true
   /** Range and pattern tell its exercises apart, so they can't be changed. */
@@ -145,8 +141,8 @@ const READY_MADE: ReadyMade[] = [
   },
   {
     id: 'speed', name: 'Speed', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
-    intro: 'Every exercise starts slowly and speeds up. Stay loose: when it gets tense or uneven, hold the tempo or go back a little. Stop if anything hurts.',
-    climb: speedClimb,
+    intro: 'You pick one plucking rhythm for all of them on the Speed page. Every exercise starts slowly and speeds up. Stay loose: when it gets tense or uneven, hold the tempo or go back a little. Stop if anything hurts.',
+    climb: { ...USUAL_CLIMB, everyLoops: 1 }, rhythms: PLUCKING,
   },
 ]
 
@@ -160,9 +156,13 @@ export function choicesFor(routineId: string, { exercises, chosen }: Pick<AppDat
   const routine = readyMade(routineId)
   if (!routine) return []
   const own = routine.own ? exercises.map((e): Suggestion => ({ id: e.id, group: OWN_GROUP, exercise: asExercise(e) })) : []
-  return [...routine.suggestions, ...own].map(({ id, group, exercise, loops, standard }) => {
-    const item = newItem(id, exercise, routine.climb?.(exercise))
-    return { group, item: { ...item, loops: loops ?? item.loops }, chosen: chosen[routineId]?.includes(id) ?? !!standard }
+  const all = [...routine.suggestions, ...own]
+  const ids = chosen[routineId]
+  // Exercises can be replaced in a newer version. When none of the chosen ones is left, start over.
+  const usable = ids && (!ids.length || all.some(s => ids.includes(s.id))) ? ids : undefined
+  return all.map(({ id, group, exercise, loops, standard }) => {
+    const item = newItem(id, exercise, routine.climb && { ...routine.climb })
+    return { group, item: { ...item, loops: loops ?? item.loops }, chosen: usable?.includes(id) ?? !!standard }
   })
 }
 

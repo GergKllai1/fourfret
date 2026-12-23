@@ -96,6 +96,7 @@ test('staying on each note repeats it in the rhythm', () => {
   expect(ticks(bar)).toBe(14 * 48)
   expect(bar.notes.slice(0, 17).map(n => n.fret)).toEqual([...Array(16).fill(3), 5])
   expect(buildLoop({ kind: 'spider', startFret: 5, subdivision: 'gallop', stay: 'beat' }, 20, []).notes).toHaveLength(24)
+  expect(ticks(buildLoop({ kind: 'stringCrossing', subdivision: 'gallop', stay: 'beat' }, 20, []))).toBe(8 * 12)
 })
 
 test('the title tells the rhythm and how long to stay', () => {

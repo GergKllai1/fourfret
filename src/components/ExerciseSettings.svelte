@@ -45,6 +45,7 @@
       : undefined,
   )
   const hasRange = $derived(!!button || (store.isBuiltin(routineId) && !readyMade(routineId)?.fixedShape))
+  const rhythms = $derived(readyMade(routineId)?.rhythms ?? (Object.keys(RHYTHMS) as Subdivision[]))
   const title = $derived(exerciseTitle(exercise))
   const maxFret = $derived(store.data.settings.maxFret)
   const fingerings = $derived(
@@ -193,10 +194,10 @@
           value={exercise.subdivision}
           onchange={e => onchange({ ...exercise, subdivision: e.currentTarget.value as Subdivision })}
         >
-          {#each Object.entries(RHYTHMS) as [id, { label }] (id)}<option value={id}>{label}</option>{/each}
+          {#each rhythms as id (id)}<option value={id}>{RHYTHMS[id].label}</option>{/each}
         </select>
       </label>
-      {#if exercise.kind === 'scale' || exercise.kind === 'chromatic' || exercise.kind === 'spider'}
+      {#if exercise.kind !== 'openStrings'}
         <label>
           Each note
           <select

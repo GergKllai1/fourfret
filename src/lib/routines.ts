@@ -1,5 +1,5 @@
 import type { Climb, Item } from './data'
-import { buildLoop, loopSeconds, type Exercise } from './music/exercises'
+import { buildLoop, loopSeconds, type Exercise, type Subdivision } from './music/exercises'
 import type { Fingering } from './music/routes'
 import type { ScaleId } from './music/scales'
 
@@ -46,6 +46,10 @@ export function commonKey(items: Item[]): Common<Key> | null {
   if (!scales.length) return null
   return { root: common(scales.map(s => s.root)), scale: common(scales.map(s => s.scale)) }
 }
+
+/** Null when the exercises differ. */
+export const commonRhythm = (items: Item[]): Subdivision | null =>
+  common(items.map(({ exercise: e }) => (e.kind === 'custom' ? null : e.subdivision)))
 
 /** Null when there are no exercises. */
 export function commonTempo(items: Item[]): Common<Tempo> | null {

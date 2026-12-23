@@ -74,6 +74,7 @@
   function setExercise(exercise: Exercise) {
     player.stop()
     save({ exercise })
+    if (exercise.kind !== 'custom' && readyMade(routineId)?.rhythms) store.setRhythm(routineId, exercise.subdivision)
     if (exercise.kind !== 'scale' || loop.exercise.kind !== 'scale' || !store.isBuiltin(routineId)) return
     const { root, scale } = exercise
     store.setKey(routineId, { root, scale })

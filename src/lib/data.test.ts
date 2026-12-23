@@ -121,7 +121,7 @@ test('built-in routines are valid', () => {
   expect(BUILTINS.map(r => [r.id, r.items.map(i => i.loops)])).toEqual([
     ['warm-up', [4, 10, 10]],
     ['learn-a-scale', [10, 10, 10, 10, 10]],
-    ['speed', [10, 10, 10, 5, 10]],
+    ['speed', [10, 20, 5, 10]],
   ])
   const all = WARM_UPS.map((w, i) => ({ ...item, id: String(i), exercise: w.exercise }))
   expect(parseData(JSON.stringify({ ...emptyData(), routines: [{ ...routine, items: all }] }))).not.toBeNull()

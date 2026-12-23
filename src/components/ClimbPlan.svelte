@@ -55,8 +55,9 @@
   }
   @media (max-width: 359px) {
     .plan {
-      padding: 0;
       font-size: 14px;
+      line-height: 1.2;
+      white-space: normal;
     }
   }
   div {

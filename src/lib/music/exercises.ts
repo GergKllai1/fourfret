@@ -22,7 +22,7 @@ export type Exercise =
   | { kind: 'chromatic'; order: [number, number, number, number]; startFret: number; subdivision: Subdivision; stay?: Stay }
   | { kind: 'spider'; startFret: number; subdivision: Subdivision; stay?: Stay }
   | { kind: 'openStrings'; subdivision: Subdivision }
-  | { kind: 'stringCrossing'; subdivision: Subdivision }
+  | { kind: 'stringCrossing'; subdivision: Subdivision; stay?: Stay }
   | { kind: 'custom'; id: string; name: string; about?: string; notes: TabNote[] }
 
 export interface TimedNote extends FretNote {
@@ -210,7 +210,7 @@ export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Finge
 
   if (exercise.kind === 'openStrings') return { exercise, shape: open, notes: timed(open, 'bar') }
   if (exercise.kind === 'stringCrossing') {
-    return { exercise, shape: open, notes: timed([0, 1, 2, 3, 3, 2, 1, 0].map(s => open[s])) }
+    return { exercise, shape: open, notes: timed([0, 1, 2, 3, 3, 2, 1, 0].map(s => open[s]), exercise.stay) }
   }
 
   const startFret = Math.min(exercise.startFret, maxFret - 3)
