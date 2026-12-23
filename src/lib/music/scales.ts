@@ -87,7 +87,7 @@ const DEGREES: Partial<Record<ScaleId, { parent: ScaleId; letters: number[] }>> 
   blues: { parent: 'minor', letters: [0, 2, 3, 4, 4, 6] },
 }
 
-const CHROMATIC = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
+export const CHROMATIC = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 
 /** Name of the note at a spot, spelled as in the scale when there is one, otherwise with sharps. */
 export function noteName(string: number, fret: number, key: { root: number; scale: ScaleId } | null): string {
