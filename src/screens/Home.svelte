@@ -9,14 +9,17 @@
   import ClimbPlan from '../components/ClimbPlan.svelte'
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import Volume from '../components/Volume.svelte'
-  import { BUILTINS } from '../lib/builtins'
+  import { BUILTINS, readyMade } from '../lib/builtins'
+  import { RHYTHMS, type Subdivision } from '../lib/music/exercises'
   import { noteNames, SCALES, type ScaleId } from '../lib/music/scales'
   import { go, href, open } from '../lib/router.svelte'
-  import { commonClimb, commonKey, commonTempo, lengthText } from '../lib/routines'
+  import { commonClimb, commonKey, commonRhythm, commonTempo, lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
   const routine = $derived(store.routine(selected) ?? store.routines[0])
-  const key = $derived(commonKey(routine.items))
+  const rhythms = $derived(readyMade(routine.id)?.rhythms)
+  const rhythm = $derived(commonRhythm(routine.items))
+  const key = $derived(rhythms ? null : commonKey(routine.items))
   const tempo = $derived(commonTempo(routine.items))
   const climb = $derived(commonClimb(routine.items))
 
@@ -61,6 +64,18 @@
     </div>
     {#if tempo}
       <div class="common">
+        {#if rhythms}
+          <span>Rhythm</span>
+          <select
+            class="rhythm"
+            aria-label="Rhythm of the whole routine"
+            value={rhythm ?? ''}
+            onchange={e => store.setRhythm(routine.id, e.currentTarget.value as Subdivision)}
+          >
+            {#if rhythm === null}<option value="" disabled>Mixed</option>{/if}
+            {#each rhythms as id (id)}<option value={id}>{RHYTHMS[id].label}</option>{/each}
+          </select>
+        {/if}
         {#if key}
           <span>Key</span>
           <select
@@ -159,8 +174,11 @@
     margin: 2px 0 12px;
     font-weight: 600;
   }
+  .rhythm,
   .climb {
     grid-column: 2 / -1;
+  }
+  .climb {
     font-weight: 400;
   }
   .common select {

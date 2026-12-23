@@ -1,6 +1,6 @@
 import { builtins, choicesFor, newItem, readyMade, type Choice } from './builtins'
 import { asExercise, emptyData, mergeImport, parseData, USUAL_CLIMB, type Climb, type Item, type OwnExercise, type Routine, type Settings } from './data'
-import { buildLoop, placeScale, type Exercise } from './music/exercises'
+import { buildLoop, placeScale, type Exercise, type Subdivision } from './music/exercises'
 import type { Fingering } from './music/routes'
 import { commonClimb, commonKey, commonTempo, itemSeconds, type Common, type Key, type Tempo } from './routines'
 
@@ -162,6 +162,10 @@ export function createStore(storage: AppStorage) {
     /** Moves every scale in a routine to another key. */
     setKey(routineId: string, key: Partial<Key>) {
       updateItems(routineId, allItems(routineId).map(i => inKey(i, key)))
+    },
+    setRhythm(routineId: string, subdivision: Subdivision) {
+      const inRhythm = (i: Item): Item => (i.exercise.kind === 'custom' ? i : { ...i, exercise: { ...i.exercise, subdivision } })
+      updateItems(routineId, allItems(routineId).map(inRhythm))
     },
     /** Sets every exercise in a routine to another tempo, or makes them all speed up or not. */
     setTempo(routineId: string, tempo: Partial<Tempo>) {

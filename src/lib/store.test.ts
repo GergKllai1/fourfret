@@ -180,13 +180,15 @@ test('one tempo for the whole routine', () => {
 
 test('one way of speeding up for the whole routine', () => {
   const store = createStore(memory())
+  const climbs = () => store.routine('speed')!.items.map(i => i.climb)
+  const usual = { ...USUAL_CLIMB, everyLoops: 1 }
+  expect(climbs()).toEqual(Array(4).fill(usual))
+  store.updateItem('speed', { ...store.routine('speed')!.items[0], climb: { ...usual, step: 10 } })
   store.setClimb('speed', { target: 140 })
-  const climbs = () => store.routine('speed')!.items.map(i => [i.climb!.step, i.climb!.target])
-  expect(climbs()).toEqual([[5, 140], [5, 140], [5, 140], [10, 140], [5, 140]])
+  expect(climbs().map(c => [c!.step, c!.target])).toEqual([[10, 140], [5, 140], [5, 140], [5, 140]])
   store.setClimb('speed', { step: 2 })
-  expect(climbs()).toEqual(Array(5).fill([2, 140]))
-  store.choose('speed', 'drill', true)
-  expect(climbs()).toEqual(Array(6).fill([2, 140]))
+  store.choose('speed', 'run', true)
+  expect(climbs()).toEqual(Array(5).fill({ ...usual, step: 2, target: 140 }))
   store.setClimb('warm-up', { step: 2 })
   expect(store.routine('warm-up')!.items.every(i => i.climb === null)).toBe(true)
 })
@@ -194,24 +196,48 @@ test('one way of speeding up for the whole routine', () => {
 test('Speed gets its own way of speeding up back', () => {
   const store = createStore(memory())
   const before = store.routine('speed')!.items.map(i => i.climb)
-  expect(before.map(c => [c!.step, c!.everyLoops])).toEqual([[5, 1], [5, 1], [5, 1], [10, 1], [5, 1]])
   store.setTempo('speed', { speedUp: false })
   expect(store.routine('speed')!.items.every(i => !i.climb)).toBe(true)
   store.setTempo('speed', { speedUp: true })
   expect(store.routine('speed')!.items.map(i => i.climb)).toEqual(before)
+  expect(store.usualClimb('speed', 'run')).toEqual(before[0])
+  expect(store.usualClimb('some-routine', 'some-item')).toEqual(USUAL_CLIMB)
 })
 
-test('an exercise added to Speed keeps its own way of speeding up', () => {
+test('an exercise added while the others speed up differently keeps its own way', () => {
   const store = createStore(memory())
-  const usual = store.usualClimb('speed', 'triplets')
-  expect(usual.everyLoops).toBe(1)
-  store.setTempo('speed', { speedUp: false })
-  for (const item of store.routine('speed')!.items) {
-    store.updateItem('speed', { ...item, climb: { ...store.usualClimb('speed', item.id) } })
-  }
-  store.choose('speed', 'triplets', true)
-  expect(store.routine('speed')!.items.find(i => i.id === 'triplets')!.climb).toEqual(usual)
-  expect(store.usualClimb('some-routine', 'some-item')).toEqual(USUAL_CLIMB)
+  const usual = store.usualClimb('speed', 'run')
+  const [first] = store.routine('speed')!.items
+  store.updateItem('speed', { ...first, climb: { step: 10, everyLoops: 4, target: 200, lastLoops: 8 } })
+  store.choose('speed', 'run', true)
+  expect(store.routine('speed')!.items.find(i => i.id === 'run')!.climb).toEqual(usual)
+})
+
+test('one rhythm for all of Speed, also for exercises added later', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  const rhythms = () => createStore(storage).routine('speed')!.items.map(({ exercise: e }) => e.kind !== 'custom' && e.subdivision)
+  expect(rhythms()).toEqual(Array(4).fill('gallop'))
+  store.setRhythm('speed', 'triplets')
+  store.choose('speed', 'finger-drill', true)
+  expect(rhythms()).toEqual(Array(5).fill('triplets'))
+  store.saveRoutine({ id: 'r1', name: 'R', updatedAt: '', items: [
+    { ...BUILTINS[0].items[0], exercise: { kind: 'custom', id: 'c1', name: 'x', notes: [{ string: 0, fret: 5, ticks: 6 }] } },
+  ] })
+  store.setRhythm('r1', 'triplets')
+  expect(store.routine('r1')!.items[0].exercise).not.toHaveProperty('subdivision')
+})
+
+test('a choice of exercises that no longer exist starts over, an empty one stays empty', () => {
+  const store = createStore(memory())
+  const ids = () => store.routine('speed')!.items.map(i => i.id)
+  const standard = ids()
+  store.data.chosen.speed = ['gallop', 'gallop-bar']
+  expect(ids()).toEqual(standard)
+  store.data.chosen.speed = ['gallop', 'run']
+  expect(ids()).toEqual(['run'])
+  for (const id of ids()) store.choose('speed', id, false)
+  expect(ids()).toEqual([])
 })
 
 test('deleting your own exercise leaves nothing of it in the ready-made routines', () => {
