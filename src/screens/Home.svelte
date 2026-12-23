@@ -115,16 +115,18 @@
                 <option value={root}>{noteNames(root, key.scale ?? 'major')[0]}</option>
               {/each}
             </select>
-            <select
-              aria-label="Scale of the whole routine"
-              value={key.scale ?? ''}
-              onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
-            >
-              {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
-              {#each SCALES as { id, label } (id)}
-                <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
-              {/each}
-            </select>
+            {#if !readyMade(routine.id)?.fixedScale}
+              <select
+                aria-label="Scale of the whole routine"
+                value={key.scale ?? ''}
+                onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
+              >
+                {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
+                {#each SCALES as { id, label } (id)}
+                  <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+                {/each}
+              </select>
+            {/if}
           {/if}
           <span>Tempo</span>
           <BpmInput label="Tempo of the whole routine" value={tempo.bpm} onchange={bpm => store.setTempo(routine.id, { bpm })} />
@@ -200,6 +202,9 @@
   .rhythm,
   .climb {
     grid-column: 2 / -1;
+  }
+  .common > span {
+    grid-column: 1;
   }
   .common select {
     min-width: 0;

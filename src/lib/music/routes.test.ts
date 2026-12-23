@@ -31,7 +31,13 @@ test('the box never uses open strings', () => {
   expect(build(C, 'major', 'oneOctave')).toMatchObject({ rootString: 1, rootFret: 3 })
   expect(build(E, 'major', 'oneOctave')).toMatchObject({ rootString: 1, rootFret: 7 })
   expect(build(F, 'major', 'oneOctave')).toMatchObject({ rootString: 1, rootFret: 8 })
-  expect(build(F, 'minor', 'oneOctave')).toMatchObject({ rootString: 0, rootFret: 1 })
+})
+
+test('the box of a key is in the same place for every scale', () => {
+  for (let root = 0; root < 12; root++) {
+    const places = SCALES.map(s => build(root, s.id, 'oneOctave')!).map(p => `${p.rootString}:${p.rootFret}`)
+    expect(new Set(places).size).toBe(1)
+  }
 })
 
 test('G minor full box fills the gap with a one-fret stretch', () =>

@@ -45,6 +45,7 @@
       : undefined,
   )
   const hasRange = $derived(!!button || (store.isBuiltin(routineId) && !readyMade(routineId)?.fixedShape))
+  const fixedScale = $derived(!!readyMade(routineId)?.fixedScale)
   const rhythms = $derived(readyMade(routineId)?.rhythms ?? (Object.keys(RHYTHMS) as Subdivision[]))
   const title = $derived(exerciseTitle(exercise))
   const maxFret = $derived(store.data.settings.maxFret)
@@ -100,14 +101,16 @@
     <h2>{title.title}</h2>
     <div class="fields">
       {#if exercise.kind === 'scale'}
-        <label>
-          Scale
-          <select value={exercise.scale} onchange={e => change({ scale: e.currentTarget.value as ScaleId })}>
-            {#each SCALES as { id, label } (id)}
-              <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
-            {/each}
-          </select>
-        </label>
+        {#if !fixedScale}
+          <label>
+            Scale
+            <select value={exercise.scale} onchange={e => change({ scale: e.currentTarget.value as ScaleId })}>
+              {#each SCALES as { id, label } (id)}
+                <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
         <label>
           Root
           <select value={exercise.root} onchange={e => change({ root: Number(e.currentTarget.value) })}>
@@ -213,7 +216,9 @@
       {#if exercise.kind === 'scale' && !hasRange}
         <p class="dim">
           For another range or pattern,
-          {#if store.isBuiltin(routineId)}<a href={href({ name: 'choose', routineId })}>choose exercises</a>.
+          {#if fixedScale}<a href={href({ name: 'choose', routineId })}>choose exercises</a> or
+            <a href={href({ name: 'routine', routineId: 'learn-a-scale' })}>use Scales</a>.
+          {:else if store.isBuiltin(routineId)}<a href={href({ name: 'choose', routineId })}>choose exercises</a>.
           {:else}<a href={href({ name: 'edit', routineId })}>edit the routine</a>.{/if}
         </p>
       {/if}

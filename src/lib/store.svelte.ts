@@ -46,13 +46,16 @@ export function createStore(storage: AppStorage) {
   }
 
   const isBuiltin = (id: string) => !!readyMade(id)
-  function lastUsed(routineId: string, item: Item): Item {
-    const used: Item = { ...item, ...data.lastUsed[`${routineId}/${item.id}`] }
-    if (!readyMade(routineId)?.fixedShape || item.exercise.kind !== 'scale' || used.exercise.kind !== 'scale') return used
-    // They tell its exercises apart, but older versions let you change them.
-    const { range, pattern } = item.exercise
-    return { ...used, exercise: { ...used.exercise, range, pattern } }
+  /** Gives an exercise back what tells it apart from the others in its ready-made routine. */
+  function withFixed(routineId: string, original: Item, item: Item): Item {
+    const routine = readyMade(routineId)
+    if (!routine?.fixedShape || original.exercise.kind !== 'scale' || item.exercise.kind !== 'scale') return item
+    const { range, pattern } = original.exercise
+    const { scale } = routine.fixedScale ? original.exercise : item.exercise
+    return { ...item, exercise: { ...item.exercise, range, pattern, scale } }
   }
+  const lastUsed = (routineId: string, item: Item): Item =>
+    withFixed(routineId, item, { ...item, ...data.lastUsed[`${routineId}/${item.id}`] })
   const withLastUsed = (routine: Routine): Routine => ({
     ...routine,
     items: routine.items.map(item => lastUsed(routine.id, item)),
@@ -112,7 +115,8 @@ export function createStore(storage: AppStorage) {
     const keepLoops = chosen.length > 0 && chosen.every(i => i.climb?.everyLoops === usualLoops(i))
     return all.map((c, i) => {
       if (c.chosen) return c
-      const item = matching(c.item, chosen, originals[i].item.climb)
+      const original = originals[i].item
+      const item = withFixed(routineId, original, matching(c.item, chosen, original.climb))
       return { ...c, item: keepLoops ? inClimb(item, { everyLoops: c.item.climb?.everyLoops ?? usualLoops(item) }) : item }
     })
   }
@@ -165,9 +169,10 @@ export function createStore(storage: AppStorage) {
       return item
     },
     updateItem: (routineId: string, item: Item) => updateItems(routineId, [item]),
-    /** Moves every scale in a routine to another key. */
+    /** Moves every scale in a routine to another key, or only to another root when its scales are fixed. */
     setKey(routineId: string, key: Partial<Key>) {
-      updateItems(routineId, allItems(routineId).map(i => inKey(i, key)))
+      const change = readyMade(routineId)?.fixedScale ? { root: key.root } : key
+      updateItems(routineId, allItems(routineId).map(i => inKey(i, change)))
     },
     setRhythm(routineId: string, subdivision: Subdivision) {
       const inRhythm = (i: Item): Item => (i.exercise.kind === 'custom' ? i : { ...i, exercise: { ...i.exercise, subdivision } })
