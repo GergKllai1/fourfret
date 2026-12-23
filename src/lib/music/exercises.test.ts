@@ -11,11 +11,10 @@ const g: ScaleExercise = {
 const pos = (l: Loop) => l.notes.map(n => `${n.string}:${n.fret}`).join(' ')
 const ticks = (l: Loop) => l.notes.reduce((sum, n) => sum + n.ticks, 0)
 
-test('up and down does not repeat the top and ends on the root', () => {
+test('up and back plays the top twice, so the way back starts on the second bar', () => {
   const l = buildLoop(g, 20, [])
-  expect(l.notes).toHaveLength(15)
-  expect(l.notes[14]).toMatchObject({ string: 0, fret: 3, ticks: 12 })
-  expect(ticks(l)).toBe(96)
+  expect(pos(l)).toBe('0:3 0:5 1:2 1:3 1:5 2:2 2:4 2:5 2:5 2:4 2:2 1:5 1:3 1:2 0:5 0:3')
+  expect(l.notes.map(n => n.ticks)).toEqual(Array(16).fill(6))
   expect(l.shape).toHaveLength(8)
 })
 
@@ -90,7 +89,6 @@ test('every loop ends on a beat', () => {
 test('staying on each note repeats it in the rhythm', () => {
   const beat = buildLoop({ ...g, subdivision: 'gallop', stay: 'beat' }, 20, [])
   expect(pos(beat).split(' ').slice(0, 7)).toEqual(['0:3', '0:3', '0:3', '0:5', '0:5', '0:5', '1:2'])
-  // 15 notes up and back, and the last one again to fill the bar.
   expect(lengths(beat)).toEqual(Array(16).fill([6, 3, 3]).flat())
   const bar = buildLoop({ ...g, subdivision: 'sixteenths', stay: 'bar' }, 20, [])
   expect(ticks(bar)).toBe(14 * 48)
@@ -136,7 +134,7 @@ test('arpeggio only outside full box', () => {
 
 test('an unavailable pattern plays straight', () => {
   const l = buildLoop({ ...g, range: 'fullBox', pattern: 'arpeggio' }, 20, [])
-  expect(l.notes).toHaveLength(2 * l.shape.length - 1)
+  expect(l.notes).toHaveLength(2 * l.shape.length)
   expect(l.exercise).toMatchObject({ pattern: 'straight' })
 })
 
@@ -199,7 +197,7 @@ test('a fingering made for another scale or range is ignored', () => {
     id: 'minor', name: '', updatedAt: '', scale: 'minor', range: 'oneOctave', route: 'standard', rootString: 0,
     notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 3, finger: 4 }],
   }
-  expect(buildLoop({ ...g, fingeringId: 'minor' }, 20, [minor]).notes).toHaveLength(15)
+  expect(buildLoop({ ...g, fingeringId: 'minor' }, 20, [minor]).notes).toHaveLength(16)
 })
 
 test('changing a scale exercise keeps only settings that still make sense', () => {
@@ -222,7 +220,7 @@ test('a fingering too short for its pattern plays straight', () => {
     id: 'short', name: '', updatedAt: '', scale: 'major', range: 'oneOctave', route: 'standard', rootString: 0,
     notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 2, finger: 3 }],
   }
-  expect(pos(buildLoop({ ...g, pattern: 'thirds', fingeringId: 'short' }, 20, [short]))).toBe('0:3 0:5 0:3')
+  expect(pos(buildLoop({ ...g, pattern: 'thirds', fingeringId: 'short' }, 20, [short]))).toBe('0:3 0:5 0:5 0:3')
 })
 
 test('your own exercise plays as written, filled up to a whole bar', () => {
@@ -257,6 +255,6 @@ test.each([
 
 test('a loop that comes back to its first note on a new bar starts over instead of waiting', () => {
   const loop = buildLoop({ ...g, pattern: 'arpeggio' }, 20, [])
-  expect(loop.notes).toHaveLength(8)
+  expect(pos(loop)).toBe('0:3 1:2 1:5 2:4 2:5 2:4 1:5 1:2')
   expect(ticks(loop)).toBe(48)
 })
