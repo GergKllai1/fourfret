@@ -51,7 +51,7 @@
 
 <main>
   <nav>
-    <a class="link" href={href({ name: 'home' })}>Home</a>
+    <a class="link" href={href({ name: 'routine', routineId })}>Back</a>
     <div>
       <button class="primary" disabled={routine.items.length === 0} onclick={() => open(routineId, 0)}>Play</button>
       <Volume />

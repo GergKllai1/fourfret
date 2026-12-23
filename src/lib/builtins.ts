@@ -114,6 +114,7 @@ const SPEED_STEPS: Suggestion[] = [
 interface ReadyMade {
   id: string
   name: string
+  about: string
   /** Heading and text above its exercises. */
   heading: string
   intro: string
@@ -132,15 +133,15 @@ interface ReadyMade {
 
 const READY_MADE: ReadyMade[] = [
   {
-    id: 'warm-up', name: 'Warm-up', heading: 'Your warm-up', own: true, suggestions: WARM_UPS,
+    id: 'warm-up', name: 'Warm-up', about: 'Wake up both hands, slowly', heading: 'Your warm-up', own: true, suggestions: WARM_UPS,
     intro: 'Loosen your shoulders, arms and hands first. Then start slowly and gently, and stop if anything hurts. Five to ten minutes is plenty.',
   },
   {
-    id: 'learn-a-scale', name: 'Scales', heading: 'Scales', fixedShape: true, suggestions: SCALE_STEPS,
+    id: 'learn-a-scale', name: 'Scales', about: 'Any scale in any key', heading: 'Scales', fixedShape: true, suggestions: SCALE_STEPS,
     intro: 'Choose the ways you want to practise your scale. Start with one octave up and back, and add more as it gets easy. Three to five at a time is plenty.',
   },
   {
-    id: 'speed', name: 'Speed', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
+    id: 'speed', name: 'Speed', about: 'Faster fingers, with gallops', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
     intro: 'You pick one plucking rhythm for all of them on the Speed page. Every exercise starts slowly and speeds up. Stay loose: when it gets tense or uneven, hold the tempo or go back a little. Stop if anything hurts.',
     climb: { ...USUAL_CLIMB, everyLoops: 1 }, rhythms: PLUCKING,
   },

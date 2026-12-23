@@ -36,7 +36,7 @@
 {:else if screen.name === 'choose' && store.isBuiltin(screen.routineId)}
   <ChooseExercises routineId={screen.routineId} />
 {:else}
-  <Home />
+  <Home routineId={screen.name === 'routine' ? screen.routineId : undefined} />
 {/if}
 
 <style>

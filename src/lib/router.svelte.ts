@@ -6,7 +6,7 @@ export type Screen =
   | { name: 'home' }
   | { name: 'settings' }
   | { name: 'play' | 'adjust'; routineId: string; item: number }
-  | { name: 'edit' | 'choose'; routineId: string }
+  | { name: 'routine' | 'edit' | 'choose'; routineId: string }
   /** Writing your own exercise, for this routine. `new` starts an empty one. */
   | { name: 'write'; routineId: string; exerciseId: string }
 
@@ -35,7 +35,7 @@ export function parseHash(hash: string, findRoutine: (id: string) => Routine | u
   }
   const routine = findRoutine(routineId)
   if (!routine) return HOME
-  if (name === 'edit' || name === 'choose') return { name, routineId }
+  if (name === 'routine' || name === 'edit' || name === 'choose') return { name, routineId }
   if (name === 'write' && last) return { name, routineId, exerciseId: last }
   if (name !== 'play' && name !== 'adjust') return HOME
   const exercise = /^\d+$/.test(item ?? '') ? routine.items[Number(item)]?.exercise : undefined
