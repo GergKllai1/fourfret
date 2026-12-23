@@ -55,13 +55,13 @@ test('scale loops always fill whole bars', () => {
           }
 })
 
-test('chromatic is 32 even notes, reversed on the way back', () => {
+test('chromatic is 32 notes, reversed on the way back and ending on a beat', () => {
   const l = buildLoop({ kind: 'chromatic', order: [1, 3, 2, 4], startFret: 5, subdivision: 'triplets' }, 20, [])
   expect(l.notes.slice(0, 4).map(n => n.fret)).toEqual([5, 7, 6, 8])
   expect(l.notes.slice(16, 20)).toEqual(
     [8, 6, 7, 5].map((fret, i) => ({ string: 3, fret, finger: [4, 2, 3, 1][i], ticks: 4 })),
   )
-  expect(ticks(l)).toBe(128)
+  expect(ticks(l)).toBe(132)
   expect(l.shape).toHaveLength(16)
 })
 
@@ -77,8 +77,8 @@ test('a gallop is one 8th and two 16ths on every beat', () => {
   expect(lengths(buildLoop({ kind: 'openStrings', subdivision: 'reverseGallop' }, 20, [])).slice(0, 3)).toEqual([3, 3, 6])
 })
 
-test('uneven loops end on a beat', () => {
-  for (const subdivision of ['gallop', 'reverseGallop'] as const) {
+test('every loop ends on a beat', () => {
+  for (const subdivision of ['quarters', 'eighths', 'triplets', 'sixteenths', 'gallop', 'reverseGallop'] as const) {
     const exercises: Exercise[] = [
       { kind: 'spider', startFret: 5, subdivision }, { kind: 'stringCrossing', subdivision },
       { kind: 'chromatic', order: [1, 2, 3, 4], startFret: 5, subdivision },

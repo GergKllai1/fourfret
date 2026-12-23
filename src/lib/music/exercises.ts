@@ -55,7 +55,6 @@ export const RHYTHMS: Record<Subdivision, Rhythm> = {
   gallop: { label: 'Gallop', beat: [6, 3, 3], title: ', gallop' },
   reverseGallop: { label: 'Reverse gallop', beat: [3, 3, 6], title: ', reverse gallop' },
 }
-export const isUneven = (subdivision: Subdivision): boolean => new Set(RHYTHMS[subdivision].beat).size > 1
 
 const sumTicks = (notes: { ticks: number }[]): number => notes.reduce((sum, n) => sum + n.ticks, 0)
 /** How far a length falls short of a whole number of these. */
@@ -204,8 +203,8 @@ export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Finge
   const open = strings.map(string => ({ string, fret: 0, finger: 0 }))
   function timed(played: FretNote[], stay?: Stay): TimedNote[] {
     const notes = inRhythm(played, subdivision, stay)
-    // An uneven rhythm only feels right when every loop starts on the beat.
-    if (isUneven(subdivision)) notes.at(-1)!.ticks += short(sumTicks(notes), TICKS_PER_BEAT)
+    // Otherwise the next loop would start between two clicks.
+    notes.at(-1)!.ticks += short(sumTicks(notes), TICKS_PER_BEAT)
     return notes
   }
 
