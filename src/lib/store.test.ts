@@ -157,7 +157,7 @@ test('your own exercises can be part of the warm-up', () => {
   expect(store.routine('warm-up')!.items).toHaveLength(3)
 })
 
-test('choosing the exercises of Learn a scale, in the key it has', () => {
+test('choosing the exercises of Scales, in the key it has', () => {
   const storage = memory()
   const store = createStore(storage)
   const scales = () =>
