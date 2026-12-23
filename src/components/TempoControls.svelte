@@ -127,9 +127,6 @@
   }
   select {
     width: 100%;
-    padding: 0 8px;
-    text-align: center;
-    text-align-last: center;
   }
   @media (max-width: 899px) and (max-height: 720px) {
     .mode.tight {
@@ -158,8 +155,6 @@
     }
     .tight :global(button.plan) {
       font-size: 13px;
-      line-height: 1.2;
-      white-space: normal;
     }
   }
 </style>

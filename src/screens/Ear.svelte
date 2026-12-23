@@ -123,7 +123,7 @@
 
 <main>
   <nav>
-    <a class="link" href={href({ name: 'home' })}>Home</a>
+    <a class="button back" href={href({ name: 'home' })}>Home</a>
     {#if !round.finished}<button class="new" onclick={newChallenge}>New challenge</button>{/if}
     <Volume />
   </nav>

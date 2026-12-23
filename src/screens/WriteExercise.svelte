@@ -117,7 +117,7 @@
 
 <main>
   <nav>
-    <button class="link" onclick={leave}>Back</button>
+    <button class="back" onclick={leave}>Back</button>
     <Volume />
   </nav>
   <h1>{saved ? 'Change your exercise' : 'Write an exercise'}</h1>
@@ -212,6 +212,8 @@
   }
   .tools > * {
     min-width: 0;
+  }
+  .tools > button {
     padding: 0 12px;
   }
   .neck {

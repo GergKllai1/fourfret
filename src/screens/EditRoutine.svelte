@@ -51,7 +51,7 @@
 
 <main>
   <nav>
-    <a class="link" href={href({ name: 'routine', routineId })}>Back</a>
+    <a class="button back" href={href({ name: 'routine', routineId })}>Back</a>
     <div>
       <button class="primary" disabled={routine.items.length === 0} onclick={() => open(routineId, 0)}>Play</button>
       <Volume />
@@ -157,8 +157,11 @@
     display: none;
   }
   summary::after {
-    content: '▾';
+    content: '';
     position: absolute;
+    width: 12px;
+    height: 8px;
+    background: var(--chevron);
     top: 50%;
     right: 16px;
     translate: 0 -50%;

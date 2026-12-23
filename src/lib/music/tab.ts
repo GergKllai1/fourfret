@@ -14,8 +14,8 @@ export const MAX_NOTES = 256
 export const LENGTHS: { ticks: number; label: string; short: string }[] = [
   { ticks: 48, label: 'Whole', short: '1' },
   { ticks: 24, label: 'Half', short: '1/2' },
-  { ticks: 18, label: 'Dotted quarter', short: '1/4.' },
-  { ticks: 12, label: 'Quarter', short: '1/4' },
+  { ticks: 18, label: 'Dotted 4th', short: '1/4.' },
+  { ticks: 12, label: '4th', short: '1/4' },
   { ticks: 6, label: '8th', short: '1/8' },
   { ticks: 4, label: 'Triplet', short: '1/8T' },
   { ticks: 3, label: '16th', short: '1/16' },

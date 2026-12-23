@@ -17,7 +17,7 @@
 
 <main>
   <nav>
-    <a class="link" href={href({ name: 'routine', routineId })}>{routine.name}</a>
+    <a class="button back" href={href({ name: 'routine', routineId })}>{routine.name}</a>
     <Volume />
   </nav>
   <h1>{routine.heading}</h1>
@@ -37,7 +37,7 @@
             <ExerciseSummary {item} />
           </label>
           {#if group === OWN_GROUP}
-            <a class="link" href={href({ name: 'write', routineId, exerciseId: item.id })}>Change</a>
+            <a class="button" href={href({ name: 'write', routineId, exerciseId: item.id })}>Change</a>
           {/if}
         </div>
       {/each}
@@ -84,8 +84,8 @@
     flex: 1 1 360px;
     min-width: 0;
   }
-  .card .link {
-    margin: 0 16px 0 50px;
+  .card .button {
+    margin: 8px 14px 8px 50px;
   }
   .card:has(:focus-visible) {
     outline: 3px solid var(--ink);
