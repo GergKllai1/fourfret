@@ -21,10 +21,10 @@
 </script>
 
 <button class="plan menu" onclick={() => dialog.showModal()}>
-  {#if Object.values(climb).includes(null)}
+  {#if climb.step === null || climb.target === null}
     Mixed ways of speeding up
   {:else}
-    +{climb.step} every {climb.everyLoops === 1 ? 'loop' : `${climb.everyLoops} loops`} to {climb.target}
+    +{climb.step} {climb.everyLoops === null ? 'at a time' : climb.everyLoops === 1 ? 'every loop' : `every ${climb.everyLoops} loops`} to {climb.target}
   {/if}
 </button>
 

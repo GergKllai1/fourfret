@@ -108,7 +108,13 @@ export function createStore(storage: AppStorage) {
     const originals = choicesFor(routineId, data)
     const all = originals.map(c => ({ ...c, item: lastUsed(routineId, c.item) }))
     const chosen = all.filter(c => c.chosen).map(c => c.item)
-    return all.map((c, i) => (c.chosen ? c : { ...c, item: matching(c.item, chosen, originals[i].item.climb) }))
+    const usualLoops = (item: Item) => usualClimb(routineId, item.id).everyLoops
+    const keepLoops = chosen.length > 0 && chosen.every(i => i.climb?.everyLoops === usualLoops(i))
+    return all.map((c, i) => {
+      if (c.chosen) return c
+      const item = matching(c.item, chosen, originals[i].item.climb)
+      return { ...c, item: keepLoops ? inClimb(item, { everyLoops: c.item.climb?.everyLoops ?? usualLoops(item) }) : item }
+    })
   }
 
   /** The exercises of a routine, with those that could still be added to a ready-made one. */

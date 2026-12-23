@@ -20,6 +20,11 @@ const pairs = (fingers: [number, number][]): TabNote[] =>
     [0, 1, 2, 3, 3, 2, 1, 0].flatMap(string => pair.map(finger => ({ string, fret: 4 + finger, finger, ticks: 6 }))),
   )
 
+/** Open string, then frets 1 to 4 with one finger each, on every string and back. */
+const zigzag: TabNote[] = [0, 1, 2, 3, 3, 2, 1, 0].flatMap(string =>
+  [0, 2, 1, 3, 2, 4, 3, 2].map(fret => ({ string, fret, finger: fret, ticks: 6 })),
+)
+
 /** An exercise a ready-made routine can hold. */
 export interface Suggestion {
   id: string
@@ -27,17 +32,27 @@ export interface Suggestion {
   group: string
   exercise: Exercise
   loops?: number
+  /** Loops at each tempo while speeding up, when it differs from the rest of the routine. */
+  everyLoops?: number
   /** Part of the routine until you choose your own. */
   standard?: boolean
 }
 
-/** From easy to demanding. Fretting drills start at fret 5, where the stretch is smaller. */
+/** Most fretting drills start at fret 5, where the stretch is smaller. */
 export const WARM_UPS: Suggestion[] = [
-  { id: 'open-strings', group: 'Plucking hand', exercise: openStrings(), loops: 4, standard: true },
-  { id: 'string-crossing', group: 'Plucking hand', exercise: stringCrossing, loops: 10, standard: true },
+  { id: 'open-strings', group: 'Plucking hand', exercise: openStrings(), loops: 4 },
+  { id: 'string-crossing', group: 'Plucking hand', exercise: stringCrossing, loops: 10, everyLoops: 2 },
   { id: 'drill-1234', group: 'Fretting hand', exercise: chromatic([1, 2, 3, 4]), standard: true },
   { id: 'drill-1324', group: 'Fretting hand', exercise: chromatic([1, 3, 2, 4]) },
   { id: 'drill-4321', group: 'Fretting hand', exercise: chromatic([4, 3, 2, 1]) },
+  {
+    id: 'zigzag', group: 'Fretting hand', standard: true,
+    exercise: {
+      kind: 'custom', id: 'zigzag', name: 'Zigzag',
+      about: 'Open string, then frets 1 to 4 with one finger each, on every string and back.',
+      notes: zigzag,
+    },
+  },
   {
     id: 'finger-pairs', group: 'Fretting hand', loops: 3,
     exercise: {
@@ -46,7 +61,10 @@ export const WARM_UPS: Suggestion[] = [
       notes: pairs([[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]),
     },
   },
-  { id: 'spider', group: 'Fretting hand', exercise: { kind: 'spider', startFret: 5, subdivision: 'eighths' } },
+  {
+    id: 'spider', group: 'Fretting hand', everyLoops: 4, standard: true,
+    exercise: { kind: 'spider', startFret: 5, subdivision: 'eighths' },
+  },
   {
     id: 'hammer-ons', group: 'Fretting hand', loops: 4,
     exercise: {
@@ -131,10 +149,13 @@ interface ReadyMade {
   strenuous?: true
 }
 
+const FAST_CLIMB: Climb = { ...USUAL_CLIMB, everyLoops: 1 }
+
 const READY_MADE: ReadyMade[] = [
   {
-    id: 'warm-up', name: 'Warm-up', about: 'Wake up both hands, slowly', heading: 'Your warm-up', own: true, suggestions: WARM_UPS,
-    intro: 'Loosen your shoulders, arms and hands first. Then start slowly and gently, and stop if anything hurts. Five to ten minutes is plenty.',
+    id: 'warm-up', name: 'Warm-up', about: 'Wake up your fingers, starting slowly', heading: 'Your warm-up', own: true, strenuous: true, suggestions: WARM_UPS,
+    intro: 'Loosen your shoulders, arms and hands first. Every exercise starts slowly and speeds up. Stay loose, and hold the tempo when it gets tense or uneven. Stop if anything hurts. Five to ten minutes is plenty.',
+    climb: FAST_CLIMB,
   },
   {
     id: 'learn-a-scale', name: 'Scales', about: 'Any scale in any key', heading: 'Scales', fixedShape: true, suggestions: SCALE_STEPS,
@@ -143,7 +164,7 @@ const READY_MADE: ReadyMade[] = [
   {
     id: 'speed', name: 'Speed', about: 'Faster fingers, with gallops', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
     intro: 'You pick one plucking rhythm for all of them on the Speed page. Every exercise starts slowly and speeds up. Stay loose: when it gets tense or uneven, hold the tempo or go back a little. Stop if anything hurts.',
-    climb: { ...USUAL_CLIMB, everyLoops: 1 }, rhythms: PLUCKING,
+    climb: FAST_CLIMB, rhythms: PLUCKING,
   },
 ]
 
@@ -161,8 +182,9 @@ export function choicesFor(routineId: string, { exercises, chosen }: Pick<AppDat
   const ids = chosen[routineId]
   // Exercises can be replaced in a newer version. When none of the chosen ones is left, start over.
   const usable = ids && (!ids.length || all.some(s => ids.includes(s.id))) ? ids : undefined
-  return all.map(({ id, group, exercise, loops, standard }) => {
-    const item = newItem(id, exercise, routine.climb && { ...routine.climb })
+  return all.map(({ id, group, exercise, loops, everyLoops, standard }) => {
+    const { climb } = routine
+    const item = newItem(id, exercise, climb && { ...climb, everyLoops: everyLoops ?? climb.everyLoops })
     return { group, item: { ...item, loops: loops ?? item.loops }, chosen: usable?.includes(id) ?? !!standard }
   })
 }

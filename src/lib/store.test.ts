@@ -120,9 +120,9 @@ test('choosing the warm-up exercises', () => {
   const store = createStore(storage)
   const ids = () => createStore(storage).routine('warm-up')!.items.map(i => i.id)
   const start = store.routine('warm-up')!.items.map(i => i.id)
-  expect(start).toEqual(['open-strings', 'string-crossing', 'drill-1234'])
-  store.choose('warm-up', 'spider', true)
-  store.choose('warm-up', 'string-crossing', false)
+  expect(start).toEqual(['drill-1234', 'zigzag', 'spider'])
+  store.choose('warm-up', 'open-strings', true)
+  store.choose('warm-up', 'zigzag', false)
   expect(ids()).toEqual(['open-strings', 'drill-1234', 'spider'])
   store.updateItem('warm-up', { ...store.routine('warm-up')!.items[2], loops: 5 })
   store.choose('warm-up', 'spider', false)
@@ -167,7 +167,7 @@ test('one tempo for the whole routine', () => {
   store.setTempo('warm-up', { speedUp: true })
   store.setClimb('warm-up', climb)
   expect(tempos('warm-up')).toEqual(Array(3).fill([90, climb]))
-  store.choose('warm-up', 'spider', true)
+  store.choose('warm-up', 'drill-1324', true)
   expect(tempos('warm-up')).toEqual(Array(4).fill([90, climb]))
   const [first] = store.routine('warm-up')!.items
   store.updateItem('warm-up', { ...first, climb: { ...climb, target: 200 } })
@@ -189,8 +189,32 @@ test('one way of speeding up for the whole routine', () => {
   store.setClimb('speed', { step: 2 })
   store.choose('speed', 'run', true)
   expect(climbs()).toEqual(Array(5).fill({ ...usual, step: 2, target: 140 }))
-  store.setClimb('warm-up', { step: 2 })
-  expect(store.routine('warm-up')!.items.every(i => i.climb === null)).toBe(true)
+  store.setClimb('learn-a-scale', { step: 2 })
+  expect(store.routine('learn-a-scale')!.items.every(i => i.climb === null)).toBe(true)
+})
+
+test('the warm-up speeds up from 60 to 100, with more loops of the short spider at each tempo', () => {
+  const store = createStore(memory())
+  const plan = () => store.routine('warm-up')!.items.map(i => [i.bpm, i.climb?.everyLoops, i.climb?.target])
+  const usual = [[60, 1, 100], [60, 1, 100], [60, 4, 100]]
+  expect(plan()).toEqual(usual)
+  for (const id of ['spider', 'zigzag']) {
+    store.choose('warm-up', id, false)
+    store.choose('warm-up', id, true)
+    expect(plan()).toEqual(usual)
+  }
+  store.setTempo('warm-up', { speedUp: false })
+  store.setTempo('warm-up', { speedUp: true })
+  expect(plan()).toEqual(usual)
+})
+
+test('an exercise keeps its own number of loops while it is out of the routine', () => {
+  const store = createStore(memory())
+  const spider = () => store.routine('warm-up')!.items[2]
+  store.updateItem('warm-up', { ...spider(), climb: { ...spider().climb!, everyLoops: 6 } })
+  store.choose('warm-up', 'spider', false)
+  store.choose('warm-up', 'spider', true)
+  expect(spider().climb!.everyLoops).toBe(6)
 })
 
 test('Speed gets its own way of speeding up back', () => {
@@ -252,7 +276,7 @@ test('deleting your own exercise leaves nothing of it in the ready-made routines
 
 test('an import brings the ready-made routines and settings along', () => {
   const [from, to] = [createStore(memory()), createStore(memory())]
-  from.choose('warm-up', 'spider', true)
+  from.choose('warm-up', 'open-strings', true)
   from.setTempo('warm-up', { bpm: 90 })
   from.updateSettings({ maxFret: 24 })
   to.saveRoutine({ id: 'r1', name: 'Kept', updatedAt: '', items: [] })
@@ -267,8 +291,8 @@ test('an import brings the ready-made routines and settings along', () => {
 test('an exercise added while the tempos differ has the last one set for all', () => {
   const store = createStore(memory())
   store.setTempo('warm-up', { bpm: 120 })
-  store.choose('warm-up', 'spider', true)
-  store.choose('warm-up', 'spider', false)
+  store.choose('warm-up', 'drill-4321', true)
+  store.choose('warm-up', 'drill-4321', false)
   store.setTempo('warm-up', { bpm: 90 })
   store.updateItem('warm-up', { ...store.routine('warm-up')!.items[0], bpm: 70 })
   store.choose('warm-up', 'drill-1324', true)
