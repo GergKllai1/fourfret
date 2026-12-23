@@ -1,7 +1,10 @@
 import type { Climb } from '../data'
-import type { Loop } from '../music/exercises'
+import type { Chord } from '../ear/loops'
+import { TICKS_PER_BAR, type Loop } from '../music/exercises'
 import { OPEN_STRINGS } from '../music/scales'
-import { loadBass, playBass, type BassNote } from './bass'
+import { loadBass } from './bass'
+import { loadGuitar, playChord } from './guitar'
+import { playRecording } from './recordings'
 import { Sequencer, type PlayEvent } from './sequencer'
 
 const TIMER_MS = 25
@@ -34,6 +37,18 @@ function playClick(ctx: AudioContext, out: AudioNode, time: number, accent: bool
   osc.stop(time + 0.05)
 }
 
+/** Loads once and keeps the result. A failed load is tried again the next time. */
+function once<T>(load: (ctx: BaseAudioContext) => Promise<T>) {
+  let loading: Promise<T> | null = null
+  return (ctx: BaseAudioContext) => {
+    if (!loading) {
+      loading = load(ctx)
+      loading.catch(() => (loading = null))
+    }
+    return loading
+  }
+}
+
 interface Run {
   sequencer: Sequencer
   queue: PlayEvent[]
@@ -42,7 +57,9 @@ interface Run {
   frame: number
 }
 
-export function createPlayer(makeContext: () => AudioContext = newContext, load = loadBass) {
+export function createPlayer(
+  makeContext: () => AudioContext = newContext, load = loadBass, loadChords = loadGuitar,
+) {
   let playing = $state(false)
   let countIn = $state(0)
   let index = $state(0)
@@ -52,7 +69,8 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
   let failed = $state(false)
 
   let ctx: AudioContext | null = null
-  let bass: Promise<BassNote[]> | null = null
+  const bass = once(load)
+  const guitar = once(loadChords)
   let run: Run | null = null
   let attempt = 0
   let wakeLock: WakeLockSentinel | null = null
@@ -87,7 +105,7 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
   }
 
   /** Call this straight from a tap: browsers only allow sound that starts with one. */
-  async function prepare() {
+  async function prepare<T>(instrument: (ctx: BaseAudioContext) => Promise<T>) {
     if (!ctx || ctx.state === 'closed') {
       const created = makeContext()
       created.onstatechange = () => {
@@ -97,13 +115,34 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
     }
     const context = ctx
     const resumed = context.state === 'running' ? undefined : context.resume()
-    bass ??= load(context)
-    bass.catch(() => (bass = null))
-    const [notes] = await Promise.all([bass, resumed])
-    return { context, notes }
+    const [sounds] = await Promise.all([instrument(context), resumed])
+    return { context, sounds }
   }
 
-  async function play(loop: Loop, options: PlayOptions) {
+  /** What the sequencer counts through, and how to sound each of its steps. */
+  async function instrumentFor(loop: Loop | { chords: Chord[] }) {
+    if ('chords' in loop) {
+      const { context, sounds } = await prepare(guitar)
+      return {
+        context,
+        notes: loop.chords.map(() => ({ ticks: TICKS_PER_BAR })),
+        sound(out: AudioNode, index: number, time: number, duration: number) {
+          playChord(context, out, sounds, loop.chords[index], time, duration)
+        },
+      }
+    }
+    const { context, sounds } = await prepare(bass)
+    return {
+      context,
+      notes: loop.notes,
+      sound(out: AudioNode, index: number, time: number, duration: number) {
+        const { string, fret, rest } = loop.notes[index]
+        if (!rest) playRecording(context, out, sounds, OPEN_STRINGS[string] + fret, time, duration)
+      },
+    }
+  }
+
+  async function play(loop: Loop | { chords: Chord[] }, options: PlayOptions) {
     stop()
     const current = attempt
     failed = false
@@ -111,10 +150,9 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
     countIn = options.countIn ? 1 : 0
     bpm = options.bpm
 
-    let context: AudioContext
-    let notes: BassNote[]
+    let instrument: Awaited<ReturnType<typeof instrumentFor>>
     try {
-      ;({ context, notes } = await prepare())
+      instrument = await instrumentFor(loop)
     } catch {
       if (current !== attempt) return
       stop()
@@ -123,6 +161,7 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
     }
     if (current !== attempt) return
     void keepScreenOn(current)
+    const { context, notes, sound } = instrument
 
     const output = (volume: number) => {
       const gain = context.createGain()
@@ -133,7 +172,7 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
     const outputs = { notes: output(volumes.notes), clicks: output(volumes.clicks) }
     const firstBeat = context.currentTime + LOOK_AHEAD
     const sequencer = new Sequencer({
-      notes: loop.notes,
+      notes,
       bpm,
       climb: options.climb,
       loops: options.loops,
@@ -148,11 +187,7 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
         queue.push(event)
         const time = Math.max(event.time, context.currentTime)
         if (event.type === 'click') playClick(context, outputs.clicks, time, event.accent)
-        if (event.type === 'note') {
-          const { string, fret, rest } = loop.notes[event.index]
-          if (rest) continue
-          playBass(context, outputs.notes, notes, OPEN_STRINGS[string] + fret, time, event.duration)
-        }
+        if (event.type === 'note') sound(outputs.notes, event.index, time, event.duration)
       }
     }
     const show = () => {
@@ -195,9 +230,9 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
     get loop() { return loopNumber },
     get bpm() { return bpm },
     get held() { return held },
-    /** The browser refused to start the sound, or the bass could not be loaded. */
+    /** The browser refused to start the sound, or the instrument could not be loaded. */
     get failed() { return failed },
-    prepare: () => void prepare().catch(() => {}),
+    prepare: () => void prepare(bass).catch(() => {}),
     play,
     stop,
     setBpm(value: number) {

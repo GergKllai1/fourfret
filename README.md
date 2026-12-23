@@ -33,5 +33,10 @@ update `base`, `start_url` and `scope` in `vite.config.ts`.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The bass was recorded by Andrea Biasior for FreePats and
-is in the public domain (CC0).
+The code is under the [MIT licence](LICENSE). The bass was recorded by Andrea Biasior for FreePats, and the
+clean guitar is by FreePats; both are in the public domain (CC0).
+
+The distorted guitar is not under the MIT licence. It is made from recordings by FreePats and
+[Guitar-TECHS](https://zenodo.org/records/14963133) (Pedroza et al.), prepared by
+[Matt Hartman](https://github.com/hartmamt/riffsmith) and changed for Fourfret, under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

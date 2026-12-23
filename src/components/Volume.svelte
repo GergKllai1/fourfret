@@ -15,7 +15,7 @@
 
 <div id="volume" class="card" popover>
   <label>
-    Bass
+    Notes
     <input
       type="range" min="0" max="1" step="0.05" value={settings.noteVolume}
       oninput={e => store.updateSettings({ noteVolume: e.currentTarget.valueAsNumber })}
