@@ -1,32 +1,33 @@
-<script module lang="ts">
-  // Outlives the screen, so coming back shows the routine you left.
-  let selected = $state(BUILTINS[0].id)
-</script>
-
 <script lang="ts">
   import logo from '../assets/logo.svg'
   import BpmInput from '../components/BpmInput.svelte'
   import ClimbPlan from '../components/ClimbPlan.svelte'
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import Volume from '../components/Volume.svelte'
-  import { BUILTINS, readyMade } from '../lib/builtins'
+  import { readyMade } from '../lib/builtins'
   import { RHYTHMS, type Subdivision } from '../lib/music/exercises'
   import { noteNames, SCALES, type ScaleId } from '../lib/music/scales'
   import { go, href, open } from '../lib/router.svelte'
   import { commonClimb, commonKey, commonRhythm, commonTempo, lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
-  const routine = $derived(store.routine(selected) ?? store.routines[0])
-  const rhythms = $derived(readyMade(routine.id)?.rhythms)
-  const rhythm = $derived(commonRhythm(routine.items))
-  const key = $derived(rhythms ? null : commonKey(routine.items))
-  const tempo = $derived(commonTempo(routine.items))
-  const climb = $derived(commonClimb(routine.items))
+  /** The main page, or one routine. */
+  let { routineId }: { routineId?: string } = $props()
 
-  function edit(id: string) {
-    selected = id
-    go({ name: 'edit', routineId: id })
-  }
+  const routine = $derived(routineId ? store.routine(routineId) : undefined)
+  const items = $derived(routine?.items ?? [])
+  const rhythms = $derived(routineId && readyMade(routineId)?.rhythms)
+  const rhythm = $derived(commonRhythm(items))
+  const key = $derived(rhythms ? null : commonKey(items))
+  const tempo = $derived(commonTempo(items))
+  const climb = $derived(commonClimb(items))
+
+  $effect(() => {
+    void routineId
+    scrollTo(0, 0)
+  })
+
+  const edit = (id: string) => go({ name: 'edit', routineId: id })
   function create() {
     const id = crypto.randomUUID()
     store.saveRoutine({ id, name: 'My routine', updatedAt: '', items: [] })
@@ -34,124 +35,135 @@
   }
 </script>
 
-<main>
+<main class={{ start: !routine }}>
   <header class="bar">
-    <h1><img src={logo} alt="" />Fourfret</h1>
+    <h1><a href={href({ name: 'home' })}><img src={logo} alt="" />Fourfret</a></h1>
     <div>
       <a class="link" href={href({ name: 'settings' })}>Settings</a>
       <Volume />
     </div>
   </header>
 
-  <section class="picker" aria-label="Routines">
+  {#if !routine}
+    <section class="intro">
+      <h2>Free bass practice in your browser</h2>
+      <p>
+        Practise scales, arpeggios, warm-ups and speed on a 4-string bass. Fourfret shows every note on the fretboard and
+        in a tab, in time with a metronome that can speed up.
+      </p>
+      <p>Pick a routine to start, or make your own.</p>
+    </section>
+  {/if}
+
+  <nav class="picker" aria-label="Routines">
     {#each store.routines as r (r.id)}
-      <button class="tile" aria-pressed={r.id === routine.id} onclick={() => (selected = r.id)}>
+      {const length = $derived(r.items.length ? lengthText(r.items.map(store.seconds)) : 'Empty')}
+      <a class="button tile" aria-current={r.id === routineId ? 'page' : undefined} href={href({ name: 'routine', routineId: r.id })}>
         <strong>{r.name}</strong>
-        <span>{r.items.length ? lengthText(r.items.map(store.seconds)) : 'Empty'}</span>
-      </button>
+        {#if readyMade(r.id)}<span>{readyMade(r.id)!.about}</span>{/if}
+        <span>{length}</span>
+      </a>
     {/each}
     <button class="tile new" onclick={create}>New routine</button>
-  </section>
+  </nav>
 
-  <section class="routine">
-    <div class="bar">
-      <h2>{routine.name}</h2>
-      {#if store.isBuiltin(routine.id)}
-        <a class="link" href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
-      {:else}
-        <button class="link" onclick={() => edit(routine.id)}>Edit</button>
-      {/if}
-    </div>
-    {#if tempo}
-      <div class="common">
-        {#if rhythms}
-          <span>Rhythm</span>
-          <select
-            class="rhythm"
-            aria-label="Rhythm of the whole routine"
-            value={rhythm ?? ''}
-            onchange={e => store.setRhythm(routine.id, e.currentTarget.value as Subdivision)}
-          >
-            {#if rhythm === null}<option value="" disabled>Mixed</option>{/if}
-            {#each rhythms as id (id)}<option value={id}>{RHYTHMS[id].label}</option>{/each}
-          </select>
-        {/if}
-        {#if key}
-          <span>Key</span>
-          <select
-            aria-label="Key of the whole routine"
-            value={key.root ?? ''}
-            onchange={e => store.setKey(routine.id, { root: Number(e.currentTarget.value) })}
-          >
-            {#if key.root === null}<option value="" disabled>Mixed</option>{/if}
-            {#each { length: 12 }, root (root)}
-              <option value={root}>{noteNames(root, key.scale ?? 'major')[0]}</option>
-            {/each}
-          </select>
-          <select
-            aria-label="Scale of the whole routine"
-            value={key.scale ?? ''}
-            onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
-          >
-            {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
-            {#each SCALES as { id, label } (id)}
-              <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
-            {/each}
-          </select>
-        {/if}
-        <span>Tempo</span>
-        <BpmInput label="Tempo of the whole routine" value={tempo.bpm} onchange={bpm => store.setTempo(routine.id, { bpm })} />
-        <select
-          aria-label="Tempo mode of the whole routine"
-          value={tempo.speedUp === null ? '' : tempo.speedUp ? 'up' : 'keep'}
-          onchange={e => store.setTempo(routine.id, { speedUp: e.currentTarget.value === 'up' })}
-        >
-          {#if tempo.speedUp === null}<option value="" disabled>Mixed</option>{/if}
-          <option value="keep">Keep tempo</option>
-          <option value="up">Speed up</option>
-        </select>
-        {#if climb}
-          <div class="climb"><ClimbPlan {climb} onchange={change => store.setClimb(routine.id, change)} /></div>
+  {#if routine}
+    <a class="link all" href={href({ name: 'home' })}>All routines</a>
+    <section class="routine">
+      <div class="bar">
+        <h2>{routine.name}</h2>
+        {#if store.isBuiltin(routine.id)}
+          <a class="link" href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
+        {:else}
+          <button class="link" onclick={() => edit(routine.id)}>Edit</button>
         {/if}
       </div>
-    {/if}
-    {#if routine.items.length}
-      <ol>
-        {#each routine.items as item, i (item.id)}
-          <li>
-            <a class="card" href={href({ name: 'play', routineId: routine.id, item: i })}><ExerciseSummary {item} /></a>
-          </li>
-        {/each}
-      </ol>
-    {:else}
-      <p>Nothing here yet. Tap {store.isBuiltin(routine.id) ? 'Choose exercises' : 'Edit'} to add one.</p>
-    {/if}
-    {#if store.isBuiltin(routine.id)}
-      <p class="copy">
-        Want to change more?
-        <button class="link" onclick={() => edit(store.copyRoutine(routine.id).id)}>Edit a copy</button>
+      {#if tempo}
+        <div class="common">
+          {#if rhythms}
+            <span>Rhythm</span>
+            <select
+              class="rhythm"
+              aria-label="Rhythm of the whole routine"
+              value={rhythm ?? ''}
+              onchange={e => store.setRhythm(routine.id, e.currentTarget.value as Subdivision)}
+            >
+              {#if rhythm === null}<option value="" disabled>Mixed</option>{/if}
+              {#each rhythms as id (id)}<option value={id}>{RHYTHMS[id].label}</option>{/each}
+            </select>
+          {/if}
+          {#if key}
+            <span>Key</span>
+            <select
+              aria-label="Key of the whole routine"
+              value={key.root ?? ''}
+              onchange={e => store.setKey(routine.id, { root: Number(e.currentTarget.value) })}
+            >
+              {#if key.root === null}<option value="" disabled>Mixed</option>{/if}
+              {#each { length: 12 }, root (root)}
+                <option value={root}>{noteNames(root, key.scale ?? 'major')[0]}</option>
+              {/each}
+            </select>
+            <select
+              aria-label="Scale of the whole routine"
+              value={key.scale ?? ''}
+              onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
+            >
+              {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
+              {#each SCALES as { id, label } (id)}
+                <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+              {/each}
+            </select>
+          {/if}
+          <span>Tempo</span>
+          <BpmInput label="Tempo of the whole routine" value={tempo.bpm} onchange={bpm => store.setTempo(routine.id, { bpm })} />
+          <select
+            aria-label="Tempo mode of the whole routine"
+            value={tempo.speedUp === null ? '' : tempo.speedUp ? 'up' : 'keep'}
+            onchange={e => store.setTempo(routine.id, { speedUp: e.currentTarget.value === 'up' })}
+          >
+            {#if tempo.speedUp === null}<option value="" disabled>Mixed</option>{/if}
+            <option value="keep">Keep tempo</option>
+            <option value="up">Speed up</option>
+          </select>
+          {#if climb}
+            <div class="climb"><ClimbPlan {climb} onchange={change => store.setClimb(routine.id, change)} /></div>
+          {/if}
+        </div>
+      {/if}
+      {#if routine.items.length}
+        <ol>
+          {#each routine.items as item, i (item.id)}
+            <li>
+              <a class="card" href={href({ name: 'play', routineId: routine.id, item: i })}><ExerciseSummary {item} /></a>
+            </li>
+          {/each}
+        </ol>
+      {:else}
+        <p>Nothing here yet. Tap {store.isBuiltin(routine.id) ? 'Choose exercises' : 'Edit'} to add one.</p>
+      {/if}
+      {#if store.isBuiltin(routine.id)}
+        <p class="copy">
+          Want to change more?
+          <button class="link" onclick={() => edit(store.copyRoutine(routine.id).id)}>Edit a copy</button>
+        </p>
+      {/if}
+    </section>
+
+    <div class="dock play">
+      <button class="primary big" disabled={routine.items.length === 0} onclick={() => open(routine.id, 0)}>
+        Play {routine.name}
+      </button>
+    </div>
+  {:else}
+    <footer>
+      <p>There is no account, and what you make stays on your device.</p>
+      <p>
+        I’m a beginner bassist who wanted a practice tool for myself.
+        <a href="https://github.com/GergKllai1/fourfret">See the code on GitHub</a>
       </p>
-    {/if}
-  </section>
-
-  <div class="dock play">
-    <button class="primary big" disabled={routine.items.length === 0} onclick={() => open(routine.id, 0)}>
-      Play {routine.name}
-    </button>
-  </div>
-
-  <footer>
-    <h2>Free bass practice in your browser</h2>
-    <p>
-      Fourfret helps you practise bass scales, arpeggios, warm-ups and finger drills on a 4-string bass. It shows every
-      note on the fretboard and in a tab, in time with a metronome that can speed up. There is no account, and what you
-      make stays on your device.
-    </p>
-    <p>
-      I’m a beginner bassist who wanted a practice tool for myself.
-      <a href="https://github.com/GergKllai1/fourfret">See the code on GitHub</a>
-    </p>
-  </footer>
+    </footer>
+  {/if}
 </main>
 
 <style>
@@ -184,12 +196,13 @@
   .common select {
     min-width: 0;
   }
-  h1 {
+  h1 a {
     display: flex;
     align-items: center;
     gap: 8px;
     font-size: 32px;
     color: var(--accent);
+    text-decoration: none;
   }
   h1 img {
     height: 48px;
@@ -201,22 +214,28 @@
   .link {
     flex: none;
   }
+  .intro {
+    display: grid;
+    gap: 8px;
+    max-width: 640px;
+    margin-top: 12px;
+  }
   .picker {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 8px;
-    margin: 12px 0 20px;
+    margin: 20px 0;
   }
   .tile {
     flex-direction: column;
     align-items: flex-start;
-    justify-content: space-between;
-    gap: 6px;
+    justify-content: center;
+    gap: 2px;
     min-width: 0;
     min-height: 74px;
-    padding: 12px 16px;
+    padding: 12px 20px;
     text-align: left;
-    line-height: 1.2;
+    line-height: 1.3;
     overflow-wrap: anywhere;
   }
   .tile strong {
@@ -225,14 +244,15 @@
   .tile span {
     font-size: 15px;
   }
-  .tile[aria-pressed='true'] {
+  .tile[aria-current] {
     background: var(--accent);
     color: var(--on-accent);
   }
+  .all {
+    justify-self: start;
+  }
   .new {
-    grid-column: 1 / -1;
     align-items: center;
-    justify-content: center;
     min-height: 48px;
     background: none;
     box-shadow: inset 0 0 0 2px var(--ink);
@@ -258,25 +278,22 @@
     display: grid;
     gap: 8px;
     max-width: 640px;
-    padding: 24px 0 calc(32px + env(safe-area-inset-bottom));
+    padding: 4px 0 calc(32px + env(safe-area-inset-bottom));
     color: var(--dim);
-  }
-  footer h2 {
-    font-size: 18px;
-  }
-  @media (display-mode: standalone) {
-    footer {
-      display: none;
-    }
   }
   .play button {
     overflow-wrap: anywhere;
   }
 
+  @media (max-width: 899px) {
+    main:not(.start) .picker {
+      display: none;
+    }
+  }
   @media (min-width: 900px) {
     main {
       display: grid;
-      grid-template: auto auto 1fr auto / 280px 1fr;
+      grid-template: auto auto 1fr / 280px 1fr;
       column-gap: 40px;
       padding: 24px 40px 40px;
     }
@@ -285,21 +302,30 @@
       margin-bottom: 16px;
     }
     .picker {
-      grid-row: 2 / 4;
-      grid-template-columns: 1fr;
+      grid-area: 2 / 1 / 4;
       align-content: start;
       margin: 0;
     }
-    footer {
-      grid-area: 4 / 2;
+    .all {
+      display: none;
     }
+    .intro,
     .play {
       grid-area: 2 / 2;
+    }
+    .intro {
+      margin: 0 0 24px;
+    }
+    .play {
       padding: 0 0 20px;
       z-index: 1;
     }
+    footer,
     .routine {
       grid-area: 3 / 2;
+    }
+    footer {
+      align-content: start;
     }
   }
 </style>

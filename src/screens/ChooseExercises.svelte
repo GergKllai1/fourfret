@@ -17,7 +17,7 @@
 
 <main>
   <nav>
-    <a class="link" href={href({ name: 'home' })}>Home</a>
+    <a class="link" href={href({ name: 'routine', routineId })}>{routine.name}</a>
     <Volume />
   </nav>
   <h1>{routine.heading}</h1>
@@ -48,7 +48,7 @@
   {/each}
 
   <div class="dock">
-    <a class="button primary big" href={href({ name: 'home' })}>
+    <a class="button primary big" href={href({ name: 'routine', routineId })}>
       Done, {chosen.length === 1 ? '1 exercise' : `${chosen.length} exercises`}{chosen.length ? `, ${length.toLowerCase()}` : ''}
     </a>
   </div>
