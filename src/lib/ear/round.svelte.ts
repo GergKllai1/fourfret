@@ -80,6 +80,13 @@ export class Round {
     this.#ask(this.question.id)
   }
 
+  restart() {
+    this.number = 1
+    this.firstTry = 0
+    this.finished = false
+    this.#ask(this.question.id)
+  }
+
   #accepted(slot: number): Chord[] {
     const { chords, homes } = this.question
     if (this.level === 'easy') return [chords[slot]]

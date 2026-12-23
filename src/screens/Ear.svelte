@@ -16,7 +16,6 @@
   import { LOOPS_PER_ROUND, Round, type Slot } from '../lib/ear/round.svelte'
   import { player } from '../lib/player/player.svelte'
   import { href } from '../lib/router.svelte'
-  import { store } from '../lib/store.svelte'
 
   const TYPE_LABELS: Record<ChordType, string> = { major: 'Major', minor: 'Minor', seventh: '7', power: '' }
   const MARKS = { open: '', right: '✓', wrong: '✗', shown: 'answer' }
@@ -40,14 +39,14 @@
   )
   /** On Hard the home chord comes before the loop. */
   const first = $derived(level === 'hard' ? 1 : 0)
-  const heard = $derived(player.playing && !player.countIn ? player.index + first : -1)
+  const heard = $derived(player.playing ? player.index + first : -1)
 
   $effect(() => () => player.stop())
 
   const start = () =>
     void player.play(
       { chords: question.chords },
-      { bpm, climb: null, loops: null, countIn: store.data.settings.countIn, onDone: () => {} },
+      { bpm, climb: null, loops: null, countIn: false, onDone: () => {} },
     )
   const toggle = () => (player.playing ? player.stop() : start())
 
@@ -59,7 +58,8 @@
     result = ''
     if (wasPlaying && !round.finished) start()
   }
-  const restart = () => change(() => (round = new Round(style, level)))
+  const useOptions = () => change(() => (round = new Round(style, level)))
+  const newChallenge = () => change(() => round.restart())
 
   /** Pressing a button can remove it. Someone on a keyboard then goes on from the next one. */
   async function keepPlace(press: () => void) {
@@ -124,6 +124,7 @@
 <main>
   <nav>
     <a class="link" href={href({ name: 'home' })}>Home</a>
+    {#if !round.finished}<button class="new" onclick={newChallenge}>New challenge</button>{/if}
     <Volume />
   </nav>
   <header class="bar">
@@ -134,13 +135,13 @@
   <div class="options">
     <label>
       Style
-      <select bind:value={style} onchange={restart}>
+      <select bind:value={style} onchange={useOptions}>
         {#each Object.entries(STYLES) as [id, label] (id)}<option value={id}>{label}</option>{/each}
       </select>
     </label>
     <label>
       Level
-      <select bind:value={level} onchange={restart}>
+      <select bind:value={level} onchange={useOptions}>
         <option value="easy">Easy</option>
         <option value="hard">Hard</option>
       </select>
@@ -150,7 +151,7 @@
   {#if round.finished}
     <section class="card end">
       <h2 id="score">{round.firstTry} of {LOOPS_PER_ROUND} right on the first check.</h2>
-      <button class="primary big next" aria-describedby="score" onclick={() => keepPlace(restart)}>Another round</button>
+      <button class="primary big next" aria-describedby="score" onclick={() => keepPlace(newChallenge)}>New challenge</button>
     </section>
   {:else}
     <section class="card">
@@ -201,8 +202,8 @@
       <div class="play">
         <BpmInput label="Tempo" value={bpm} onchange={setBpm} />
         <span>BPM</span>
-        <button class="primary big" aria-label={player.playing ? 'Stop' : 'Play'} onclick={toggle}>
-          {player.countIn || (player.playing ? 'Stop' : 'Play')}
+        <button class="primary big" onclick={toggle}>
+          {player.playing ? 'Stop' : 'Play'}
         </button>
       </div>
     </div>
@@ -216,6 +217,9 @@
     max-width: 600px;
     margin: 0 auto;
     padding: 4px 16px 0;
+  }
+  .new {
+    margin-left: auto;
   }
   header span {
     flex: none;
