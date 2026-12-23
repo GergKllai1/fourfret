@@ -63,7 +63,6 @@ test.each<[string, unknown]>([
   ['a fingering with one note', withFingering({ notes: [{ string: 0, offset: 0, finger: 1 }] })],
   ['a fret count nobody has', { ...full(), settings: { ...emptyData().settings, maxFret: 5 } }],
   ['a volume above full', { ...full(), settings: { ...emptyData().settings, noteVolume: 2 } }],
-  ['a starting tempo nobody can play', { ...full(), settings: { ...emptyData().settings, bpm: 500 } }],
   ['a remembered change that is wrong', { ...full(), lastUsed: { 'warm-up/warm-up-1': { bpm: 5 } } }],
   ['a choice that is not a list', { ...full(), chosen: { 'warm-up': 'spider' } }],
   ['an own exercise without notes', { ...full(), exercises: [{ ...own, notes: [] }] }],
@@ -96,14 +95,19 @@ test('import keeps the newer copy, adds new entries and brings the settings alon
 })
 
 test('reads data saved when exercises had minutes', () => {
-  const { bpm: _, climb: __, speedUp: ___, countIn: ____, ...settings } = emptyData().settings
-  const { loops: _____, ...old } = { ...item, minutes: 3, climb: { step: 5, everyLoops: 2, target: 100 } }
+  const { countIn: _, ...settings } = emptyData().settings
+  const { loops: __, ...old } = { ...item, minutes: 3, climb: { step: 5, everyLoops: 2, target: 100 } }
   const saved = { ...full(), settings, routines: [{ ...routine, items: [old] }], lastUsed: { 'warm-up/warm-up-1': old } }
   // One octave up and down takes 8 seconds at 60 BPM.
   const upgraded = { ...item, loops: 23 }
   expect(parseData(JSON.stringify(saved))).toEqual({
     ...full(), routines: [{ ...routine, items: [upgraded] }], lastUsed: { 'warm-up/warm-up-1': upgraded },
   })
+})
+
+test('forgets the starting tempo that settings used to hold', () => {
+  const settings = { ...emptyData().settings, maxFret: 24, bpm: 80, climb: item.climb, speedUp: true }
+  expect(parseData(JSON.stringify({ ...full(), settings }))!.settings).toEqual({ ...emptyData().settings, maxFret: 24 })
 })
 
 test('reads data from before own exercises and choices', () => {

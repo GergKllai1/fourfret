@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { clampBpm, MAX_BPM, MIN_BPM, type Climb } from '../lib/data'
+  import { clampBpm, MAX_BPM, MIN_BPM, USUAL_CLIMB, type Climb } from '../lib/data'
   import { withCurrent } from '../lib/routines'
-  import { store } from '../lib/store.svelte'
-  import ClimbFields from './ClimbFields.svelte'
+  import ClimbPlan from './ClimbPlan.svelte'
 
   interface Props {
     bpm: number
@@ -16,9 +15,8 @@
     /** On short phones, lays the parts out in the two columns of the parent grid. */
     tight?: boolean
   }
-  let { bpm, climb, loops, usual = store.data.settings.climb, onbpm, onclimb, onloops, tight = false }: Props = $props()
+  let { bpm, climb, loops, usual = USUAL_CLIMB, onbpm, onclimb, onloops, tight = false }: Props = $props()
 
-  let dialog: HTMLDialogElement
   let repeat: ReturnType<typeof setTimeout> | undefined
   let repeated = false
   const change = (value: number) => onbpm(clampBpm(value))
@@ -66,12 +64,9 @@
     <button aria-pressed={!!climb} onclick={() => climb || onclimb({ ...usual })}>Speed up</button>
   </div>
   {#if climb}
-    <button class="plan" onclick={() => dialog.showModal()}>
-      +{climb.step} every {climb.everyLoops === 1 ? 'loop' : `${climb.everyLoops} loops`} to {climb.target}, then {climb.lastLoops} more ▾
-    </button>
+    <ClimbPlan {climb} onchange={change => onclimb({ ...climb, ...change })} />
   {:else}
     <select
-      class="plan"
       aria-label="How long"
       value={loops ?? ''}
       onchange={e => onloops(Number(e.currentTarget.value) || null)}
@@ -83,14 +78,6 @@
     </select>
   {/if}
 </div>
-
-<dialog bind:this={dialog} aria-label="Speed up">
-  <h2>Speed up</h2>
-  <div class="fields">
-    <ClimbFields climb={climb ?? usual} onchange={onclimb} />
-  </div>
-  <form method="dialog"><button class="primary">Done</button></form>
-</dialog>
 
 <style>
   .tempo {
@@ -134,19 +121,15 @@
     color: var(--card);
     font-weight: 700;
   }
-  .plan {
+  .mode {
+    display: grid;
+    gap: 8px;
+  }
+  select {
     width: 100%;
-    margin-top: 8px;
     padding: 0 8px;
     text-align: center;
     text-align-last: center;
-    white-space: nowrap;
-  }
-  @media (max-width: 359px) {
-    button.plan {
-      padding: 0;
-      font-size: 14px;
-    }
   }
   @media (max-width: 899px) and (max-height: 720px) {
     .mode.tight {
@@ -173,18 +156,10 @@
       min-height: 44px;
       font-size: clamp(28px, 9vw, 34px);
     }
-    .tight .plan {
-      margin: 0;
-    }
-    .tight button.plan {
+    .tight :global(button.plan) {
       font-size: 13px;
       line-height: 1.2;
       white-space: normal;
     }
-  }
-  .fields {
-    display: grid;
-    gap: 10px;
-    margin: 12px 0 18px;
   }
 </style>
