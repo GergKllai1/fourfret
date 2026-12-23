@@ -168,6 +168,7 @@
       bpm={player.playing ? player.bpm : item.bpm}
       climb={item.climb}
       loops={item.loops}
+      usual={store.usualClimb(routineId, item.id)}
       onbpm={setBpm}
       onclimb={setClimb}
       onloops={setLoops}

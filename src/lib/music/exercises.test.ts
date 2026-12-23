@@ -97,7 +97,7 @@ test('staying on each note repeats it in the rhythm', () => {
 
 test('the title tells the rhythm and how long to stay', () => {
   expect(exerciseTitle({ ...g, subdivision: 'gallop', stay: 'bar' })).toEqual({
-    title: 'G major, gallop', about: 'One octave up and back, one bar on each note.',
+    title: 'G major, gallop, one bar each', about: 'One octave up and back, one bar on each note.',
   })
   expect(exerciseTitle({ kind: 'openStrings', subdivision: 'sixteenths' }).title).toBe('Open strings, 16ths')
 })

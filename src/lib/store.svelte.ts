@@ -96,19 +96,24 @@ export function createStore(storage: AppStorage) {
     return { ...item, bpm: bpm ?? item.bpm, climb: typeof speedUp === 'boolean' ? climb : item.climb }
   }
   /** Gives an exercise the key and tempo that the others share. */
-  const matching = (item: Item, others: Item[]): Item =>
-    inKey(inTempo(item, commonTempo(others) ?? {}), commonKey(others) ?? {})
+  const matching = (item: Item, others: Item[], usual: Climb | null = null): Item =>
+    inKey(inTempo(item, commonTempo(others) ?? {}, usual), commonKey(others) ?? {})
 
   /** What a ready-made routine can hold. Those that aren't in it yet match the ones that are. */
   function choices(routineId: string): Choice[] {
-    const all = choicesFor(routineId, data).map(c => ({ ...c, item: lastUsed(routineId, c.item) }))
+    const originals = choicesFor(routineId, data)
+    const all = originals.map(c => ({ ...c, item: lastUsed(routineId, c.item) }))
     const chosen = all.filter(c => c.chosen).map(c => c.item)
-    return all.map(c => (c.chosen ? c : { ...c, item: matching(c.item, chosen) }))
+    return all.map((c, i) => (c.chosen ? c : { ...c, item: matching(c.item, chosen, originals[i].item.climb) }))
   }
 
   /** The exercises of a routine, with those that could still be added to a ready-made one. */
   const allItems = (routineId: string): Item[] =>
     isBuiltin(routineId) ? choices(routineId).map(c => c.item) : findRoutine(routineId)!.items
+
+  /** How an exercise speeds up when nothing was changed. */
+  const usualClimb = (routineId: string, id: string): Climb =>
+    choicesFor(routineId, data).find(c => c.item.id === id)?.item.climb ?? data.settings.climb
 
   function saveRoutine(routine: Routine) {
     put(data.routines, { ...routine, updatedAt: now() })
@@ -128,6 +133,7 @@ export function createStore(storage: AppStorage) {
     routine: findRoutine,
     isBuiltin,
     choices,
+    usualClimb,
 
     dismissNotice() {
       notice = null
@@ -151,9 +157,7 @@ export function createStore(storage: AppStorage) {
     },
     /** Sets every exercise in a routine to another tempo, or makes them all speed up or not. */
     setTempo(routineId: string, tempo: Partial<Tempo>) {
-      const originals = choicesFor(routineId, data).map(c => c.item)
-      const usual = (id: string) => originals.find(i => i.id === id)?.climb
-      updateItems(routineId, allItems(routineId).map(i => inTempo(i, tempo, usual(i.id))))
+      updateItems(routineId, allItems(routineId).map(i => inTempo(i, tempo, { ...usualClimb(routineId, i.id) })))
     },
     copyRoutine(id: string): Routine {
       const source = $state.snapshot(findRoutine(id)) as Routine
@@ -194,6 +198,8 @@ export function createStore(storage: AppStorage) {
       for (const routine of data.routines) {
         routine.items = routine.items.filter(i => i.exercise.kind !== 'custom' || i.exercise.id !== id)
       }
+      for (const [routineId, ids] of Object.entries(data.chosen)) data.chosen[routineId] = ids.filter(i => i !== id)
+      for (const key of Object.keys(data.lastUsed)) if (key.endsWith(`/${id}`)) delete data.lastUsed[key]
       save()
     },
     saveFingering(fingering: Fingering) {

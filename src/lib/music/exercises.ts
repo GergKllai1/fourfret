@@ -230,6 +230,7 @@ const PATTERN_ABOUT: Record<Pattern, string> = {
 const RHYTHM_TITLE: Partial<Record<Subdivision, string>> = {
   triplets: ', triplets', sixteenths: ', 16ths', gallop: ', gallop', reverseGallop: ', reverse gallop',
 }
+const STAY_TITLE: Record<Stay, string> = { beat: ', one beat each', bar: ', one bar each' }
 const STAY_ABOUT: Record<Stay, string> = { beat: ', one beat on each note.', bar: ', one bar on each note.' }
 
 /** A short name, and one sentence on what to do. */
@@ -238,7 +239,7 @@ export function exerciseTitle(exercise: Exercise): { title: string; about: strin
   if (exercise.kind === 'custom') return { title, about }
   const stay = 'stay' in exercise && exercise.stay
   return {
-    title: title + (RHYTHM_TITLE[exercise.subdivision] ?? ''),
+    title: title + (RHYTHM_TITLE[exercise.subdivision] ?? '') + (stay ? STAY_TITLE[stay] : ''),
     about: stay ? about.replace(/\.$/, STAY_ABOUT[stay]) : about,
   }
 }

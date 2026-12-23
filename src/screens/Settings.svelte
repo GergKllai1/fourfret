@@ -77,6 +77,7 @@
       They are saved only in this browser. Export them to keep a copy or move them to another device. On an iPhone, also
       add Fourfret to your home screen: Safari can delete a site’s data after a week without a visit.
     </p>
+    <p>Importing adds to your own routines, but replaces your settings and your changes to the ready-made routines.</p>
     <div class="files">
       <button onclick={exportFile}>Export</button>
       <label class="button">
