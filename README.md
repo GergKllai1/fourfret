@@ -5,7 +5,9 @@ a tab, in time with a metronome that can speed up, and strings exercises togethe
 
 **[Open Fourfret](https://gergkllai1.github.io/fourfret/)**
 
-I'm a beginner bassist who just wanted a practice tool for myself. If it helps you too, great.
+I'm a beginner bassist who just wanted a practice tool for myself. If it helps you too, great. If you like
+what you see and want something added or changed,
+[open an issue](https://github.com/GergKllai1/fourfret/issues) or a pull request.
 
 You can also write your own exercises, or paste them as a text tab. For your ear, there are guitar loops
 to listen to: find the key and the chords with your own bass, then check your answers.
