@@ -234,8 +234,9 @@ function mergeById<T extends { id: string; updatedAt: string }>(current: T[], im
   return [...kept, ...imported.filter(e => !current.some(c => c.id === e.id))]
 }
 
+/** Adds what you made to what is here. Settings and changes to the ready-made routines are replaced. */
 export const mergeImport = (current: AppData, imported: AppData): AppData => ({
-  ...current,
+  ...imported,
   routines: mergeById(current.routines, imported.routines),
   exercises: mergeById(current.exercises, imported.exercises),
   fingerings: mergeById(current.fingerings, imported.fingerings),

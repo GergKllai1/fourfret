@@ -8,13 +8,15 @@
     bpm: number
     climb: Climb | null
     loops: number | null
+    /** What Speed up starts with. */
+    usual?: Climb
     onbpm: (bpm: number) => void
     onclimb: (climb: Climb | null) => void
     onloops: (loops: number | null) => void
     /** On short phones, lays the parts out in the two columns of the parent grid. */
     tight?: boolean
   }
-  let { bpm, climb, loops, onbpm, onclimb, onloops, tight = false }: Props = $props()
+  let { bpm, climb, loops, usual = store.data.settings.climb, onbpm, onclimb, onloops, tight = false }: Props = $props()
 
   let dialog: HTMLDialogElement
   let repeat: ReturnType<typeof setTimeout> | undefined
@@ -61,7 +63,7 @@
 <div class={['mode', { tight }]}>
   <div class="switch" role="group" aria-label="Tempo mode">
     <button aria-pressed={!climb} onclick={() => climb && onclimb(null)}>Keep tempo</button>
-    <button aria-pressed={!!climb} onclick={() => climb || onclimb({ ...store.data.settings.climb })}>Speed up</button>
+    <button aria-pressed={!!climb} onclick={() => climb || onclimb({ ...usual })}>Speed up</button>
   </div>
   {#if climb}
     <button class="plan" onclick={() => dialog.showModal()}>
@@ -85,7 +87,7 @@
 <dialog bind:this={dialog} aria-label="Speed up">
   <h2>Speed up</h2>
   <div class="fields">
-    <ClimbFields climb={climb ?? store.data.settings.climb} onchange={onclimb} />
+    <ClimbFields climb={climb ?? usual} onchange={onclimb} />
   </div>
   <form method="dialog"><button class="primary">Done</button></form>
 </dialog>

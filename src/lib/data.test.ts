@@ -76,7 +76,7 @@ test.each<[string, unknown]>([
 
 test('rejects text that is not JSON', () => expect(parseData('hello')).toBeNull())
 
-test('import keeps the newer copy, adds new entries and leaves settings alone', () => {
+test('import keeps the newer copy, adds new entries and brings the settings along', () => {
   const older = '2026-01-01T00:00:00.000Z'
   const newer = '2027-01-01T00:00:00.000Z'
   const current = full()
@@ -91,8 +91,8 @@ test('import keeps the newer copy, adds new entries and leaves settings alone', 
   expect(merged.routines.map(r => r.name)).toEqual(['Mine', 'New'])
   expect(merged.fingerings.map(f => f.name)).toEqual(['Newer'])
   expect(merged.exercises.map(e => [e.id, e.name])).toEqual([['c1', 'My tab'], ['c2', 'My tab']])
-  expect(merged.settings).toEqual(current.settings)
-  expect(merged.lastUsed).toEqual(current.lastUsed)
+  expect(merged.settings).toEqual(imported.settings)
+  expect(merged.lastUsed).toEqual(imported.lastUsed)
 })
 
 test('reads data saved when exercises had minutes', () => {

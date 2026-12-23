@@ -204,6 +204,43 @@ test('Speed gets its own way of speeding up back', () => {
   expect(store.routine('speed')!.items.map(i => i.climb)).toEqual(before)
 })
 
+test('an exercise added to Speed keeps its own way of speeding up', () => {
+  const store = createStore(memory())
+  const usual = store.usualClimb('speed', 'triplets')
+  expect(usual.everyLoops).toBe(1)
+  store.setTempo('speed', { speedUp: false })
+  for (const item of store.routine('speed')!.items) {
+    store.updateItem('speed', { ...item, climb: { ...store.usualClimb('speed', item.id) } })
+  }
+  store.choose('speed', 'triplets', true)
+  expect(store.routine('speed')!.items.find(i => i.id === 'triplets')!.climb).toEqual(usual)
+  expect(store.usualClimb('some-routine', 'some-item')).toEqual(store.data.settings.climb)
+})
+
+test('deleting your own exercise leaves nothing of it in the ready-made routines', () => {
+  const store = createStore(memory())
+  store.saveExercise({ id: 'own', name: 'Mine', updatedAt: '', notes: [{ string: 0, fret: 5, ticks: 6 }] })
+  store.choose('warm-up', 'own', true)
+  store.setTempo('warm-up', { bpm: 90 })
+  store.deleteExercise('own')
+  expect(JSON.stringify(store.data)).not.toContain('own"')
+  expect(store.routine('warm-up')!.items.map(i => i.bpm)).toEqual([90, 90, 90])
+})
+
+test('an import brings the ready-made routines and settings along', () => {
+  const [from, to] = [createStore(memory()), createStore(memory())]
+  from.choose('warm-up', 'spider', true)
+  from.setTempo('warm-up', { bpm: 90 })
+  from.updateSettings({ maxFret: 24 })
+  to.saveRoutine({ id: 'r1', name: 'Kept', updatedAt: '', items: [] })
+  to.setTempo('speed', { bpm: 100 })
+  expect(to.importJson(from.exportJson())).toBe(true)
+  expect(to.routine('warm-up')).toEqual(from.routine('warm-up'))
+  expect(to.routine('speed')).toEqual(from.routine('speed'))
+  expect(to.data.settings.maxFret).toBe(24)
+  expect(to.routine('r1')?.name).toBe('Kept')
+})
+
 test('an exercise added while the tempos differ has the last one set for all', () => {
   const store = createStore(memory())
   store.setTempo('warm-up', { bpm: 120 })
