@@ -89,6 +89,13 @@ export const newItem = (id: string, exercise: Exercise, climb: Climb | null = nu
   id, exercise: { ...exercise }, loops: defaultLoops(exercise), bpm: START_BPM, climb,
 })
 
+const KEY_STEPS: Suggestion[] = (['major', 'minor'] as const).flatMap(id =>
+  (['oneOctave', 'fullBox'] as const).map(range => ({
+    id: `${id}-${range}`, group: id === 'major' ? 'Major' : 'Minor', exercise: scale({ scale: id, range }), loops: 10,
+    standard: range === 'oneOctave',
+  })),
+)
+
 export interface Choice {
   group: string
   item: Item
@@ -145,6 +152,8 @@ interface ReadyMade {
   own?: true
   /** Range and pattern tell its exercises apart, so they can't be changed. */
   fixedShape?: true
+  /** So does the scale. Only the key can be changed. */
+  fixedScale?: true
   /** Always reminds you to stop when it hurts. */
   strenuous?: true
 }
@@ -156,6 +165,10 @@ const READY_MADE: ReadyMade[] = [
     id: 'warm-up', name: 'Warm-up', about: 'Wake up your fingers, starting slowly', heading: 'Your warm-up', own: true, strenuous: true, suggestions: WARM_UPS,
     intro: 'Loosen your shoulders, arms and hands first. Every exercise starts slowly and speeds up. Stay loose, and hold the tempo when it gets tense or uneven. Stop if anything hurts. Five to ten minutes is plenty.',
     climb: FAST_CLIMB,
+  },
+  {
+    id: 'key', name: 'Key', about: 'Major and minor in one key', heading: 'Key', fixedShape: true, fixedScale: true, suggestions: KEY_STEPS,
+    intro: 'The two most common scales, from the same note. Pick a key on the Key page, a new one every day if you like. When one octave gets easy, swap in the full box: it adds the notes around it without moving your hand.',
   },
   {
     id: 'learn-a-scale', name: 'Scales', about: 'Any scale in any key', heading: 'Scales', fixedShape: true, suggestions: SCALE_STEPS,

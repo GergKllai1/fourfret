@@ -96,9 +96,9 @@ function fullBox(choice: RouteChoice, rootFret: number): FretNote[] {
   })
 }
 
-function place(notes: RouteNote[], rootString: number, choice: RouteChoice, lowest: number, maxFret: number) {
+function place(notes: RouteNote[], rootString: number, choice: RouteChoice, lowestRoot: number, maxFret: number) {
   let rootFret = (choice.root - pitchClass(rootString, 0) + 12) % 12
-  while (notes.some(n => rootFret + n.offset < lowest)) rootFret += 12
+  while (rootFret < lowestRoot || notes.some(n => rootFret + n.offset < 0)) rootFret += 12
   if (notes.some(n => rootFret + n.offset > maxFret)) return null
   return {
     rootString,
@@ -120,9 +120,10 @@ export function buildRoute(choice: RouteChoice, maxFret: number, fingering?: Fin
   }
   if (choice.range === 'twoOctaves') return place(parse(TWO_OCTAVES[choice.scale]), 0, choice, 0, maxFret)
 
+  // Some boxes reach one fret below the root. Leaving room for that in all of them keeps a key in one place for every scale.
   const box = parse(ONE_OCTAVE[choice.scale])
   const [onE, onA] = [0, 1].map(rootString =>
-    place(box.map(n => ({ ...n, string: n.string + rootString })), rootString, choice, 1, maxFret),
+    place(box.map(n => ({ ...n, string: n.string + rootString })), rootString, choice, 2, maxFret),
   )
   const placed = onE && onA ? (onA.rootFret < onE.rootFret ? onA : onE) : (onE ?? onA)
   if (!placed || choice.range === 'oneOctave') return placed

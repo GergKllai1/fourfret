@@ -305,7 +305,7 @@ test('a new exercise in your own routine matches the others', () => {
   store.setKey(id, { root: 9, scale: 'minor' })
   store.setTempo(id, { bpm: 100, speedUp: true })
   const spider = { kind: 'spider', startFret: 5, subdivision: 'eighths' } as const
-  store.addItem(id, BUILTINS[1].items[0].exercise)
+  store.addItem(id, store.routine('learn-a-scale')!.items[0].exercise)
   store.addItem(id, spider)
   const added = store.routine(id)!.items.slice(5)
   expect(added.map(i => [i.bpm, !!i.climb])).toEqual([[100, true], [100, true]])
@@ -343,6 +343,33 @@ test('a ready-made scale exercise keeps its range and pattern', () => {
   if (item.exercise.kind !== 'scale') throw new Error('expected a scale')
   store.updateItem('learn-a-scale', { ...item, exercise: { ...item.exercise, range: 'twoOctaves', pattern: 'fourths', direction: 'up' } })
   expect(store.routine('learn-a-scale')!.items[0].exercise).toMatchObject({ range: 'oneOctave', pattern: 'straight', direction: 'up' })
+})
+
+test('Key drops a saved fingering that does not fit the new root', () => {
+  const store = createStore(memory())
+  store.saveFingering({ ...fingering, notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 17, finger: 4 }] })
+  const [item] = store.routine('key')!.items
+  store.updateItem('key', { ...item, exercise: { ...item.exercise, fingeringId: 'f1' } as typeof item.exercise })
+  store.setKey('key', { root: 0, scale: 'minor' })
+  expect(store.routine('key')!.items[0].exercise).toMatchObject({ root: 0, scale: 'major' })
+  expect(store.routine('key')!.items[0].exercise).not.toHaveProperty('fingeringId')
+})
+
+test('Key plays major and minor from one note, whatever changes', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  const scales = () => createStore(storage).routine('key')!.items.map(({ exercise: e }) => e.kind === 'scale' && [e.root, e.scale, e.range])
+  const inKey = (root: number) => [[root, 'major', 'oneOctave'], [root, 'minor', 'oneOctave']]
+  expect(scales()).toEqual(inKey(7))
+  store.setKey('key', { root: 9, scale: 'minor' })
+  expect(scales()).toEqual(inKey(9))
+  store.choose('key', 'minor-oneOctave', false)
+  store.setKey('key', { root: 0 })
+  store.choose('key', 'minor-oneOctave', true)
+  expect(scales()).toEqual(inKey(0))
+  store.choose('key', 'major-fullBox', true)
+  expect(scales()[1]).toEqual([0, 'major', 'fullBox'])
+  expect(store.copyRoutine('key').items.map(i => i.exercise)).toMatchObject(scales().map(e => ({ scale: e && e[1] })))
 })
 
 test('settings are saved', () => {
