@@ -51,11 +51,12 @@
         Practise scales, arpeggios, warm-ups and speed on a 4-string bass. Fourfret shows every note on the fretboard and
         in a tab, in time with a metronome that can speed up.
       </p>
-      <p>Pick a routine to start, or make your own.</p>
+      <p>Pick a routine to start, make your own, or train your ear on guitar chords.</p>
     </section>
   {/if}
 
-  <nav class="picker" aria-label="Routines">
+  <nav class="picker" aria-label="Practice and ear training">
+    <h2>Practice</h2>
     {#each store.routines as r (r.id)}
       {const length = $derived(r.items.length ? lengthText(r.items.map(store.seconds)) : 'Empty')}
       <a class="button tile" aria-current={r.id === routineId ? 'page' : undefined} href={href({ name: 'routine', routineId: r.id })}>
@@ -65,6 +66,11 @@
       </a>
     {/each}
     <button class="tile new" onclick={create}>New routine</button>
+    <h2>Ear training</h2>
+    <a class="button tile" href={href({ name: 'ear' })}>
+      <strong>Guess the chords</strong>
+      <span>Name the key and the chords of a guitar loop, with your bass in hand</span>
+    </a>
   </nav>
 
   {#if routine}
@@ -225,6 +231,9 @@
     grid-template-columns: 1fr;
     gap: 8px;
     margin: 20px 0;
+  }
+  .picker h2:not(:first-child) {
+    margin-top: 14px;
   }
   .tile {
     flex-direction: column;

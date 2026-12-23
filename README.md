@@ -7,7 +7,8 @@ a tab, in time with a metronome that can speed up, and strings exercises togethe
 
 I'm a beginner bassist who just wanted a practice tool for myself. If it helps you too, great.
 
-You can also write your own exercises, or paste them as a text tab.
+You can also write your own exercises, or paste them as a text tab. For your ear, there are guitar loops
+to listen to: find the key and the chords with your own bass, then check your answers.
 
 It runs entirely in the browser. Everything you make is saved on the device and can be exported to a file.
 
