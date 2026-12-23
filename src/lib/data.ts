@@ -45,6 +45,8 @@ export interface Settings {
   bpm: number
   climb: Climb
   speedUp: boolean
+  /** Four clicks before the first note. */
+  countIn: boolean
 }
 
 export interface AppData {
@@ -76,6 +78,7 @@ export const emptyData = (): AppData => ({
     bpm: 60,
     climb: { step: 5, everyLoops: 2, target: 100, lastLoops: 2 },
     speedUp: false,
+    countIn: true,
   },
   lastUsed: {},
 })
@@ -179,7 +182,8 @@ const isSettings = (v: unknown) =>
   isNumber(v.clickVolume, 0, 1) &&
   isWhole(v.bpm, MIN_BPM, MAX_BPM) &&
   isClimb(v.climb) &&
-  typeof v.speedUp === 'boolean'
+  typeof v.speedUp === 'boolean' &&
+  typeof v.countIn === 'boolean'
 
 const isAppData = (v: unknown): v is AppData =>
   isObject(v) &&

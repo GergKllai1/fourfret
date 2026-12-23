@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { availableRoots, buildRoute, type Fingering, type FretNote, type Range, type RouteId } from './routes'
-import { noteNames, OPEN_STRINGS, SCALES, type ScaleId } from './scales'
+import { noteName, noteNames, OPEN_STRINGS, SCALES, type ScaleId } from './scales'
 
 const at = (notes: FretNote[]) => notes.map(n => `${n.string}:${n.fret}/${n.finger}`).join(' ')
 const pitch = (n: FretNote) => OPEN_STRINGS[n.string] + n.fret
@@ -100,4 +100,10 @@ test('note names use one letter each in seven-note scales', () => {
   expect(noteNames(F, 'major')).toEqual(['F', 'G', 'A', 'B♭', 'C', 'D', 'E'])
   expect(noteNames(F, 'blues')).toEqual(['F', 'A♭', 'B♭', 'C♭', 'C', 'E♭'])
   expect(noteNames(1, 'locrian')).toHaveLength(7)
+})
+
+test('names a spot as the scale spells it, and with sharps otherwise', () => {
+  expect(noteName(1, 1, { root: F, scale: 'major' })).toBe('B♭')
+  expect(noteName(1, 1, null)).toBe('A♯')
+  expect(noteName(0, 2, { root: F, scale: 'major' })).toBe('F♯')
 })

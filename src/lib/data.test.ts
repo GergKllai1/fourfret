@@ -94,8 +94,8 @@ test('import keeps the newer copy, adds new entries and leaves settings alone', 
 })
 
 test('reads data saved when exercises had minutes', () => {
-  const { bpm: _, climb: __, speedUp: ___, ...settings } = emptyData().settings
-  const { loops: ____, ...old } = { ...item, minutes: 3, climb: { step: 5, everyLoops: 2, target: 100 } }
+  const { bpm: _, climb: __, speedUp: ___, countIn: ____, ...settings } = emptyData().settings
+  const { loops: _____, ...old } = { ...item, minutes: 3, climb: { step: 5, everyLoops: 2, target: 100 } }
   const saved = { ...full(), settings, routines: [{ ...routine, items: [old] }], lastUsed: { 'warm-up/warm-up-1': old } }
   // One octave up and down takes 8 seconds at 60 BPM.
   const upgraded = { ...item, loops: 23 }

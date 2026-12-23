@@ -67,7 +67,7 @@
       <Fretboard
         shape={notes}
         current={note}
-        root={exercise.root}
+        key={exercise}
         {maxFret}
         selectable={(string, fret) => isInScale(exercise.root, exercise.scale, string, fret)}
         onselect={move}

@@ -86,7 +86,7 @@
   }
   function listen() {
     if (player.playing) player.stop()
-    else void player.play(loop, { bpm: store.data.settings.bpm, climb: null, loops: 1, onDone: () => {} })
+    else void player.play(loop, { bpm: store.data.settings.bpm, climb: null, loops: 1, countIn: store.data.settings.countIn, onDone: () => {} })
   }
 
   function leave() {
@@ -154,7 +154,7 @@
       <Fretboard
         shape={loop.shape}
         {current}
-        root={null}
+        key={null}
         {maxFret}
         bare
         selectable={() => true}

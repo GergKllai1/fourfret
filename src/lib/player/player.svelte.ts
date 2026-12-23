@@ -11,6 +11,7 @@ export interface PlayOptions {
   bpm: number
   climb: Climb | null
   loops: number | null
+  countIn: boolean
   onDone: () => void
 }
 
@@ -107,7 +108,7 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
     const current = attempt
     failed = false
     playing = true
-    countIn = 1
+    countIn = options.countIn ? 1 : 0
     bpm = options.bpm
 
     let context: AudioContext
@@ -136,6 +137,7 @@ export function createPlayer(makeContext: () => AudioContext = newContext, load 
       bpm,
       climb: options.climb,
       loops: options.loops,
+      countIn: options.countIn,
       startTime: firstBeat,
     })
     sequencer.held = held
