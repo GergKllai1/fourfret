@@ -115,7 +115,7 @@ test('reads data from before own exercises and choices', () => {
 
 test('built-in routines are valid', () => {
   expect(BUILTINS.map(r => [r.id, r.items.map(i => i.loops)])).toEqual([
-    ['warm-up', [4, 20, 10]],
+    ['warm-up', [4, 10, 10]],
     ['learn-a-scale', [10, 10, 10, 10, 10]],
     ['speed', [10, 10, 10, 5, 10]],
   ])

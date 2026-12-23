@@ -2,7 +2,7 @@ import { buildRoute, type FretNote, type Fingering, type PlacedRoute, type Range
 import { suggestFingers, type TabNote } from './tab'
 import { noteNames, scaleById, type ScaleId } from './scales'
 
-export type Subdivision = 'eighths' | 'triplets' | 'sixteenths' | 'gallop' | 'reverseGallop'
+export type Subdivision = 'quarters' | 'eighths' | 'triplets' | 'sixteenths' | 'gallop' | 'reverseGallop'
 /** How long to stay on each note, repeating it in the rhythm. */
 export type Stay = 'beat' | 'bar'
 export type Direction = 'upDown' | 'up' | 'down'
@@ -48,6 +48,7 @@ interface Rhythm {
   title: string
 }
 export const RHYTHMS: Record<Subdivision, Rhythm> = {
+  quarters: { label: '4th notes', beat: [12], title: ', 4th notes' },
   eighths: { label: '8th notes', beat: [6, 6], title: '' },
   triplets: { label: 'Triplets', beat: [4, 4, 4], title: ', triplets' },
   sixteenths: { label: '16th notes', beat: [3, 3, 3, 3], title: ', 16ths' },

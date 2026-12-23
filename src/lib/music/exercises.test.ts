@@ -47,7 +47,7 @@ test('scale loops always fill whole bars', () => {
     for (const range of ['oneOctave', 'twoOctaves', 'fullBox'] as Range[])
       for (const { id: pattern } of availablePatterns(scale, range))
         for (const direction of ['upDown', 'up', 'down'] as const)
-          for (const subdivision of ['eighths', 'triplets', 'sixteenths', 'gallop', 'reverseGallop'] as const)
+          for (const subdivision of ['quarters', 'eighths', 'triplets', 'sixteenths', 'gallop', 'reverseGallop'] as const)
             for (const stay of [undefined, 'beat', 'bar'] as const) {
             const l = buildLoop({ ...g, scale, range, pattern, direction, subdivision, stay }, 20, [])
             expect(ticks(l) % 48).toBe(0)
@@ -64,6 +64,9 @@ test('chromatic is 32 even notes, reversed on the way back', () => {
   expect(ticks(l)).toBe(128)
   expect(l.shape).toHaveLength(16)
 })
+
+test('4th notes last a beat each', () =>
+  expect(buildLoop({ kind: 'stringCrossing', subdivision: 'quarters' }, 20, []).notes.map(n => n.ticks)).toEqual(Array(8).fill(12)))
 
 const lengths = (l: { notes: { ticks: number }[] }) => l.notes.map(n => n.ticks)
 
@@ -100,6 +103,7 @@ test('the title tells the rhythm and how long to stay', () => {
     title: 'G major, gallop, one bar each', about: 'One octave up and back, one bar on each note.',
   })
   expect(exerciseTitle({ kind: 'openStrings', subdivision: 'sixteenths' }).title).toBe('Open strings, 16ths')
+  expect(exerciseTitle({ ...g, pattern: 'fourths', subdivision: 'quarters' }).title).toBe('G major in fourths, 4th notes')
 })
 
 test('finger exercises stay on the neck', () => {
