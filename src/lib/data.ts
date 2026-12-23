@@ -114,7 +114,8 @@ function isExercise(v: unknown): boolean {
   if (v.kind === 'custom') {
     return isText(v.id) && isText(v.name) && (v.about === undefined || isText(v.about)) && isTab(v.notes)
   }
-  if (!isOneOf(v.subdivision, ['eighths', 'triplets', 'sixteenths'])) return false
+  if (!isOneOf(v.subdivision, ['eighths', 'triplets', 'sixteenths', 'gallop', 'reverseGallop'])) return false
+  if (!isOneOf(v.stay, [undefined, 'beat', 'bar'])) return false
   switch (v.kind) {
     case 'scale':
       return (

@@ -8,7 +8,7 @@
   import TempoControls from '../components/TempoControls.svelte'
   import Volume from '../components/Volume.svelte'
   import type { Item } from '../lib/data'
-  import { buildLoop, exerciseTitle, type Exercise } from '../lib/music/exercises'
+  import { buildLoop, exerciseTitle, isUneven, type Exercise } from '../lib/music/exercises'
   import { player } from '../lib/player/player.svelte'
   import { go, href, takeStart } from '../lib/router.svelte'
   import { itemSeconds, lengthText } from '../lib/routines'
@@ -37,7 +37,7 @@
   })
   const note = $derived(player.playing ? loop.notes[player.index] : null)
   const current = $derived(note?.rest ? null : note)
-  const hurts = $derived(loop.exercise.kind === 'chromatic' || loop.exercise.kind === 'spider')
+  const hurts = $derived(routineId === 'speed' || loop.exercise.kind === 'chromatic' || loop.exercise.kind === 'spider')
   const key = $derived(loop.exercise.kind === 'scale' ? loop.exercise : null)
 
   $effect(() => {
@@ -157,7 +157,7 @@
       <div class="tab"><Tab
           notes={loop.notes}
           index={player.playing ? player.index : -1}
-          rhythm={loop.exercise.kind === 'custom'}
+          rhythm={loop.exercise.kind === 'custom' || isUneven(loop.exercise.subdivision)}
           compact={!wide.current}
         /></div>
     {/if}

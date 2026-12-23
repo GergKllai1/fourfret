@@ -2,7 +2,9 @@ import { buildRoute, type FretNote, type Fingering, type PlacedRoute, type Range
 import { suggestFingers, type TabNote } from './tab'
 import { noteNames, scaleById, type ScaleId } from './scales'
 
-export type Subdivision = 'eighths' | 'triplets' | 'sixteenths'
+export type Subdivision = 'eighths' | 'triplets' | 'sixteenths' | 'gallop' | 'reverseGallop'
+/** How long to stay on each note, repeating it in the rhythm. */
+export type Stay = 'beat' | 'bar'
 export type Direction = 'upDown' | 'up' | 'down'
 export type Pattern = 'straight' | 'thirds' | 'fourths' | 'groupsOf3' | 'groupsOf4' | 'arpeggio'
 
@@ -11,13 +13,14 @@ export type ScaleExercise = {
   pattern: Pattern
   direction: Direction
   subdivision: Subdivision
+  stay?: Stay
   fingeringId?: string
 } & RouteChoice
 
 export type Exercise =
   | ScaleExercise
-  | { kind: 'chromatic'; order: [number, number, number, number]; startFret: number; subdivision: Subdivision }
-  | { kind: 'spider'; startFret: number; subdivision: Subdivision }
+  | { kind: 'chromatic'; order: [number, number, number, number]; startFret: number; subdivision: Subdivision; stay?: Stay }
+  | { kind: 'spider'; startFret: number; subdivision: Subdivision; stay?: Stay }
   | { kind: 'openStrings'; subdivision: Subdivision }
   | { kind: 'stringCrossing'; subdivision: Subdivision }
   | { kind: 'custom'; id: string; name: string; about?: string; notes: TabNote[] }
@@ -36,7 +39,26 @@ export interface Loop {
 
 export const TICKS_PER_BEAT = 12
 export const TICKS_PER_BAR = 4 * TICKS_PER_BEAT
-const TICKS: Record<Subdivision, number> = { eighths: 6, triplets: 4, sixteenths: 3 }
+/** The lengths of the notes in one beat. */
+const BEATS: Record<Subdivision, number[]> = {
+  eighths: [6, 6],
+  triplets: [4, 4, 4],
+  sixteenths: [3, 3, 3, 3],
+  gallop: [6, 3, 3],
+  reverseGallop: [3, 3, 6],
+}
+export const isUneven = (subdivision: Subdivision): boolean => new Set(BEATS[subdivision]).size > 1
+
+const sumTicks = (notes: { ticks: number }[]): number => notes.reduce((sum, n) => sum + n.ticks, 0)
+/** How far a length falls short of a whole number of these. */
+const short = (ticks: number, of: number): number => (of - (ticks % of)) % of
+
+/** Gives the notes their lengths, playing each one as often as fits in its stay. */
+function inRhythm(notes: FretNote[], subdivision: Subdivision, stay?: Stay): TimedNote[] {
+  const beat = BEATS[subdivision]
+  const times = stay ? beat.length * (stay === 'bar' ? 4 : 1) : 1
+  return notes.flatMap(n => Array<FretNote>(times).fill(n)).map((n, i) => ({ ...n, ticks: beat[i % beat.length] }))
+}
 
 const GROUPS: Record<Exclude<Pattern, 'arpeggio'>, number[]> = {
   straight: [0],
@@ -127,27 +149,29 @@ export function changeScale(
 function scaleLoop(wanted: ScaleExercise, maxFret: number, fingerings: Fingering[]): Loop {
   const { exercise, placed } = placeScale(wanted, maxFret, fingerings)
   const pattern = patternFor(exercise)
-  const ticks = TICKS[exercise.subdivision]
+  const { subdivision, stay } = exercise
   const count = placed.notes.length
   const order = sequence(pattern, exercise.direction, count, exercise.scale)
   const played = order.length ? order : sequence('straight', exercise.direction, count, exercise.scale)
-  const notes = played.map(i => ({ ...placed.notes[i], ticks }))
+  const inOrder = played.map(i => placed.notes[i])
   // The next loop plays the first note again, so one alone in a new bar would only be a long wait.
-  if (exercise.direction === 'upDown' && notes.length > 1 && (notes.length - 1) * ticks % TICKS_PER_BAR === 0) notes.pop()
-  const total = notes.length * ticks
-  notes[notes.length - 1].ticks += (TICKS_PER_BAR - (total % TICKS_PER_BAR)) % TICKS_PER_BAR
+  const withoutLast = inRhythm(inOrder.slice(0, -1), subdivision, stay)
+  if (exercise.direction === 'upDown' && withoutLast.length && sumTicks(withoutLast) % TICKS_PER_BAR === 0) inOrder.pop()
+  if (stay === 'beat') while (inOrder.length % 4) inOrder.push(inOrder.at(-1)!)
+  const notes = inRhythm(inOrder, subdivision, stay)
+  notes.at(-1)!.ticks += short(sumTicks(notes), TICKS_PER_BAR)
   return { exercise: { ...exercise, pattern }, shape: placed.notes, notes }
 }
 
 export const loopSeconds = ({ notes }: Loop, bpm: number): number =>
-  (notes.reduce((sum, n) => sum + n.ticks, 0) / TICKS_PER_BEAT) * (60 / bpm)
+  (sumTicks(notes) / TICKS_PER_BEAT) * (60 / bpm)
 
 function customLoop(exercise: Extract<Exercise, { kind: 'custom' }>): Loop {
   const fingered = suggestFingers(exercise.notes.filter(n => !n.rest))
   const spots = new Map(fingered.map(n => [`${n.string}/${n.fret}`, { string: n.string, fret: n.fret, finger: n.finger }]))
   const notes = exercise.notes.map((n): TimedNote => (n.rest ? { ...n, finger: 0 } : fingered.shift()!))
-  const missing = -notes.reduce((sum, n) => sum + n.ticks, 0) % TICKS_PER_BAR
-  if (missing) notes.push({ string: 0, fret: 0, finger: 0, ticks: TICKS_PER_BAR + missing, rest: true })
+  const missing = short(sumTicks(notes), TICKS_PER_BAR)
+  if (missing) notes.push({ string: 0, fret: 0, finger: 0, ticks: missing, rest: true })
   return { exercise, shape: [...spots.values()], notes }
 }
 
@@ -155,15 +179,17 @@ export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Finge
   if (exercise.kind === 'scale') return scaleLoop(exercise, maxFret, fingerings)
   if (exercise.kind === 'custom') return customLoop(exercise)
 
-  const ticks = TICKS[exercise.subdivision]
+  const { subdivision } = exercise
   const strings = [0, 1, 2, 3]
   const open = strings.map(string => ({ string, fret: 0, finger: 0 }))
-  const timed = (notes: FretNote[]) => notes.map(n => ({ ...n, ticks }))
-
-  if (exercise.kind === 'openStrings') {
-    const perBar = TICKS_PER_BAR / ticks
-    return { exercise, shape: open, notes: timed(open.flatMap(n => Array<FretNote>(perBar).fill(n))) }
+  function timed(played: FretNote[], stay?: Stay): TimedNote[] {
+    const notes = inRhythm(played, subdivision, stay)
+    // An uneven rhythm only feels right when every loop starts on the beat.
+    if (isUneven(subdivision)) notes.at(-1)!.ticks += short(sumTicks(notes), TICKS_PER_BEAT)
+    return notes
   }
+
+  if (exercise.kind === 'openStrings') return { exercise, shape: open, notes: timed(open, 'bar') }
   if (exercise.kind === 'stringCrossing') {
     return { exercise, shape: open, notes: timed([0, 1, 2, 3, 3, 2, 1, 0].map(s => open[s])) }
   }
@@ -173,10 +199,10 @@ export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Finge
   const shape = strings.flatMap(string => [1, 2, 3, 4].map(finger => note(string, finger)))
   if (exercise.kind === 'spider') {
     const notes = [...strings.map(s => note(s, s + 1)), ...strings.map(s => note(3 - s, s + 1))]
-    return { exercise: { ...exercise, startFret }, shape: notes, notes: timed(notes) }
+    return { exercise: { ...exercise, startFret }, shape: notes, notes: timed(notes, exercise.stay) }
   }
   const up = strings.flatMap(string => exercise.order.map(finger => note(string, finger)))
-  return { exercise: { ...exercise, startFret }, shape, notes: timed([...up, ...up.toReversed()]) }
+  return { exercise: { ...exercise, startFret }, shape, notes: timed([...up, ...up.toReversed()], exercise.stay) }
 }
 
 const RANGE_TITLE: Record<Range, string> = { oneOctave: '', twoOctaves: ', 2 octaves', fullBox: ', full box' }
@@ -201,8 +227,23 @@ const PATTERN_ABOUT: Record<Pattern, string> = {
   arpeggio: ', only the notes of the chord',
 }
 
+const RHYTHM_TITLE: Partial<Record<Subdivision, string>> = {
+  triplets: ', triplets', sixteenths: ', 16ths', gallop: ', gallop', reverseGallop: ', reverse gallop',
+}
+const STAY_ABOUT: Record<Stay, string> = { beat: ', one beat on each note.', bar: ', one bar on each note.' }
+
 /** A short name, and one sentence on what to do. */
 export function exerciseTitle(exercise: Exercise): { title: string; about: string } {
+  const { title, about } = plainTitle(exercise)
+  if (exercise.kind === 'custom') return { title, about }
+  const stay = 'stay' in exercise && exercise.stay
+  return {
+    title: title + (RHYTHM_TITLE[exercise.subdivision] ?? ''),
+    about: stay ? about.replace(/\.$/, STAY_ABOUT[stay]) : about,
+  }
+}
+
+function plainTitle(exercise: Exercise): { title: string; about: string } {
   switch (exercise.kind) {
     case 'scale': {
       const { root, scale, range, direction, pattern } = exercise
