@@ -1,4 +1,4 @@
-import { asExercise, emptyData, type AppData, type Climb, type Item, type Routine, type Settings } from './data'
+import { asExercise, emptyData, START_BPM, USUAL_CLIMB, type AppData, type Climb, type Item, type Routine } from './data'
 import { availablePatterns, buildLoop, loopSeconds, type Exercise, type Pattern, type ScaleExercise, type Subdivision } from './music/exercises'
 import type { Range } from './music/routes'
 import type { TabNote } from './music/tab'
@@ -67,10 +67,8 @@ export const NEW_EXERCISES: Exercise[] = [
   stringCrossing,
 ]
 
-type StartSettings = Pick<Settings, 'bpm' | 'climb' | 'speedUp'>
-
-export const newItem = (id: string, exercise: Exercise, { bpm, climb, speedUp }: StartSettings): Item => ({
-  id, exercise: { ...exercise }, loops: defaultLoops(exercise), bpm, climb: speedUp ? { ...climb } : null,
+export const newItem = (id: string, exercise: Exercise, climb: Climb | null = null): Item => ({
+  id, exercise: { ...exercise }, loops: defaultLoops(exercise), bpm: START_BPM, climb,
 })
 
 export interface Choice {
@@ -114,9 +112,9 @@ const SPEED_STEPS: Suggestion[] = [
 ]
 
 /** Long loops speed up in bigger steps. */
-function speedClimb({ climb }: Settings, exercise: Exercise): Climb {
+function speedClimb(exercise: Exercise): Climb {
   const long = loopSeconds(buildLoop(exercise, 24, []), 60) > 20
-  return { ...climb, step: Math.min(20, climb.step * (long ? 2 : 1)), everyLoops: 1 }
+  return { ...USUAL_CLIMB, step: long ? 10 : 5, everyLoops: 1 }
 }
 
 interface ReadyMade {
@@ -126,7 +124,8 @@ interface ReadyMade {
   heading: string
   intro: string
   suggestions: Suggestion[]
-  start: (settings: Settings, exercise: Exercise) => StartSettings
+  /** How its exercises speed up from the start. Without it they keep their tempo. */
+  climb?: (exercise: Exercise) => Climb
   /** Can also hold the exercises you wrote. */
   own?: true
   /** Range and pattern tell its exercises apart, so they can't be changed. */
@@ -139,17 +138,15 @@ const READY_MADE: ReadyMade[] = [
   {
     id: 'warm-up', name: 'Warm-up', heading: 'Your warm-up', own: true, suggestions: WARM_UPS,
     intro: 'Loosen your shoulders, arms and hands first. Then start slowly and gently, and stop if anything hurts. Five to ten minutes is plenty.',
-    start: settings => ({ ...settings, bpm: Math.min(60, settings.bpm), speedUp: false }),
   },
   {
     id: 'learn-a-scale', name: 'Scales', heading: 'Scales', fixedShape: true, suggestions: SCALE_STEPS,
     intro: 'Choose the ways you want to practise your scale. Start with one octave up and back, and add more as it gets easy. Three to five at a time is plenty.',
-    start: settings => settings,
   },
   {
     id: 'speed', name: 'Speed', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
     intro: 'Every exercise starts slowly and speeds up. Stay loose: when it gets tense or uneven, hold the tempo or go back a little. Stop if anything hurts.',
-    start: (settings, exercise) => ({ ...settings, climb: speedClimb(settings, exercise), speedUp: true }),
+    climb: speedClimb,
   },
 ]
 
@@ -159,17 +156,17 @@ export const readyMade = (routineId: string): ReadyMade | undefined => READY_MAD
 export const OWN_GROUP = 'Your own'
 
 /** Everything a ready-made routine can hold, in playing order. Nothing for your own routines. */
-export function choicesFor(routineId: string, { settings, exercises, chosen }: Omit<AppData, 'lastUsed'>): Choice[] {
+export function choicesFor(routineId: string, { exercises, chosen }: Pick<AppData, 'exercises' | 'chosen'>): Choice[] {
   const routine = readyMade(routineId)
   if (!routine) return []
   const own = routine.own ? exercises.map((e): Suggestion => ({ id: e.id, group: OWN_GROUP, exercise: asExercise(e) })) : []
   return [...routine.suggestions, ...own].map(({ id, group, exercise, loops, standard }) => {
-    const item = newItem(id, exercise, routine.start(settings, exercise))
+    const item = newItem(id, exercise, routine.climb?.(exercise))
     return { group, item: { ...item, loops: loops ?? item.loops }, chosen: chosen[routineId]?.includes(id) ?? !!standard }
   })
 }
 
-export const builtins = (data: Omit<AppData, 'lastUsed'>): Routine[] =>
+export const builtins = (data: Pick<AppData, 'exercises' | 'chosen'>): Routine[] =>
   READY_MADE.map(({ id, name }) => ({
     id, name, updatedAt: '2026-12-22T00:00:00.000Z',
     items: choicesFor(id, data).filter(c => c.chosen).map(c => c.item),

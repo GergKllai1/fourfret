@@ -1,6 +1,4 @@
 <script lang="ts">
-  import BpmInput from '../components/BpmInput.svelte'
-  import ClimbFields from '../components/ClimbFields.svelte'
   import Volume from '../components/Volume.svelte'
   import { FRET_COUNTS, type Settings } from '../lib/data'
   import { href } from '../lib/router.svelte'
@@ -43,34 +41,6 @@
         {#each FRET_COUNTS as frets (frets)}<option value={frets}>{frets}</option>{/each}
       </select>
     </label>
-  </section>
-
-  <section class="card">
-    <h2>Starting tempo</h2>
-    <p>
-      For new exercises, and wherever you haven’t changed the tempo yourself. To change a whole routine, use its Tempo on
-      the home screen.
-    </p>
-    <label class="field">
-      Start at (BPM)
-      <BpmInput label="Start at (BPM)" value={settings.bpm} onchange={bpm => store.updateSettings({ bpm })} />
-    </label>
-    <label class="field">
-      Normally
-      <select
-        value={settings.speedUp ? 'up' : 'keep'}
-        onchange={e => store.updateSettings({ speedUp: e.currentTarget.value === 'up' })}
-      >
-        <option value="keep">Keep tempo</option>
-        <option value="up">Speed up</option>
-      </select>
-    </label>
-    <h3>When speeding up</h3>
-    <ClimbFields climb={settings.climb} onchange={climb => store.updateSettings({ climb })} />
-    <p class="dim">
-      The warm-up starts at 60 BPM at most and keeps its tempo, and Speed always speeds up, until you change that on the
-      home screen.
-    </p>
   </section>
 
   <section class="card">

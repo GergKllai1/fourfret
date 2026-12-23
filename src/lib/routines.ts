@@ -1,4 +1,4 @@
-import type { Item } from './data'
+import type { Climb, Item } from './data'
 import { buildLoop, loopSeconds, type Exercise } from './music/exercises'
 import type { Fingering } from './music/routes'
 import type { ScaleId } from './music/scales'
@@ -51,6 +51,18 @@ export function commonKey(items: Item[]): Common<Key> | null {
 export function commonTempo(items: Item[]): Common<Tempo> | null {
   if (!items.length) return null
   return { bpm: common(items.map(i => i.bpm)), speedUp: common(items.map(i => !!i.climb)) }
+}
+
+/** Null unless every exercise speeds up. */
+export function commonClimb(items: Item[]): Common<Climb> | null {
+  const climbs = items.flatMap(i => i.climb ?? [])
+  if (!climbs.length || climbs.length < items.length) return null
+  return {
+    step: common(climbs.map(c => c.step)),
+    everyLoops: common(climbs.map(c => c.everyLoops)),
+    target: common(climbs.map(c => c.target)),
+    lastLoops: common(climbs.map(c => c.lastLoops)),
+  }
 }
 
 /** Choices for a menu, including a current value that isn't one of them. */

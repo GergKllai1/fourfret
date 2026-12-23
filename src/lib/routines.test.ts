@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { BUILTINS } from './builtins'
 import type { Item } from './data'
-import { commonKey, commonTempo, defaultLoops, itemSeconds, lengthText } from './routines'
+import { commonClimb, commonKey, commonTempo, defaultLoops, itemSeconds, lengthText } from './routines'
 
 const drill: Item = {
   id: 'i1', exercise: { kind: 'chromatic', order: [1, 2, 3, 4], startFret: 5, subdivision: 'eighths' },
@@ -43,4 +43,10 @@ test('the tempo a routine shares', () => {
   expect(commonTempo([])).toBeNull()
   expect(commonTempo([drill, { ...drill, id: 'i2' }])).toEqual({ bpm: 60, speedUp: false })
   expect(commonTempo([drill, { ...drill, bpm: 80, climb }])).toEqual({ bpm: null, speedUp: null })
+})
+
+test('the way of speeding up a routine shares', () => {
+  expect(commonClimb([])).toBeNull()
+  expect(commonClimb([drill, { ...drill, climb }])).toBeNull()
+  expect(commonClimb([{ ...drill, climb }, { ...drill, climb: { ...climb, step: 5 } }])).toEqual({ ...climb, step: null })
 })

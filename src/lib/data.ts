@@ -41,10 +41,6 @@ export interface Settings {
   maxFret: (typeof FRET_COUNTS)[number]
   noteVolume: number
   clickVolume: number
-  /** Where a new exercise starts. */
-  bpm: number
-  climb: Climb
-  speedUp: boolean
   /** Four clicks before the first note. */
   countIn: boolean
 }
@@ -66,6 +62,10 @@ export const MIN_BPM = 40
 export const MAX_BPM = 200
 export const clampBpm = (bpm: number): number => Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(bpm)))
 
+/** Where an exercise starts until you change it. */
+export const START_BPM = 60
+export const USUAL_CLIMB: Climb = { step: 5, everyLoops: 2, target: 100, lastLoops: 2 }
+
 export const asExercise = ({ id, name, notes }: OwnExercise): Exercise => ({ kind: 'custom', id, name, notes })
 
 export const emptyData = (): AppData => ({
@@ -78,9 +78,6 @@ export const emptyData = (): AppData => ({
     maxFret: 20,
     noteVolume: 0.7,
     clickVolume: 0.7,
-    bpm: 60,
-    climb: { step: 5, everyLoops: 2, target: 100, lastLoops: 2 },
-    speedUp: false,
     countIn: true,
   },
   lastUsed: {},
@@ -184,9 +181,6 @@ const isSettings = (v: unknown) =>
   isOneOf(v.maxFret, FRET_COUNTS) &&
   isNumber(v.noteVolume, 0, 1) &&
   isNumber(v.clickVolume, 0, 1) &&
-  isWhole(v.bpm, MIN_BPM, MAX_BPM) &&
-  isClimb(v.climb) &&
-  typeof v.speedUp === 'boolean' &&
   typeof v.countIn === 'boolean'
 
 const isAppData = (v: unknown): v is AppData =>
@@ -204,12 +198,13 @@ const isAppData = (v: unknown): v is AppData =>
   isObject(v.lastUsed) &&
   Object.values(v.lastUsed).every(isItemChange)
 
-/** Fills in what older versions didn't save. Exercises used to end after a number of minutes. */
+/** Reads what older versions saved. Exercises used to end after a number of minutes, and settings held a tempo. */
 function upgrade(data: any) {
   data.exercises ??= []
   data.chosen ??= data.warmUp ? { 'warm-up': data.warmUp } : {}
   delete data.warmUp
-  data.settings = { ...emptyData().settings, ...data.settings }
+  const { bpm: _, climb: __, speedUp: ___, ...settings } = data.settings ?? {}
+  data.settings = { ...emptyData().settings, ...settings }
   for (const item of [...data.routines.flatMap((r: any) => r.items), ...Object.values<any>(data.lastUsed)]) {
     if (item.climb) item.climb = { lastLoops: 2, ...item.climb }
     if (item.minutes === undefined) continue

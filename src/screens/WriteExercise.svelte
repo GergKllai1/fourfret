@@ -12,6 +12,7 @@
   import Volume from '../components/Volume.svelte'
   import { buildLoop, TICKS_PER_BAR, type Exercise } from '../lib/music/exercises'
   import { readyMade } from '../lib/builtins'
+  import { START_BPM } from '../lib/data'
   import { LENGTHS, MAX_NOTES, parseTab } from '../lib/music/tab'
   import { player } from '../lib/player/player.svelte'
   import { go } from '../lib/router.svelte'
@@ -86,7 +87,7 @@
   }
   function listen() {
     if (player.playing) player.stop()
-    else void player.play(loop, { bpm: store.data.settings.bpm, climb: null, loops: 1, countIn: store.data.settings.countIn, onDone: () => {} })
+    else void player.play(loop, { bpm: START_BPM, climb: null, loops: 1, countIn: store.data.settings.countIn, onDone: () => {} })
   }
 
   function leave() {

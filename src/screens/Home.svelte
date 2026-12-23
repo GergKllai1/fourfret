@@ -6,17 +6,19 @@
 <script lang="ts">
   import logo from '../assets/logo.svg'
   import BpmInput from '../components/BpmInput.svelte'
+  import ClimbPlan from '../components/ClimbPlan.svelte'
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import Volume from '../components/Volume.svelte'
   import { BUILTINS } from '../lib/builtins'
   import { noteNames, SCALES, type ScaleId } from '../lib/music/scales'
   import { go, href, open } from '../lib/router.svelte'
-  import { commonKey, commonTempo, lengthText } from '../lib/routines'
+  import { commonClimb, commonKey, commonTempo, lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
   const routine = $derived(store.routine(selected) ?? store.routines[0])
   const key = $derived(commonKey(routine.items))
   const tempo = $derived(commonTempo(routine.items))
+  const climb = $derived(commonClimb(routine.items))
 
   function edit(id: string) {
     selected = id
@@ -93,6 +95,9 @@
           <option value="keep">Keep tempo</option>
           <option value="up">Speed up</option>
         </select>
+        {#if climb}
+          <div class="climb"><ClimbPlan {climb} onchange={change => store.setClimb(routine.id, change)} /></div>
+        {/if}
       </div>
     {/if}
     {#if routine.items.length}
@@ -153,6 +158,10 @@
     gap: 8px 10px;
     margin: 2px 0 12px;
     font-weight: 600;
+  }
+  .climb {
+    grid-column: 2 / -1;
+    font-weight: 400;
   }
   .common select {
     min-width: 0;

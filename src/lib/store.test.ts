@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { BUILTINS } from './builtins'
+import { USUAL_CLIMB } from './data'
 import type { Fingering } from './music/routes'
 import { createStore } from './store.svelte'
 
@@ -63,25 +64,11 @@ test('deleting a fingering clears it from every item that uses it', () => {
   expect(store.routine(copy.id)!.items[0].exercise).not.toHaveProperty('fingeringId')
 })
 
-test('ready-made routines follow the default tempo and mode', () => {
-  const store = createStore(memory())
-  const climb = { step: 2, everyLoops: 4, target: 120, lastLoops: 8 }
-  store.updateSettings({ bpm: 80, speedUp: true, climb })
-  const modes = (id: string) => store.routine(id)!.items.map(i => [i.bpm, i.climb])
-  expect(modes('learn-a-scale')).toEqual(Array(5).fill([80, climb]))
-  expect(modes('warm-up')).toEqual(Array(3).fill([60, null]))
-  store.updateSettings({ bpm: 50 })
-  expect(modes('warm-up')).toEqual(Array(3).fill([50, null]))
-  store.updateSettings({ bpm: 80 })
-  store.updateSettings({ speedUp: false })
-  expect(modes('learn-a-scale')).toEqual(Array(5).fill([80, null]))
-})
-
-test('a changed ready-made exercise still follows the defaults it did not change', () => {
-  const store = createStore(memory())
+test('a changed ready-made exercise still follows the original where it did not change', () => {
+  const storage = memory()
+  const store = createStore(storage)
   store.updateItem('learn-a-scale', { ...store.routine('learn-a-scale')!.items[0], loops: 40 })
-  store.updateSettings({ bpm: 80 })
-  expect(store.routine('learn-a-scale')!.items[0]).toMatchObject({ loops: 40, bpm: 80 })
+  expect(JSON.parse(storage.items.fourfret).lastUsed).toEqual({ 'learn-a-scale/one-octave': { loops: 40 } })
 })
 
 test('one key for the whole routine', () => {
@@ -90,8 +77,6 @@ test('one key for the whole routine', () => {
     store.routine(id)!.items.flatMap(({ exercise: e }) => (e.kind === 'scale' ? [[e.root, e.scale, e.pattern]] : []))
   store.setKey('learn-a-scale', { root: 0 })
   store.setKey('learn-a-scale', { scale: 'minorPentatonic' })
-  store.updateSettings({ bpm: 80 })
-  expect(store.routine('learn-a-scale')!.items[0].bpm).toBe(80)
   const patterns = ['straight', 'arpeggio', 'thirds', 'straight', 'straight']
   expect(scales('learn-a-scale')).toEqual(patterns.map(p => [0, 'minorPentatonic', p]))
   const copy = store.copyRoutine('learn-a-scale')
@@ -178,9 +163,9 @@ test('one tempo for the whole routine', () => {
   const store = createStore(memory())
   const climb = { step: 2, everyLoops: 4, target: 120, lastLoops: 8 }
   const tempos = (id: string) => store.routine(id)!.items.map(i => [i.bpm, i.climb])
-  store.updateSettings({ climb })
   store.setTempo('warm-up', { bpm: 90 })
   store.setTempo('warm-up', { speedUp: true })
+  store.setClimb('warm-up', climb)
   expect(tempos('warm-up')).toEqual(Array(3).fill([90, climb]))
   store.choose('warm-up', 'spider', true)
   expect(tempos('warm-up')).toEqual(Array(4).fill([90, climb]))
@@ -193,11 +178,23 @@ test('one tempo for the whole routine', () => {
   expect(tempos('learn-a-scale')).toEqual(Array(5).fill([60, null]))
 })
 
+test('one way of speeding up for the whole routine', () => {
+  const store = createStore(memory())
+  store.setClimb('speed', { target: 140 })
+  const climbs = () => store.routine('speed')!.items.map(i => [i.climb!.step, i.climb!.target])
+  expect(climbs()).toEqual([[5, 140], [5, 140], [5, 140], [10, 140], [5, 140]])
+  store.setClimb('speed', { step: 2 })
+  expect(climbs()).toEqual(Array(5).fill([2, 140]))
+  store.choose('speed', 'drill', true)
+  expect(climbs()).toEqual(Array(6).fill([2, 140]))
+  store.setClimb('warm-up', { step: 2 })
+  expect(store.routine('warm-up')!.items.every(i => i.climb === null)).toBe(true)
+})
+
 test('Speed gets its own way of speeding up back', () => {
   const store = createStore(memory())
-  store.updateSettings({ climb: { step: 15, everyLoops: 2, target: 120, lastLoops: 2 } })
   const before = store.routine('speed')!.items.map(i => i.climb)
-  expect(before.map(c => [c!.step, c!.everyLoops])).toEqual([[15, 1], [15, 1], [15, 1], [20, 1], [15, 1]])
+  expect(before.map(c => [c!.step, c!.everyLoops])).toEqual([[5, 1], [5, 1], [5, 1], [10, 1], [5, 1]])
   store.setTempo('speed', { speedUp: false })
   expect(store.routine('speed')!.items.every(i => !i.climb)).toBe(true)
   store.setTempo('speed', { speedUp: true })
@@ -214,7 +211,7 @@ test('an exercise added to Speed keeps its own way of speeding up', () => {
   }
   store.choose('speed', 'triplets', true)
   expect(store.routine('speed')!.items.find(i => i.id === 'triplets')!.climb).toEqual(usual)
-  expect(store.usualClimb('some-routine', 'some-item')).toEqual(store.data.settings.climb)
+  expect(store.usualClimb('some-routine', 'some-item')).toEqual(USUAL_CLIMB)
 })
 
 test('deleting your own exercise leaves nothing of it in the ready-made routines', () => {
