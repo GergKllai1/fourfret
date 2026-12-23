@@ -102,6 +102,19 @@
       Play {routine.name}
     </button>
   </div>
+
+  <footer>
+    <h2>Free bass practice in your browser</h2>
+    <p>
+      Fourfret helps you practise bass scales, arpeggios, warm-ups and finger drills on a 4-string bass. It shows every
+      note on the fretboard and in a tab, in time with a metronome that can speed up. There is no account, and what you
+      make stays on your device.
+    </p>
+    <p>
+      I’m a beginner bassist who wanted a practice tool for myself.
+      <a href="https://github.com/GergKllai1/fourfret">See the code on GitHub</a>
+    </p>
+  </footer>
 </main>
 
 <style>
@@ -200,6 +213,21 @@
     padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
     background: var(--bg);
   }
+  footer {
+    display: grid;
+    gap: 8px;
+    max-width: 640px;
+    padding: 24px 0 calc(32px + env(safe-area-inset-bottom));
+    color: var(--dim);
+  }
+  footer h2 {
+    font-size: 18px;
+  }
+  @media (display-mode: standalone) {
+    footer {
+      display: none;
+    }
+  }
   .play button {
     width: 100%;
     overflow-wrap: anywhere;
@@ -208,7 +236,7 @@
   @media (min-width: 900px) {
     main {
       display: grid;
-      grid-template: auto auto 1fr / 280px 1fr;
+      grid-template: auto auto 1fr auto / 280px 1fr;
       column-gap: 40px;
       padding: 24px 40px 40px;
     }
@@ -221,6 +249,9 @@
       grid-template-columns: 1fr;
       align-content: start;
       margin: 0;
+    }
+    footer {
+      grid-area: 4 / 2;
     }
     .play {
       grid-area: 2 / 2;
