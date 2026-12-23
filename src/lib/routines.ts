@@ -8,6 +8,11 @@ export interface Key {
   scale: ScaleId
 }
 
+export interface Tempo {
+  bpm: number
+  speedUp: boolean
+}
+
 export function defaultLoops(exercise: Exercise): number {
   const seconds = loopSeconds(buildLoop(exercise, 24, []), 60)
   return seconds > 20 ? 5 : seconds > 8 ? 10 : 20
@@ -30,15 +35,22 @@ export function lengthText(seconds: (number | null)[]): string {
   return `${Math.max(1, Math.round(seconds.reduce<number>((sum, s) => sum + s!, 0) / 60))} min`
 }
 
-/** The key of all scales together, with null where they differ. Null when there are no scales. */
-export function commonKey(items: Item[]): { root: number | null; scale: ScaleId | null } | null {
+/** What the exercises of a routine have in common, with null where they differ. */
+export type Common<T> = { [K in keyof T]: T[K] | null }
+
+const common = <T>(values: T[]): T | null => (values.every(v => v === values[0]) ? values[0] : null)
+
+/** Null when there are no scales. */
+export function commonKey(items: Item[]): Common<Key> | null {
   const scales = items.map(i => i.exercise).filter(e => e.kind === 'scale')
   if (!scales.length) return null
-  const [{ root, scale }] = scales
-  return {
-    root: scales.every(s => s.root === root) ? root : null,
-    scale: scales.every(s => s.scale === scale) ? scale : null,
-  }
+  return { root: common(scales.map(s => s.root)), scale: common(scales.map(s => s.scale)) }
+}
+
+/** Null when there are no exercises. */
+export function commonTempo(items: Item[]): Common<Tempo> | null {
+  if (!items.length) return null
+  return { bpm: common(items.map(i => i.bpm)), speedUp: common(items.map(i => !!i.climb)) }
 }
 
 /** Choices for a menu, including a current value that isn't one of them. */
