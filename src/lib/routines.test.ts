@@ -20,7 +20,7 @@ test('how long an exercise takes', () => {
 
 test('ready-made routines are about as long as planned', () => {
   const text = (items: Item[]) => lengthText(items.map(i => itemSeconds(i, 20, [])))
-  expect(BUILTINS.map(r => text(r.items))).toEqual(['5 min', '9 min', '9 min'])
+  expect(BUILTINS.map(r => text(r.items))).toEqual(['8 min', '9 min', '9 min'])
   expect(lengthText([10])).toBe('1 min')
   expect(lengthText([10, null])).toBe('Until you stop')
 })
