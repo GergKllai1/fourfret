@@ -1,4 +1,4 @@
-import { emptyData, type AppData, type Item, type Routine, type Settings } from './data'
+import { asExercise, emptyData, type AppData, type Climb, type Item, type Routine, type Settings } from './data'
 import { availablePatterns, buildLoop, loopSeconds, type Exercise, type Pattern, type ScaleExercise, type Subdivision } from './music/exercises'
 import type { Range } from './music/routes'
 import type { TabNote } from './music/tab'
@@ -23,39 +23,40 @@ const pairs = (fingers: [number, number][]): TabNote[] =>
 /** An exercise a ready-made routine can hold. */
 export interface Suggestion {
   id: string
-  hand: 'Plucking hand' | 'Fretting hand' | 'Both hands'
+  /** The heading it is listed under. */
+  group: string
   exercise: Exercise
   loops?: number
   /** Part of the routine until you choose your own. */
-  standard?: true
+  standard?: boolean
 }
 
 /** From easy to demanding. Fretting drills start at fret 5, where the stretch is smaller. */
 export const WARM_UPS: Suggestion[] = [
-  { id: 'open-strings', hand: 'Plucking hand', exercise: openStrings(), loops: 4, standard: true },
-  { id: 'string-crossing', hand: 'Plucking hand', exercise: stringCrossing, standard: true },
-  { id: 'drill-1234', hand: 'Fretting hand', exercise: chromatic([1, 2, 3, 4]), standard: true },
-  { id: 'drill-1324', hand: 'Fretting hand', exercise: chromatic([1, 3, 2, 4]) },
-  { id: 'drill-4321', hand: 'Fretting hand', exercise: chromatic([4, 3, 2, 1]) },
+  { id: 'open-strings', group: 'Plucking hand', exercise: openStrings(), loops: 4, standard: true },
+  { id: 'string-crossing', group: 'Plucking hand', exercise: stringCrossing, standard: true },
+  { id: 'drill-1234', group: 'Fretting hand', exercise: chromatic([1, 2, 3, 4]), standard: true },
+  { id: 'drill-1324', group: 'Fretting hand', exercise: chromatic([1, 3, 2, 4]) },
+  { id: 'drill-4321', group: 'Fretting hand', exercise: chromatic([4, 3, 2, 1]) },
   {
-    id: 'finger-pairs', hand: 'Fretting hand', loops: 3,
+    id: 'finger-pairs', group: 'Fretting hand', loops: 3,
     exercise: {
       kind: 'custom', id: 'finger-pairs', name: 'Finger pairs',
       about: 'Two fingers at a time across the strings, all six pairs.',
       notes: pairs([[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]),
     },
   },
-  { id: 'spider', hand: 'Fretting hand', exercise: { kind: 'spider', startFret: 5, subdivision: 'eighths' } },
+  { id: 'spider', group: 'Fretting hand', exercise: { kind: 'spider', startFret: 5, subdivision: 'eighths' } },
   {
-    id: 'hammer-ons', hand: 'Fretting hand', loops: 4,
+    id: 'hammer-ons', group: 'Fretting hand', loops: 4,
     exercise: {
       kind: 'custom', id: 'hammer-ons', name: 'Hammer-ons',
       about: 'Pluck the first note of each pair and hammer on the second.',
       notes: pairs([[1, 2], [1, 3], [1, 4]]),
     },
   },
-  { id: 'scale', hand: 'Both hands', exercise: scale() },
-  { id: 'arpeggio', hand: 'Both hands', exercise: scale({ pattern: 'arpeggio' }) },
+  { id: 'scale', group: 'Both hands', exercise: scale() },
+  { id: 'arpeggio', group: 'Both hands', exercise: scale({ pattern: 'arpeggio' }) },
 ]
 
 export const NEW_EXERCISES: Exercise[] = [
@@ -77,24 +78,8 @@ export interface Choice {
   item: Item
   chosen: boolean
 }
-type ChoiceData = Omit<AppData, 'lastUsed'>
-
-const WARM_UP_BPM = 60
-
-/** Your own exercises come last. The warm-up keeps a slow tempo whatever the default is. */
-function warmUpChoices({ settings, exercises, chosen }: ChoiceData): Choice[] {
-  const own = exercises.map(({ id, name, notes }) => ({
-    id, hand: 'Your own' as const, exercise: { kind: 'custom' as const, id, name, notes }, loops: undefined, standard: undefined,
-  }))
-  const start = { ...settings, bpm: Math.min(WARM_UP_BPM, settings.bpm), speedUp: false }
-  return [...WARM_UPS, ...own].map(({ id, hand, exercise, loops, standard }) => {
-    const item = newItem(id, exercise, start)
-    return { group: hand, item: { ...item, loops: loops ?? item.loops }, chosen: chosen['warm-up']?.includes(id) ?? !!standard }
-  })
-}
-
 const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves']]
-const PATTERNS: Pattern[] = ['straight', 'arpeggio', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4']
+const PATTERN_ORDER: Pattern[] = ['straight', 'arpeggio', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4']
 /** Part of Learn a scale until you choose your own. */
 const STANDARD_STEPS: Record<string, string> = {
   'oneOctave-straight': 'one-octave',
@@ -105,57 +90,89 @@ const STANDARD_STEPS: Record<string, string> = {
 }
 
 /** Every range with every pattern that goes with it. */
-function scaleChoices({ settings, chosen }: ChoiceData): Choice[] {
-  return RANGES.flatMap(([range, group]) =>
-    PATTERNS.filter(pattern => availablePatterns('major', range).some(p => p.id === pattern)).map(pattern => {
-      const standard = STANDARD_STEPS[`${range}-${pattern}`]
-      const id = standard ?? `${range}-${pattern}`
-      const exercise = scale({ range, pattern })
-      const item = newItem(id, exercise, settings)
-      return { group, item: { ...item, loops: Math.min(10, item.loops!) }, chosen: chosen['learn-a-scale']?.includes(id) ?? !!standard }
-    }),
-  )
-}
+const SCALE_STEPS: Suggestion[] = RANGES.flatMap(([range, group]) =>
+  PATTERN_ORDER.filter(pattern => availablePatterns('major', range).some(p => p.id === pattern)).map(pattern => {
+    const standard = STANDARD_STEPS[`${range}-${pattern}`]
+    const exercise = scale({ range, pattern })
+    const loops = Math.min(10, defaultLoops(exercise))
+    return { id: standard ?? `${range}-${pattern}`, group, exercise, loops, standard: !!standard }
+  }),
+)
 
 const inE = (settings: Partial<ScaleExercise>) => scale({ root: 4, scale: 'minor', ...settings })
 const SPEED_STEPS: Suggestion[] = [
-  { id: 'sixteenths', hand: 'Plucking hand', exercise: openStrings('sixteenths'), standard: true },
-  { id: 'gallop', hand: 'Plucking hand', exercise: openStrings('gallop'), standard: true },
-  { id: 'reverse-gallop', hand: 'Plucking hand', exercise: openStrings('reverseGallop'), standard: true },
-  { id: 'triplets', hand: 'Plucking hand', exercise: openStrings('triplets') },
-  { id: 'gallop-bar', hand: 'Both hands', exercise: inE({ subdivision: 'gallop', stay: 'bar' }), standard: true },
-  { id: 'gallop-beat', hand: 'Both hands', exercise: inE({ subdivision: 'gallop', stay: 'beat' }), standard: true },
-  { id: 'reverse-gallop-beat', hand: 'Both hands', exercise: inE({ subdivision: 'reverseGallop', stay: 'beat' }) },
-  { id: 'sixteenths-beat', hand: 'Both hands', exercise: inE({ subdivision: 'sixteenths', stay: 'beat' }) },
-  { id: 'gallop-run', hand: 'Both hands', exercise: inE({ subdivision: 'gallop' }) },
-  { id: 'drill', hand: 'Both hands', exercise: chromatic([1, 2, 3, 4], 'sixteenths') },
+  { id: 'sixteenths', group: 'Plucking hand', exercise: openStrings('sixteenths'), standard: true },
+  { id: 'gallop', group: 'Plucking hand', exercise: openStrings('gallop'), standard: true },
+  { id: 'reverse-gallop', group: 'Plucking hand', exercise: openStrings('reverseGallop'), standard: true },
+  { id: 'triplets', group: 'Plucking hand', exercise: openStrings('triplets') },
+  { id: 'gallop-bar', group: 'Both hands', exercise: inE({ subdivision: 'gallop', stay: 'bar' }), standard: true },
+  { id: 'gallop-beat', group: 'Both hands', exercise: inE({ subdivision: 'gallop', stay: 'beat' }), standard: true },
+  { id: 'reverse-gallop-beat', group: 'Both hands', exercise: inE({ subdivision: 'reverseGallop', stay: 'beat' }) },
+  { id: 'sixteenths-beat', group: 'Both hands', exercise: inE({ subdivision: 'sixteenths', stay: 'beat' }) },
+  { id: 'gallop-run', group: 'Both hands', exercise: inE({ subdivision: 'gallop' }) },
+  { id: 'drill', group: 'Both hands', exercise: chromatic([1, 2, 3, 4], 'sixteenths') },
 ]
 
-/** Speeds up from the start, whatever the default is. Long loops get there in bigger steps. */
-function speedChoices({ settings, chosen }: ChoiceData): Choice[] {
-  return SPEED_STEPS.map(({ id, hand, exercise, standard }) => {
-    const long = loopSeconds(buildLoop(exercise, 24, []), 60) > 20
-    const step = Math.min(20, settings.climb.step * (long ? 2 : 1))
-    const climb = { ...settings.climb, step, everyLoops: 1 }
-    const item = newItem(id, exercise, { ...settings, climb, speedUp: true })
-    return { group: hand, item, chosen: chosen.speed?.includes(id) ?? !!standard }
+/** Long loops speed up in bigger steps. */
+function speedClimb({ climb }: Settings, exercise: Exercise): Climb {
+  const long = loopSeconds(buildLoop(exercise, 24, []), 60) > 20
+  return { ...climb, step: Math.min(20, climb.step * (long ? 2 : 1)), everyLoops: 1 }
+}
+
+interface ReadyMade {
+  id: string
+  name: string
+  /** Heading and text above its exercises. */
+  heading: string
+  intro: string
+  suggestions: Suggestion[]
+  start: (settings: Settings, exercise: Exercise) => StartSettings
+  /** Can also hold the exercises you wrote. */
+  own?: true
+  /** Range and pattern tell its exercises apart, so they can't be changed. */
+  fixedShape?: true
+  /** Always reminds you to stop when it hurts. */
+  strenuous?: true
+}
+
+const READY_MADE: ReadyMade[] = [
+  {
+    id: 'warm-up', name: 'Warm-up', heading: 'Your warm-up', own: true, suggestions: WARM_UPS,
+    intro: 'Loosen your shoulders, arms and hands first. Then start slowly and gently, and stop if anything hurts. Five to ten minutes is plenty.',
+    start: settings => ({ ...settings, bpm: Math.min(60, settings.bpm), speedUp: false }),
+  },
+  {
+    id: 'learn-a-scale', name: 'Learn a scale', heading: 'Learn a scale', fixedShape: true, suggestions: SCALE_STEPS,
+    intro: 'Choose the ways you want to practise your scale. Start with one octave up and back, and add more as it gets easy. Three to five at a time is plenty.',
+    start: settings => settings,
+  },
+  {
+    id: 'speed', name: 'Speed', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
+    intro: 'Every exercise starts slowly and speeds up. Stay loose: when it gets tense or uneven, hold the tempo or go back a little. Stop if anything hurts.',
+    start: (settings, exercise) => ({ ...settings, climb: speedClimb(settings, exercise), speedUp: true }),
+  },
+]
+
+/** Undefined for your own routines. */
+export const readyMade = (routineId: string): ReadyMade | undefined => READY_MADE.find(r => r.id === routineId)
+
+export const OWN_GROUP = 'Your own'
+
+/** Everything a ready-made routine can hold, in playing order. Nothing for your own routines. */
+export function choicesFor(routineId: string, { settings, exercises, chosen }: Omit<AppData, 'lastUsed'>): Choice[] {
+  const routine = readyMade(routineId)
+  if (!routine) return []
+  const own = routine.own ? exercises.map((e): Suggestion => ({ id: e.id, group: OWN_GROUP, exercise: asExercise(e) })) : []
+  return [...routine.suggestions, ...own].map(({ id, group, exercise, loops, standard }) => {
+    const item = newItem(id, exercise, routine.start(settings, exercise))
+    return { group, item: { ...item, loops: loops ?? item.loops }, chosen: chosen[routineId]?.includes(id) ?? !!standard }
   })
 }
 
-const READY_MADE: { id: string; name: string; choices: (data: ChoiceData) => Choice[] }[] = [
-  { id: 'warm-up', name: 'Warm-up', choices: warmUpChoices },
-  { id: 'learn-a-scale', name: 'Learn a scale', choices: scaleChoices },
-  { id: 'speed', name: 'Speed', choices: speedChoices },
-]
-
-/** Everything a ready-made routine can hold, in playing order. Nothing for your own routines. */
-export const choicesFor = (routineId: string, data: ChoiceData): Choice[] =>
-  READY_MADE.find(r => r.id === routineId)?.choices(data) ?? []
-
-export const builtins = (data: ChoiceData): Routine[] =>
-  READY_MADE.map(({ id, name, choices }) => ({
+export const builtins = (data: Omit<AppData, 'lastUsed'>): Routine[] =>
+  READY_MADE.map(({ id, name }) => ({
     id, name, updatedAt: '2026-12-22T00:00:00.000Z',
-    items: choices(data).filter(c => c.chosen).map(c => c.item),
+    items: choicesFor(id, data).filter(c => c.chosen).map(c => c.item),
   }))
 
 export const BUILTINS = builtins(emptyData())

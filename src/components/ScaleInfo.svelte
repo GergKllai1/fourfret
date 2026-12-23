@@ -48,7 +48,4 @@
     color: var(--dim);
     white-space: pre-wrap;
   }
-  form button {
-    width: 100%;
-  }
 </style>

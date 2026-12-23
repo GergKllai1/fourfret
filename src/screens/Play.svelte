@@ -7,11 +7,12 @@
   import Tab from '../components/Tab.svelte'
   import TempoControls from '../components/TempoControls.svelte'
   import Volume from '../components/Volume.svelte'
-  import type { Item } from '../lib/data'
-  import { buildLoop, exerciseTitle, isUneven, type Exercise } from '../lib/music/exercises'
+  import { readyMade } from '../lib/builtins'
+  import { clampBpm, type Item } from '../lib/data'
+  import { exerciseTitle, isUneven, type Exercise } from '../lib/music/exercises'
   import { player } from '../lib/player/player.svelte'
   import { go, href, takeStart } from '../lib/router.svelte'
-  import { itemSeconds, lengthText } from '../lib/routines'
+  import { lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
   let { routineId, item: index }: { routineId: string; item: number } = $props()
@@ -25,8 +26,8 @@
   const routine = $derived(store.routine(routineId)!)
   const item = $derived(routine.items[index])
   const settings = $derived(store.data.settings)
-  const loop = $derived(buildLoop(item.exercise, settings.maxFret, store.data.fingerings))
-  const seconds = $derived(routine.items.map(i => itemSeconds(i, settings.maxFret, store.data.fingerings)))
+  const loop = $derived(store.loop(item.exercise))
+  const seconds = $derived(routine.items.map(store.seconds))
   const progress = $derived.by(() => {
     if (!player.playing) return seconds[index] ? `About ${lengthText([seconds[index]])}` : 'Until you stop'
     const { climb, loops } = item
@@ -37,7 +38,7 @@
   })
   const note = $derived(player.playing ? loop.notes[player.index] : null)
   const current = $derived(note?.rest ? null : note)
-  const hurts = $derived(routineId === 'speed' || loop.exercise.kind === 'chromatic' || loop.exercise.kind === 'spider')
+  const hurts = $derived(readyMade(routineId)?.strenuous || loop.exercise.kind === 'chromatic' || loop.exercise.kind === 'spider')
   const key = $derived(loop.exercise.kind === 'scale' ? loop.exercise : null)
 
   $effect(() => {
@@ -103,7 +104,7 @@
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault()
       const bpm = player.playing ? player.bpm : item.bpm
-      setBpm(Math.min(200, Math.max(40, bpm + (event.key === 'ArrowUp' ? 1 : -1))))
+      setBpm(clampBpm(bpm + (event.key === 'ArrowUp' ? 1 : -1)))
     }
   }
   // After a mouse click, Space should start and stop, not press the last button again.
@@ -131,7 +132,7 @@
         <li style:flex-grow={seconds[i] ?? 180}>
           <a
             href={href(at(i))}
-            aria-label="{i + 1} of {routine.items.length}: {exerciseTitle(buildLoop(step.exercise, settings.maxFret, store.data.fingerings).exercise).title}"
+            aria-label="{i + 1} of {routine.items.length}: {exerciseTitle(store.loop(step.exercise).exercise).title}"
             aria-current={i === index ? 'step' : undefined}><span></span></a
           >
         </li>
@@ -139,7 +140,7 @@
     </ol>
   {/if}
 
-  <header>
+  <header class="bar">
     <ExerciseSettings
       {routineId}
       exercise={loop.exercise}
@@ -214,12 +215,7 @@
     height: 100dvh;
     min-height: 560px;
   }
-  nav,
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+  nav {
     padding: 4px 16px 0;
   }
   nav div {
@@ -303,9 +299,6 @@
   .toggle[aria-pressed='true'] {
     background: var(--ink);
     color: var(--card);
-  }
-  .message:empty {
-    display: none;
   }
   .message {
     text-align: center;

@@ -1,4 +1,4 @@
-import { buildLoop, loopSeconds, type Exercise } from './music/exercises'
+import { buildLoop, loopSeconds, PATTERNS, RHYTHMS, type Exercise } from './music/exercises'
 import type { Fingering } from './music/routes'
 import { MAX_NOTES, type TabNote } from './music/tab'
 import { OPEN_STRINGS, SCALES } from './music/scales'
@@ -64,6 +64,9 @@ export interface AppData {
 
 export const MIN_BPM = 40
 export const MAX_BPM = 200
+export const clampBpm = (bpm: number): number => Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(bpm)))
+
+export const asExercise = ({ id, name, notes }: OwnExercise): Exercise => ({ kind: 'custom', id, name, notes })
 
 export const emptyData = (): AppData => ({
   version: 1,
@@ -114,7 +117,7 @@ function isExercise(v: unknown): boolean {
   if (v.kind === 'custom') {
     return isText(v.id) && isText(v.name) && (v.about === undefined || isText(v.about)) && isTab(v.notes)
   }
-  if (!isOneOf(v.subdivision, ['eighths', 'triplets', 'sixteenths', 'gallop', 'reverseGallop'])) return false
+  if (!isOneOf(v.subdivision, Object.keys(RHYTHMS))) return false
   if (!isOneOf(v.stay, [undefined, 'beat', 'bar'])) return false
   switch (v.kind) {
     case 'scale':
@@ -123,7 +126,7 @@ function isExercise(v: unknown): boolean {
         isOneOf(v.scale, SCALE_IDS) &&
         isOneOf(v.range, RANGES) &&
         isOneOf(v.route, ROUTES) &&
-        isOneOf(v.pattern, ['straight', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4', 'arpeggio']) &&
+        isOneOf(v.pattern, Object.keys(PATTERNS)) &&
         isOneOf(v.direction, ['upDown', 'up', 'down']) &&
         (v.fingeringId === undefined || isText(v.fingeringId))
       )

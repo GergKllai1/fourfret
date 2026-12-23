@@ -1,21 +1,20 @@
 <script lang="ts">
   import type { Item } from '../lib/data'
-  import { buildLoop, exerciseTitle } from '../lib/music/exercises'
-  import { itemSeconds, lengthText } from '../lib/routines'
+  import { exerciseTitle } from '../lib/music/exercises'
+  import { lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
   import Fretboard from './Fretboard.svelte'
 
   let { item }: { item: Item } = $props()
 
-  const maxFret = $derived(store.data.settings.maxFret)
-  const loop = $derived(buildLoop(item.exercise, maxFret, store.data.fingerings))
+  const loop = $derived(store.loop(item.exercise))
   const text = $derived(exerciseTitle(loop.exercise))
-  const length = $derived(lengthText([itemSeconds(item, maxFret, store.data.fingerings)]))
+  const length = $derived(lengthText([store.seconds(item)]))
   const climbs = $derived(item.climb && item.climb.target > item.bpm)
 </script>
 
 <span class="summary">
-  <Fretboard mini shape={loop.shape} key={loop.exercise.kind === 'scale' ? loop.exercise : null} {maxFret} />
+  <Fretboard mini shape={loop.shape} key={loop.exercise.kind === 'scale' ? loop.exercise : null} maxFret={store.data.settings.maxFret} />
   <span>
     <strong>{text.title}</strong>
     <span class="dim">{text.about}</span>

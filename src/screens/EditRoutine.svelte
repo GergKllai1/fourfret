@@ -5,8 +5,8 @@
   import TempoControls from '../components/TempoControls.svelte'
   import Volume from '../components/Volume.svelte'
   import { NEW_EXERCISES } from '../lib/builtins'
-  import type { Item, Routine } from '../lib/data'
-  import { buildLoop, exerciseTitle } from '../lib/music/exercises'
+  import { asExercise, type Item, type Routine } from '../lib/data'
+  import { exerciseTitle } from '../lib/music/exercises'
   import { go, href, open } from '../lib/router.svelte'
   import { store } from '../lib/store.svelte'
 
@@ -26,7 +26,7 @@
       return
     }
     const own = $state.snapshot(store.data.exercises).find(e => e.id === value)
-    const exercise = own ? { kind: 'custom' as const, id: own.id, name: own.name, notes: own.notes } : NEW_EXERCISES[Number(value)]
+    const exercise = own ? asExercise(own) : NEW_EXERCISES[Number(value)]
     event.currentTarget.value = ''
     opened = store.addItem(routineId, exercise).id
   }
@@ -74,7 +74,7 @@
 
   <ol>
     {#each routine.items as item, i (item.id)}
-      {const exercise = $derived(buildLoop(item.exercise, store.data.settings.maxFret, store.data.fingerings).exercise)}
+      {const exercise = $derived(store.loop(item.exercise).exercise)}
       {const title = $derived(exerciseTitle(exercise).title)}
       <li class="card">
         <details open={item.id === opened}>
@@ -136,14 +136,8 @@
     margin: 0 auto;
     padding: 8px 16px calc(40px + env(safe-area-inset-bottom));
   }
-  nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
   .name {
-    display: grid;
-    gap: 4px;
+    max-width: none;
   }
   ol {
     display: grid;
@@ -192,7 +186,5 @@
   }
   .delete {
     margin-top: 24px;
-    justify-self: start;
-    color: #a3161a;
   }
 </style>

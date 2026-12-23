@@ -8,17 +8,14 @@
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import Volume from '../components/Volume.svelte'
   import { BUILTINS } from '../lib/builtins'
-  import type { Routine } from '../lib/data'
   import { noteNames, SCALES, type ScaleId } from '../lib/music/scales'
   import { go, href, open } from '../lib/router.svelte'
-  import { commonKey, commonTempo, itemSeconds, lengthText } from '../lib/routines'
+  import { commonKey, commonTempo, lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
   const routine = $derived(store.routine(selected) ?? store.routines[0])
   const key = $derived(commonKey(routine.items))
   const tempo = $derived(commonTempo(routine.items))
-  const length = (r: Routine) =>
-    lengthText(r.items.map(item => itemSeconds(item, store.data.settings.maxFret, store.data.fingerings)))
 
   function edit(id: string) {
     selected = id
@@ -32,7 +29,7 @@
 </script>
 
 <main>
-  <header>
+  <header class="bar">
     <h1>Fourfret</h1>
     <div>
       <a class="link" href={href({ name: 'settings' })}>Settings</a>
@@ -44,14 +41,14 @@
     {#each store.routines as r (r.id)}
       <button class="tile" aria-pressed={r.id === routine.id} onclick={() => (selected = r.id)}>
         <strong>{r.name}</strong>
-        <span>{r.items.length ? length(r) : 'Empty'}</span>
+        <span>{r.items.length ? lengthText(r.items.map(store.seconds)) : 'Empty'}</span>
       </button>
     {/each}
     <button class="tile new" onclick={create}>New routine</button>
   </section>
 
   <section class="routine">
-    <div class="head">
+    <div class="bar">
       <h2>{routine.name}</h2>
       {#if store.isBuiltin(routine.id)}
         <a class="link" href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
@@ -116,7 +113,7 @@
     {/if}
   </section>
 
-  <div class="play">
+  <div class="dock play">
     <button class="primary big" disabled={routine.items.length === 0} onclick={() => open(routine.id, 0)}>
       Play {routine.name}
     </button>
@@ -141,13 +138,6 @@
     max-width: 1100px;
     margin: 0 auto;
     padding: 12px 16px 0;
-  }
-  header,
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
   }
   header div {
     display: flex;
@@ -226,12 +216,6 @@
     padding: 10px;
     text-decoration: none;
   }
-  .play {
-    position: sticky;
-    bottom: 0;
-    padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
-    background: var(--bg);
-  }
   .copy {
     margin-top: 6px;
     color: var(--dim);
@@ -252,7 +236,6 @@
     }
   }
   .play button {
-    width: 100%;
     overflow-wrap: anywhere;
   }
 
