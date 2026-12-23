@@ -92,7 +92,7 @@ test('one key for the whole routine', () => {
   store.setKey('learn-a-scale', { scale: 'minorPentatonic' })
   store.updateSettings({ bpm: 80 })
   expect(store.routine('learn-a-scale')!.items[0].bpm).toBe(80)
-  const patterns = ['straight', 'arpeggio', 'straight', 'thirds', 'straight']
+  const patterns = ['straight', 'arpeggio', 'thirds', 'straight', 'straight']
   expect(scales('learn-a-scale')).toEqual(patterns.map(p => [0, 'minorPentatonic', p]))
   const copy = store.copyRoutine('learn-a-scale')
   store.setKey(copy.id, { root: 2 })
@@ -136,12 +136,12 @@ test('choosing the warm-up exercises', () => {
   const ids = () => createStore(storage).routine('warm-up')!.items.map(i => i.id)
   const start = store.routine('warm-up')!.items.map(i => i.id)
   expect(start).toEqual(['open-strings', 'string-crossing', 'drill-1234'])
-  store.chooseWarmUp('spider', true)
-  store.chooseWarmUp('string-crossing', false)
+  store.choose('warm-up', 'spider', true)
+  store.choose('warm-up', 'string-crossing', false)
   expect(ids()).toEqual(['open-strings', 'drill-1234', 'spider'])
   store.updateItem('warm-up', { ...store.routine('warm-up')!.items[2], loops: 5 })
-  store.chooseWarmUp('spider', false)
-  store.chooseWarmUp('spider', true)
+  store.choose('warm-up', 'spider', false)
+  store.choose('warm-up', 'spider', true)
   expect(store.routine('warm-up')!.items[2].loops).toBe(5)
 })
 
@@ -150,11 +150,59 @@ test('your own exercises can be part of the warm-up', () => {
   const own = { id: 'c1', name: 'Mine', updatedAt: '', notes: [{ string: 0, fret: 5, ticks: 6 }] }
   store.saveExercise(own)
   expect(store.routine('warm-up')!.items).toHaveLength(3)
-  store.chooseWarmUp('c1', true)
+  store.choose('warm-up', 'c1', true)
   store.saveExercise({ ...own, name: 'Renamed' })
   expect(store.routine('warm-up')!.items[3]).toMatchObject({ id: 'c1', exercise: { name: 'Renamed' } })
   store.deleteExercise('c1')
   expect(store.routine('warm-up')!.items).toHaveLength(3)
+})
+
+test('choosing the exercises of Learn a scale, in the key it has', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  const scales = () =>
+    createStore(storage).routine('learn-a-scale')!.items.flatMap(({ id, exercise: e }) => (e.kind === 'scale' ? [[id, e.root, e.scale]] : []))
+  expect(store.choices('learn-a-scale')).toHaveLength(17)
+  store.setKey('learn-a-scale', { root: 4, scale: 'phrygian' })
+  expect(store.choices('learn-a-scale').every(c => c.item.exercise.kind === 'scale' && c.item.exercise.root === 4)).toBe(true)
+  for (const id of ['chord-notes', 'whole-position', 'two-octaves']) store.choose('learn-a-scale', id, false)
+  store.choose('learn-a-scale', 'oneOctave-fourths', true)
+  expect(scales()).toEqual(['one-octave', 'thirds', 'oneOctave-fourths'].map(id => [id, 4, 'phrygian']))
+  store.setKey('learn-a-scale', { root: 0, scale: 'dorian' })
+  store.choose('learn-a-scale', 'two-octaves', true)
+  expect(scales().at(-1)).toEqual(['two-octaves', 0, 'dorian'])
+  expect(store.routine('warm-up')!.items).toHaveLength(3)
+})
+
+test('the key survives taking out every scale', () => {
+  const store = createStore(memory())
+  const keys = (id: string) => store.routine(id)!.items.flatMap(({ exercise: e }) => (e.kind === 'scale' ? [[e.root, e.scale]] : []))
+  store.setKey('learn-a-scale', { root: 9, scale: 'minor' })
+  for (const { id } of store.routine('learn-a-scale')!.items) store.choose('learn-a-scale', id, false)
+  expect(store.routine('learn-a-scale')!.items).toEqual([])
+  store.choose('learn-a-scale', 'fullBox-thirds', true)
+  expect(keys('learn-a-scale')).toEqual([[9, 'minor']])
+  store.choose('warm-up', 'scale', true)
+  store.setKey('warm-up', { root: 2, scale: 'dorian' })
+  store.choose('warm-up', 'arpeggio', true)
+  expect(keys('warm-up')).toEqual([[2, 'dorian'], [2, 'dorian']])
+})
+
+test('the scale in the warm-up can have another range and pattern', () => {
+  const store = createStore(memory())
+  store.choose('warm-up', 'scale', true)
+  const item = store.routine('warm-up')!.items.at(-1)!
+  if (item.exercise.kind !== 'scale') throw new Error('expected a scale')
+  store.updateItem('warm-up', { ...item, exercise: { ...item.exercise, range: 'twoOctaves', pattern: 'thirds' } })
+  expect(store.routine('warm-up')!.items.at(-1)!.exercise).toMatchObject({ range: 'twoOctaves', pattern: 'thirds' })
+})
+
+test('a ready-made scale exercise keeps its range and pattern', () => {
+  const store = createStore(memory())
+  const [item] = store.routine('learn-a-scale')!.items
+  if (item.exercise.kind !== 'scale') throw new Error('expected a scale')
+  store.updateItem('learn-a-scale', { ...item, exercise: { ...item.exercise, range: 'twoOctaves', pattern: 'fourths', direction: 'up' } })
+  expect(store.routine('learn-a-scale')!.items[0].exercise).toMatchObject({ range: 'oneOctave', pattern: 'straight', direction: 'up' })
 })
 
 test('settings are saved', () => {

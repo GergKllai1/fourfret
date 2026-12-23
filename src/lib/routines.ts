@@ -8,8 +8,10 @@ export interface Key {
   scale: ScaleId
 }
 
-export const defaultLoops = (exercise: Exercise): number =>
-  loopSeconds(buildLoop(exercise, 24, []), 60) > 8 ? 10 : 20
+export function defaultLoops(exercise: Exercise): number {
+  const seconds = loopSeconds(buildLoop(exercise, 24, []), 60)
+  return seconds > 20 ? 5 : seconds > 8 ? 10 : 20
+}
 
 /** Playing time without the count-in, or null when it only ends by hand. */
 export function itemSeconds({ exercise, bpm, climb, loops }: Item, maxFret: number, fingerings: Fingering[]): number | null {

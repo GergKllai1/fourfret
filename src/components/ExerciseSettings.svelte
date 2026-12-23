@@ -46,6 +46,7 @@
       ? href({ name: 'write', routineId, exerciseId: exercise.id })
       : undefined,
   )
+  const hasRange = $derived(!!button || routineId === 'warm-up')
   const title = $derived(exerciseTitle(exercise))
   const maxFret = $derived(store.data.settings.maxFret)
   const fingerings = $derived(
@@ -116,12 +117,22 @@
             {/each}
           </select>
         </label>
-        <label>
-          Range
-          <select value={exercise.range} onchange={e => change({ range: e.currentTarget.value as Range })}>
-            {#each RANGES as [id, label] (id)}<option value={id}>{label}</option>{/each}
-          </select>
-        </label>
+        {#if hasRange}
+          <label>
+            Range
+            <select value={exercise.range} onchange={e => change({ range: e.currentTarget.value as Range })}>
+              {#each RANGES as [id, label] (id)}<option value={id}>{label}</option>{/each}
+            </select>
+          </label>
+          <label>
+            Pattern
+            <select value={exercise.pattern} onchange={e => change({ pattern: e.currentTarget.value as Pattern })}>
+              {#each availablePatterns(exercise.scale, exercise.range) as { id, label } (id)}
+                <option value={id}>{label}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
         {#if exercise.range !== 'fullBox'}
           <label>
             Route
@@ -144,16 +155,13 @@
               <button onclick={remove}>Delete</button>
             </div>
           {/if}
-          {#if adjustHref}<a class="button" href={adjustHref}>Adjust the notes</a>{/if}
+          {#if adjustHref}
+            <div class="row">
+              <span>Notes</span>
+              <a class="button" href={adjustHref} aria-label="Adjust the notes">Adjust <span aria-hidden="true">›</span></a>
+            </div>
+          {/if}
         {/if}
-        <label>
-          Pattern
-          <select value={exercise.pattern} onchange={e => change({ pattern: e.currentTarget.value as Pattern })}>
-            {#each availablePatterns(exercise.scale, exercise.range) as { id, label } (id)}
-              <option value={id}>{label}</option>
-            {/each}
-          </select>
-        </label>
         <label>
           Direction
           <select value={exercise.direction} onchange={e => change({ direction: e.currentTarget.value as Direction })}>
@@ -190,6 +198,13 @@
           {#each SUBDIVISIONS as [id, label] (id)}<option value={id}>{label}</option>{/each}
         </select>
       </label>
+      {#if exercise.kind === 'scale' && !hasRange}
+        <p class="dim">
+          For another range or pattern,
+          {#if store.isBuiltin(routineId)}<a href={href({ name: 'choose', routineId })}>choose exercises</a>.
+          {:else}<a href={href({ name: 'edit', routineId })}>edit the routine</a>.{/if}
+        </p>
+      {/if}
     </div>
     <form method="dialog"><button class="primary">Done</button></form>
   </dialog>
@@ -214,7 +229,8 @@
     display: grid;
     gap: 10px;
   }
-  label {
+  label,
+  .row {
     display: grid;
     grid-template-columns: 110px 1fr;
     align-items: center;
@@ -223,6 +239,10 @@
   select {
     width: 100%;
     min-width: 0;
+  }
+  .row .button {
+    justify-content: space-between;
+    padding-left: 20px;
   }
   .saved {
     display: flex;

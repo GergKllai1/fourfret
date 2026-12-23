@@ -51,10 +51,8 @@
   <section class="routine">
     <div class="head">
       <h2>{routine.name}</h2>
-      {#if routine.id === 'warm-up'}
-        <a class="link" href={href({ name: 'warm-up' })}>Choose exercises</a>
-      {:else if store.isBuiltin(routine.id)}
-        <button class="link" onclick={() => edit(store.copyRoutine(routine.id).id)}>Edit a copy</button>
+      {#if store.isBuiltin(routine.id)}
+        <a class="link" href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
       {:else}
         <button class="link" onclick={() => edit(routine.id)}>Edit</button>
       {/if}
@@ -93,7 +91,13 @@
         {/each}
       </ol>
     {:else}
-      <p>Nothing here yet. Tap {routine.id === 'warm-up' ? 'Choose exercises' : 'Edit'} to add one.</p>
+      <p>Nothing here yet. Tap {store.isBuiltin(routine.id) ? 'Choose exercises' : 'Edit'} to add one.</p>
+    {/if}
+    {#if store.isBuiltin(routine.id)}
+      <p class="copy">
+        Want to change more?
+        <button class="link" onclick={() => edit(store.copyRoutine(routine.id).id)}>Edit a copy</button>
+      </p>
     {/if}
   </section>
 
@@ -212,6 +216,10 @@
     bottom: 0;
     padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
     background: var(--bg);
+  }
+  .copy {
+    margin-top: 6px;
+    color: var(--dim);
   }
   footer {
     display: grid;
