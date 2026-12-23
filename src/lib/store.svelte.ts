@@ -1,8 +1,8 @@
-import { BUILTINS, builtins, warmUpChoices } from './builtins'
+import { BUILTINS, builtins, choicesFor, type Choice } from './builtins'
 import { emptyData, mergeImport, parseData, type Item, type OwnExercise, type Routine, type Settings } from './data'
-import { placeScale } from './music/exercises'
+import { placeScale, type ScaleExercise } from './music/exercises'
 import type { Fingering } from './music/routes'
-import type { Key } from './routines'
+import { commonKey, type Key } from './routines'
 
 const KEY = 'fourfret'
 const NOT_SAVED = 'Changes can’t be saved in this browser. Export them to keep them.'
@@ -46,7 +46,13 @@ export function createStore(storage: AppStorage) {
   }
 
   const isBuiltin = (id: string) => BUILTINS.some(r => r.id === id)
-  const lastUsed = (routineId: string, item: Item): Item => ({ ...item, ...data.lastUsed[`${routineId}/${item.id}`] })
+  function lastUsed(routineId: string, item: Item): Item {
+    const used: Item = { ...item, ...data.lastUsed[`${routineId}/${item.id}`] }
+    if (routineId !== 'learn-a-scale' || item.exercise.kind !== 'scale' || used.exercise.kind !== 'scale') return used
+    // They tell its exercises apart, but older versions let you change them.
+    const { range, pattern } = item.exercise
+    return { ...used, exercise: { ...used.exercise, range, pattern } }
+  }
   const withLastUsed = (routine: Routine): Routine => ({
     ...routine,
     items: routine.items.map(item => lastUsed(routine.id, item)),
@@ -60,15 +66,15 @@ export function createStore(storage: AppStorage) {
     else list[index] = entry
   }
 
-  function updateItem(routineId: string, item: Item) {
+  function updateItems(routineId: string, items: Item[]) {
     const routine = data.routines.find(r => r.id === routineId)
-    if (routine) {
-      put(routine.items, item)
-      routine.updatedAt = now()
-    } else {
-      const original = builtins(data).find(r => r.id === routineId)?.items.find(i => i.id === item.id)
-      if (original) data.lastUsed[`${routineId}/${item.id}`] = changes(original, item)
+    const originals = choicesFor(routineId, data).map(c => c.item)
+    for (const item of items) {
+      const original = originals.find(i => i.id === item.id)
+      if (routine) put(routine.items, item)
+      else if (original) data.lastUsed[`${routineId}/${item.id}`] = changes(original, item)
     }
+    if (routine) routine.updatedAt = now()
     save()
   }
 
@@ -77,6 +83,25 @@ export function createStore(storage: AppStorage) {
     Object.fromEntries(
       Object.entries(item).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(original[k as keyof Item])),
     )
+
+  function inKey(exercise: ScaleExercise, { root, scale }: Partial<Key>): ScaleExercise {
+    const moved = { ...exercise, root: root ?? exercise.root, scale: scale ?? exercise.scale }
+    const fits = placeScale(moved, data.settings.maxFret, data.fingerings).exercise.root === moved.root
+    if (!fits) delete moved.fingeringId
+    return moved
+  }
+
+  /** What a ready-made routine can hold. Scales that aren't in it yet are shown in its key. */
+  function choices(routineId: string): Choice[] {
+    const all = choicesFor(routineId, data).map(c => ({ ...c, item: lastUsed(routineId, c.item) }))
+    const key = commonKey(all.filter(c => c.chosen).map(c => c.item))
+    return all.map(choice => {
+      const { item, chosen } = choice
+      if (chosen || !key || item.exercise.kind !== 'scale') return choice
+      const { root, scale } = key
+      return { ...choice, item: { ...item, exercise: inKey(item.exercise, { root: root ?? undefined, scale: scale ?? undefined }) } }
+    })
+  }
 
   function withoutFingering<T extends Partial<Item>>(item: T, id: string): T {
     if (item.exercise?.kind !== 'scale' || item.exercise.fingeringId !== id) return item
@@ -90,7 +115,7 @@ export function createStore(storage: AppStorage) {
     get routines() { return allRoutines() },
     routine: findRoutine,
     isBuiltin,
-    get warmUpChoices() { return warmUpChoices(data).map(c => ({ ...c, item: lastUsed('warm-up', c.item) })) },
+    choices,
 
     dismissNotice() {
       notice = null
@@ -103,16 +128,11 @@ export function createStore(storage: AppStorage) {
       put(data.routines, { ...routine, updatedAt: now() })
       save()
     },
-    updateItem,
+    updateItem: (routineId: string, item: Item) => updateItems(routineId, [item]),
     /** Moves every scale in a routine to another key. */
     setKey(routineId: string, key: Partial<Key>) {
-      for (const item of findRoutine(routineId)!.items) {
-        if (item.exercise.kind !== 'scale') continue
-        const exercise = { ...item.exercise, ...key }
-        const fits = placeScale(exercise, data.settings.maxFret, data.fingerings).exercise.root === exercise.root
-        if (!fits) delete exercise.fingeringId
-        updateItem(routineId, { ...item, exercise })
-      }
+      const { items } = findRoutine(routineId)!
+      updateItems(routineId, items.map(i => (i.exercise.kind === 'scale' ? { ...i, exercise: inKey(i.exercise, key) } : i)))
     },
     copyRoutine(id: string): Routine {
       const source = $state.snapshot(findRoutine(id)) as Routine
@@ -130,10 +150,12 @@ export function createStore(storage: AppStorage) {
       data.routines = data.routines.filter(r => r.id !== id)
       save()
     },
-    chooseWarmUp(id: string, chosen: boolean) {
-      const ids = warmUpChoices(data).filter(c => c.chosen && c.item.id !== id).map(c => c.item.id)
-      data.warmUp = chosen ? [...ids, id] : ids
-      save()
+    /** Adds an exercise to a ready-made routine, or takes it out. */
+    choose(routineId: string, id: string, chosen: boolean) {
+      const all = choices(routineId)
+      data.chosen[routineId] = all.filter(c => (c.item.id === id ? chosen : c.chosen)).map(c => c.item.id)
+      // Also those that are out, so the key survives taking out the last scale.
+      updateItems(routineId, all.map(c => c.item))
     },
     /** Also updates the routines that use it. */
     saveExercise({ id, name, notes }: OwnExercise) {

@@ -1,5 +1,6 @@
 import { emptyData, type AppData, type Item, type Routine, type Settings } from './data'
-import type { Exercise, ScaleExercise } from './music/exercises'
+import { availablePatterns, type Exercise, type Pattern, type ScaleExercise } from './music/exercises'
+import type { Range } from './music/routes'
 import type { TabNote } from './music/tab'
 import { defaultLoops } from './routines'
 
@@ -70,38 +71,64 @@ export const newItem = (id: string, exercise: Exercise, { bpm, climb, speedUp }:
   id, exercise: { ...exercise }, loops: defaultLoops(exercise), bpm, climb: speedUp ? { ...climb } : null,
 })
 
+export interface Choice {
+  group: string
+  item: Item
+  chosen: boolean
+}
+type ChoiceData = Omit<AppData, 'lastUsed'>
+
 const WARM_UP_BPM = 60
 
-/** Everything the warm-up can hold, your own exercises last. It keeps a slow tempo whatever the default is. */
-export function warmUpChoices({ settings, exercises, warmUp }: Omit<AppData, 'lastUsed'>) {
+/** Your own exercises come last. The warm-up keeps a slow tempo whatever the default is. */
+function warmUpChoices({ settings, exercises, chosen }: ChoiceData): Choice[] {
   const own = exercises.map(({ id, name, notes }) => ({
     id, hand: 'Your own' as const, exercise: { kind: 'custom' as const, id, name, notes }, loops: undefined, standard: undefined,
   }))
   const start = { ...settings, bpm: Math.min(WARM_UP_BPM, settings.bpm), speedUp: false }
   return [...WARM_UPS, ...own].map(({ id, hand, exercise, loops, standard }) => {
     const item = newItem(id, exercise, start)
-    return { hand, item: { ...item, loops: loops ?? item.loops }, chosen: warmUp ? warmUp.includes(id) : !!standard }
+    return { group: hand, item: { ...item, loops: loops ?? item.loops }, chosen: chosen['warm-up']?.includes(id) ?? !!standard }
   })
 }
 
-const SCALE_STEPS: [id: string, Exercise][] = [
-  ['one-octave', scale()],
-  ['chord-notes', scale({ pattern: 'arpeggio' })],
-  ['whole-position', scale({ range: 'fullBox' })],
-  ['thirds', scale({ pattern: 'thirds' })],
-  ['two-octaves', scale({ range: 'twoOctaves' })],
+const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves']]
+const PATTERNS: Pattern[] = ['straight', 'arpeggio', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4']
+/** Part of Learn a scale until you choose your own. */
+const STANDARD_STEPS: Record<string, string> = {
+  'oneOctave-straight': 'one-octave',
+  'oneOctave-arpeggio': 'chord-notes',
+  'oneOctave-thirds': 'thirds',
+  'fullBox-straight': 'whole-position',
+  'twoOctaves-straight': 'two-octaves',
+}
+
+/** Every range with every pattern that goes with it. */
+function scaleChoices({ settings, chosen }: ChoiceData): Choice[] {
+  return RANGES.flatMap(([range, group]) =>
+    PATTERNS.filter(pattern => availablePatterns('major', range).some(p => p.id === pattern)).map(pattern => {
+      const standard = STANDARD_STEPS[`${range}-${pattern}`]
+      const id = standard ?? `${range}-${pattern}`
+      const exercise = scale({ range, pattern })
+      const item = newItem(id, exercise, settings)
+      return { group, item: { ...item, loops: Math.min(10, item.loops!) }, chosen: chosen['learn-a-scale']?.includes(id) ?? !!standard }
+    }),
+  )
+}
+
+const READY_MADE: { id: string; name: string; choices: (data: ChoiceData) => Choice[] }[] = [
+  { id: 'warm-up', name: 'Warm-up', choices: warmUpChoices },
+  { id: 'learn-a-scale', name: 'Learn a scale', choices: scaleChoices },
 ]
 
-export function builtins(data: Omit<AppData, 'lastUsed'>): Routine[] {
-  const routine = (id: string, name: string, items: Item[]): Routine => ({
-    id, name, updatedAt: '2026-12-22T00:00:00.000Z', items,
-  })
-  return [
-    routine('warm-up', 'Warm-up', warmUpChoices(data).filter(c => c.chosen).map(c => c.item)),
-    routine('learn-a-scale', 'Learn a scale', SCALE_STEPS.map(([id, exercise]) => ({
-      ...newItem(id, exercise, data.settings), loops: 10,
-    }))),
-  ]
-}
+/** Everything a ready-made routine can hold, in playing order. Nothing for your own routines. */
+export const choicesFor = (routineId: string, data: ChoiceData): Choice[] =>
+  READY_MADE.find(r => r.id === routineId)?.choices(data) ?? []
+
+export const builtins = (data: ChoiceData): Routine[] =>
+  READY_MADE.map(({ id, name, choices }) => ({
+    id, name, updatedAt: '2026-12-22T00:00:00.000Z',
+    items: choices(data).filter(c => c.chosen).map(c => c.item),
+  }))
 
 export const BUILTINS = builtins(emptyData())

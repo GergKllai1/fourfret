@@ -5,9 +5,8 @@ import { store } from './store.svelte'
 export type Screen =
   | { name: 'home' }
   | { name: 'settings' }
-  | { name: 'warm-up' }
   | { name: 'play' | 'adjust'; routineId: string; item: number }
-  | { name: 'edit'; routineId: string }
+  | { name: 'edit' | 'choose'; routineId: string }
   /** Writing your own exercise, for this routine. `new` starts an empty one. */
   | { name: 'write'; routineId: string; exerciseId: string }
 
@@ -15,16 +14,16 @@ const HOME: Screen = { name: 'home' }
 
 export function href(screen: Screen): string {
   if (screen.name === 'home') return '#/'
-  if (screen.name === 'settings' || screen.name === 'warm-up') return `#/${screen.name}`
+  if (screen.name === 'settings') return '#/settings'
   const base = `#/${screen.name}/${encodeURIComponent(screen.routineId)}`
-  if (screen.name === 'edit') return base
-  return `${base}/${screen.name === 'write' ? encodeURIComponent(screen.exerciseId) : screen.item}`
+  if (screen.name === 'write') return `${base}/${encodeURIComponent(screen.exerciseId)}`
+  return 'item' in screen ? `${base}/${screen.item}` : base
 }
 
 /** Reads a link, falling back to home when it points at something that doesn't exist. */
 export function parseHash(hash: string, findRoutine: (id: string) => Routine | undefined): Screen {
   const [, name, encodedId, item] = hash.split('/')
-  if (name === 'settings' || name === 'warm-up') return { name }
+  if (name === 'settings') return { name }
   if (!encodedId) return HOME
   let routineId: string
   let last: string
@@ -36,7 +35,7 @@ export function parseHash(hash: string, findRoutine: (id: string) => Routine | u
   }
   const routine = findRoutine(routineId)
   if (!routine) return HOME
-  if (name === 'edit') return { name, routineId }
+  if (name === 'edit' || name === 'choose') return { name, routineId }
   if (name === 'write' && last) return { name, routineId, exerciseId: last }
   if (name !== 'play' && name !== 'adjust') return HOME
   const exercise = /^\d+$/.test(item ?? '') ? routine.items[Number(item)]?.exercise : undefined

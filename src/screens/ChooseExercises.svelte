@@ -5,12 +5,16 @@
   import { itemSeconds, lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
-  const choices = $derived(store.warmUpChoices)
+  let { routineId }: { routineId: string } = $props()
+
+  const OWN = 'Your own'
+  const warmUp = $derived(routineId === 'warm-up')
+  const choices = $derived(store.choices(routineId))
+  const groups = $derived([...new Set([...choices.map(c => c.group), ...(warmUp ? [OWN] : [])])])
   const chosen = $derived(choices.filter(c => c.chosen).map(c => c.item))
   const length = $derived(
     lengthText(chosen.map(item => itemSeconds(item, store.data.settings.maxFret, store.data.fingerings))),
   )
-  const HANDS = ['Plucking hand', 'Fretting hand', 'Both hands', 'Your own'] as const
 </script>
 
 <main>
@@ -18,37 +22,42 @@
     <a class="link" href={href({ name: 'home' })}>Home</a>
     <Volume />
   </nav>
-  <h1>Your warm-up</h1>
-  <p>
-    Loosen your shoulders, arms and hands first. Then start slowly and gently, and stop if anything hurts. Five to ten
-    minutes is plenty.
-  </p>
+  {#if warmUp}
+    <h1>Your warm-up</h1>
+    <p>
+      Loosen your shoulders, arms and hands first. Then start slowly and gently, and stop if anything hurts. Five to ten
+      minutes is plenty.
+    </p>
+  {:else}
+    <h1>Learn a scale</h1>
+    <p>
+      Choose the ways you want to practise your scale. Start with one octave up and back, and add more as it gets easy.
+      Three to five at a time is plenty.
+    </p>
+  {/if}
 
-  {#each HANDS as hand (hand)}
-    {const group = $derived(choices.filter(c => c.hand === hand))}
-    {#if group.length || hand === 'Your own'}
-      <section>
-        <h2>{hand}</h2>
-        {#each group as { item, chosen } (item.id)}
-          <div class="card">
-            <label>
-              <input
-                type="checkbox"
-                checked={chosen}
-                onchange={e => store.chooseWarmUp(item.id, e.currentTarget.checked)}
-              />
-              <ExerciseSummary {item} />
-            </label>
-            {#if hand === 'Your own'}
-              <a class="link" href={href({ name: 'write', routineId: 'warm-up', exerciseId: item.id })}>Change</a>
-            {/if}
-          </div>
-        {/each}
-        {#if hand === 'Your own'}
-          <a class="button" href={href({ name: 'write', routineId: 'warm-up', exerciseId: 'new' })}>Write your own</a>
-        {/if}
-      </section>
-    {/if}
+  {#each groups as group (group)}
+    <section>
+      <h2>{group}</h2>
+      {#each choices.filter(c => c.group === group) as { item, chosen } (item.id)}
+        <div class="card">
+          <label>
+            <input
+              type="checkbox"
+              checked={chosen}
+              onchange={e => store.choose(routineId, item.id, e.currentTarget.checked)}
+            />
+            <ExerciseSummary {item} />
+          </label>
+          {#if group === OWN}
+            <a class="link" href={href({ name: 'write', routineId, exerciseId: item.id })}>Change</a>
+          {/if}
+        </div>
+      {/each}
+      {#if group === OWN}
+        <a class="button" href={href({ name: 'write', routineId, exerciseId: 'new' })}>Write your own</a>
+      {/if}
+    </section>
   {/each}
 
   <div class="done">

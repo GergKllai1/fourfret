@@ -28,7 +28,7 @@ const own: OwnExercise = {
   id: 'c1', name: 'My tab', updatedAt: '2026-12-22T10:00:00.000Z',
   notes: [{ string: 0, fret: 5, ticks: 6 }, { string: 0, fret: 0, ticks: 6, rest: true }, { string: 1, fret: 7, ticks: 12, finger: 4 }],
 }
-const full = (): AppData => ({ ...emptyData(), exercises: [own], warmUp: ['spider', 'c1'], routines: [routine], fingerings: [fingering], lastUsed: { 'warm-up/warm-up-1': item } })
+const full = (): AppData => ({ ...emptyData(), exercises: [own], chosen: { 'warm-up': ['spider', 'c1'], 'learn-a-scale': ['thirds'] }, routines: [routine], fingerings: [fingering], lastUsed: { 'warm-up/warm-up-1': item } })
 
 test('round-trips', () => {
   expect(parseData(JSON.stringify(emptyData()))).toEqual(emptyData())
@@ -63,7 +63,7 @@ test.each<[string, unknown]>([
   ['a volume above full', { ...full(), settings: { ...emptyData().settings, noteVolume: 2 } }],
   ['a starting tempo nobody can play', { ...full(), settings: { ...emptyData().settings, bpm: 500 } }],
   ['a remembered change that is wrong', { ...full(), lastUsed: { 'warm-up/warm-up-1': { bpm: 5 } } }],
-  ['a warm-up that is not a list', { ...full(), warmUp: 'spider' }],
+  ['a choice that is not a list', { ...full(), chosen: { 'warm-up': 'spider' } }],
   ['an own exercise without notes', { ...full(), exercises: [{ ...own, notes: [] }] }],
   ['an own exercise with only rests', { ...full(), exercises: [{ ...own, notes: [own.notes[1]] }] }],
   ['a note off the neck', { ...full(), exercises: [{ ...own, notes: [{ string: 0, fret: 25, ticks: 6 }] }] }],
@@ -104,9 +104,11 @@ test('reads data saved when exercises had minutes', () => {
   })
 })
 
-test('reads data from before own exercises and warm-up choices', () => {
-  const { exercises: _, warmUp: __, ...before } = full()
-  expect(parseData(JSON.stringify(before))).toEqual({ ...full(), exercises: [], warmUp: null })
+test('reads data from before own exercises and choices', () => {
+  const { exercises: _, chosen: __, ...before } = full()
+  expect(parseData(JSON.stringify(before))).toEqual({ ...full(), exercises: [], chosen: {} })
+  expect(parseData(JSON.stringify({ ...before, warmUp: null }))).toMatchObject({ chosen: {} })
+  expect(parseData(JSON.stringify({ ...before, warmUp: ['spider'] }))!.chosen).toEqual({ 'warm-up': ['spider'] })
 })
 
 test('built-in routines are valid', () => {

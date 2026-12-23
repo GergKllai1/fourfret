@@ -2,11 +2,11 @@
   import { router } from './lib/router.svelte'
   import { store } from './lib/store.svelte'
   import Adjust from './screens/Adjust.svelte'
+  import ChooseExercises from './screens/ChooseExercises.svelte'
   import EditRoutine from './screens/EditRoutine.svelte'
   import Home from './screens/Home.svelte'
   import Play from './screens/Play.svelte'
   import Settings from './screens/Settings.svelte'
-  import WarmUp from './screens/WarmUp.svelte'
   import WriteExercise from './screens/WriteExercise.svelte'
 
   const screen = $derived(router.screen)
@@ -33,8 +33,8 @@
   {/key}
 {:else if screen.name === 'settings'}
   <Settings />
-{:else if screen.name === 'warm-up'}
-  <WarmUp />
+{:else if screen.name === 'choose' && store.isBuiltin(screen.routineId)}
+  <ChooseExercises routineId={screen.routineId} />
 {:else}
   <Home />
 {/if}

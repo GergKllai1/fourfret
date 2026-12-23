@@ -98,7 +98,7 @@
     const own = { id, name: name.trim() || 'My exercise', notes }
     store.saveExercise({ ...own, updatedAt: '' })
     const routine = store.routine(routineId)
-    if (!saved && routineId === 'warm-up') store.chooseWarmUp(id, true)
+    if (!saved && routineId === 'warm-up') store.choose(routineId, id, true)
     if (!saved && routine && !store.isBuiltin(routineId)) {
       const item = newItem(crypto.randomUUID(), { kind: 'custom', ...own }, $state.snapshot(store.data.settings))
       store.saveRoutine({ ...routine, items: [...routine.items, item] })
