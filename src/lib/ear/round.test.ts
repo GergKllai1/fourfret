@@ -141,3 +141,17 @@ test('five loops to a round', () => {
   expect(round.number).toBe(5)
   expect(round.firstTry).toBe(5)
 })
+
+test.each([1, LOOPS_PER_ROUND])('restarting after %i loops asks another loop and counts from the start', loops => {
+  const round = new Round('pop', 'easy', first)
+  for (let i = 0; i < loops; i++) {
+    fill(round)
+    round.check()
+    round.next()
+  }
+  const { id } = round.question
+  round.restart()
+  expect(round.question.id).not.toBe(id)
+  expect(states(round)).toEqual(['open', 'open', 'open', 'open'])
+  expect([round.number, round.firstTry, round.finished]).toEqual([1, 0, false])
+})
