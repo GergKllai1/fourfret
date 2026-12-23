@@ -11,8 +11,10 @@
     onbpm: (bpm: number) => void
     onclimb: (climb: Climb | null) => void
     onloops: (loops: number | null) => void
+    /** On short phones, lays the parts out in the two columns of the parent grid. */
+    tight?: boolean
   }
-  let { bpm, climb, loops, onbpm, onclimb, onloops }: Props = $props()
+  let { bpm, climb, loops, onbpm, onclimb, onloops, tight = false }: Props = $props()
 
   let dialog: HTMLDialogElement
   let repeat: ReturnType<typeof setTimeout> | undefined
@@ -47,7 +49,7 @@
 
 <svelte:window onpointerup={release} onpointercancel={release} />
 
-<div class="tempo">
+<div class={['tempo', { tight }]}>
   <button class="round" aria-label="Slower" onpointerdown={() => hold(-1)} onclick={() => step(-1)}>−</button>
   <label>
     <input type="number" inputmode="numeric" min={MIN_BPM} max={MAX_BPM} value={bpm} onchange={typed} aria-label="Tempo" />
@@ -56,7 +58,7 @@
   <button class="round" aria-label="Faster" onpointerdown={() => hold(1)} onclick={() => step(1)}>+</button>
 </div>
 
-<div class="mode">
+<div class={['mode', { tight }]}>
   <div class="switch" role="group" aria-label="Tempo mode">
     <button aria-pressed={!climb} onclick={() => climb && onclimb(null)}>Keep tempo</button>
     <button aria-pressed={!!climb} onclick={() => climb || onclimb({ ...store.data.settings.climb })}>Speed up</button>
@@ -142,6 +144,40 @@
     button.plan {
       padding: 0;
       font-size: 14px;
+    }
+  }
+  @media (max-width: 899px) and (max-height: 720px) {
+    .mode.tight {
+      display: contents;
+    }
+    .tight .switch {
+      grid-column: 1 / -1;
+    }
+    .tempo.tight {
+      gap: 2px;
+    }
+    .tight .round {
+      width: 44px;
+      height: 44px;
+    }
+    .tight label {
+      min-width: 0;
+    }
+    .tight label span {
+      display: none;
+    }
+    .tight input {
+      width: 100%;
+      min-height: 44px;
+      font-size: clamp(28px, 9vw, 34px);
+    }
+    .tight .plan {
+      margin: 0;
+    }
+    .tight button.plan {
+      font-size: 13px;
+      line-height: 1.2;
+      white-space: normal;
     }
   }
   .fields {
