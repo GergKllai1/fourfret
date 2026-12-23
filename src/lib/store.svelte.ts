@@ -1,8 +1,8 @@
-import { BUILTINS, builtins, choicesFor, type Choice } from './builtins'
-import { emptyData, mergeImport, parseData, type Item, type OwnExercise, type Routine, type Settings } from './data'
-import { placeScale, type ScaleExercise } from './music/exercises'
+import { BUILTINS, builtins, choicesFor, newItem, type Choice } from './builtins'
+import { emptyData, mergeImport, parseData, type Climb, type Item, type OwnExercise, type Routine, type Settings } from './data'
+import { placeScale, type Exercise } from './music/exercises'
 import type { Fingering } from './music/routes'
-import { commonKey, type Key } from './routines'
+import { commonKey, commonTempo, type Common, type Key, type Tempo } from './routines'
 
 const KEY = 'fourfret'
 const NOT_SAVED = 'Changes can’t be saved in this browser. Export them to keep them.'
@@ -84,23 +84,35 @@ export function createStore(storage: AppStorage) {
       Object.entries(item).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(original[k as keyof Item])),
     )
 
-  function inKey(exercise: ScaleExercise, { root, scale }: Partial<Key>): ScaleExercise {
-    const moved = { ...exercise, root: root ?? exercise.root, scale: scale ?? exercise.scale }
-    const fits = placeScale(moved, data.settings.maxFret, data.fingerings).exercise.root === moved.root
-    if (!fits) delete moved.fingeringId
-    return moved
+  function inKey(item: Item, key: Partial<Common<Key>>): Item {
+    if (item.exercise.kind !== 'scale') return item
+    const exercise = { ...item.exercise, root: key.root ?? item.exercise.root, scale: key.scale ?? item.exercise.scale }
+    const fits = placeScale(exercise, data.settings.maxFret, data.fingerings).exercise.root === exercise.root
+    if (!fits) delete exercise.fingeringId
+    return { ...item, exercise }
   }
+  function inTempo(item: Item, { bpm, speedUp }: Partial<Common<Tempo>>, usual: Climb | null = null): Item {
+    const climb = speedUp ? (item.climb ?? usual ?? { ...data.settings.climb }) : null
+    return { ...item, bpm: bpm ?? item.bpm, climb: typeof speedUp === 'boolean' ? climb : item.climb }
+  }
+  /** Gives an exercise the key and tempo that the others share. */
+  const matching = (item: Item, others: Item[]): Item =>
+    inKey(inTempo(item, commonTempo(others) ?? {}), commonKey(others) ?? {})
 
-  /** What a ready-made routine can hold. Scales that aren't in it yet are shown in its key. */
+  /** What a ready-made routine can hold. Those that aren't in it yet match the ones that are. */
   function choices(routineId: string): Choice[] {
     const all = choicesFor(routineId, data).map(c => ({ ...c, item: lastUsed(routineId, c.item) }))
-    const key = commonKey(all.filter(c => c.chosen).map(c => c.item))
-    return all.map(choice => {
-      const { item, chosen } = choice
-      if (chosen || !key || item.exercise.kind !== 'scale') return choice
-      const { root, scale } = key
-      return { ...choice, item: { ...item, exercise: inKey(item.exercise, { root: root ?? undefined, scale: scale ?? undefined }) } }
-    })
+    const chosen = all.filter(c => c.chosen).map(c => c.item)
+    return all.map(c => (c.chosen ? c : { ...c, item: matching(c.item, chosen) }))
+  }
+
+  /** The exercises of a routine, with those that could still be added to a ready-made one. */
+  const allItems = (routineId: string): Item[] =>
+    isBuiltin(routineId) ? choices(routineId).map(c => c.item) : findRoutine(routineId)!.items
+
+  function saveRoutine(routine: Routine) {
+    put(data.routines, { ...routine, updatedAt: now() })
+    save()
   }
 
   function withoutFingering<T extends Partial<Item>>(item: T, id: string): T {
@@ -124,15 +136,24 @@ export function createStore(storage: AppStorage) {
     reload() {
       if (notice !== NOT_SAVED) data = load()
     },
-    saveRoutine(routine: Routine) {
-      put(data.routines, { ...routine, updatedAt: now() })
-      save()
+    saveRoutine,
+    /** Adds an exercise at the end of your own routine. */
+    addItem(routineId: string, exercise: Exercise): Item {
+      const routine = findRoutine(routineId)!
+      const item = matching(newItem(crypto.randomUUID(), exercise, $state.snapshot(data.settings)), routine.items)
+      saveRoutine({ ...routine, items: [...routine.items, item] })
+      return item
     },
     updateItem: (routineId: string, item: Item) => updateItems(routineId, [item]),
     /** Moves every scale in a routine to another key. */
     setKey(routineId: string, key: Partial<Key>) {
-      const { items } = findRoutine(routineId)!
-      updateItems(routineId, items.map(i => (i.exercise.kind === 'scale' ? { ...i, exercise: inKey(i.exercise, key) } : i)))
+      updateItems(routineId, allItems(routineId).map(i => inKey(i, key)))
+    },
+    /** Sets every exercise in a routine to another tempo, or makes them all speed up or not. */
+    setTempo(routineId: string, tempo: Partial<Tempo>) {
+      const originals = choicesFor(routineId, data).map(c => c.item)
+      const usual = (id: string) => originals.find(i => i.id === id)?.climb
+      updateItems(routineId, allItems(routineId).map(i => inTempo(i, tempo, usual(i.id))))
     },
     copyRoutine(id: string): Routine {
       const source = $state.snapshot(findRoutine(id)) as Routine
@@ -154,7 +175,7 @@ export function createStore(storage: AppStorage) {
     choose(routineId: string, id: string, chosen: boolean) {
       const all = choices(routineId)
       data.chosen[routineId] = all.filter(c => (c.item.id === id ? chosen : c.chosen)).map(c => c.item.id)
-      // Also those that are out, so the key survives taking out the last scale.
+      // Also those that are out, so the key and tempo survive taking out the last one.
       updateItems(routineId, all.map(c => c.item))
     },
     /** Also updates the routines that use it. */

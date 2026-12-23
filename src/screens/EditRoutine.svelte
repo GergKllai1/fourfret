@@ -4,11 +4,10 @@
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import TempoControls from '../components/TempoControls.svelte'
   import Volume from '../components/Volume.svelte'
-  import { newItem, NEW_EXERCISES } from '../lib/builtins'
+  import { NEW_EXERCISES } from '../lib/builtins'
   import type { Item, Routine } from '../lib/data'
   import { buildLoop, exerciseTitle } from '../lib/music/exercises'
   import { go, href, open } from '../lib/router.svelte'
-  import { commonKey } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
   let { routineId }: { routineId: string } = $props()
@@ -28,15 +27,8 @@
     }
     const own = $state.snapshot(store.data.exercises).find(e => e.id === value)
     const exercise = own ? { kind: 'custom' as const, id: own.id, name: own.name, notes: own.notes } : NEW_EXERCISES[Number(value)]
-    const item = newItem(crypto.randomUUID(), exercise, $state.snapshot(store.data.settings))
-    const key = commonKey(routine.items)
-    if (item.exercise.kind === 'scale' && key) {
-      item.exercise.root = key.root ?? item.exercise.root
-      item.exercise.scale = key.scale ?? item.exercise.scale
-    }
     event.currentTarget.value = ''
-    opened = item.id
-    save({ items: [...routine.items, item] })
+    opened = store.addItem(routineId, exercise).id
   }
   // The browser's own toggling would forget which one is open when the list changes.
   function toggle(event: Event, id: string) {

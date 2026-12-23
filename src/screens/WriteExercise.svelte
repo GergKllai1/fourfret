@@ -10,7 +10,6 @@
   import Fretboard from '../components/Fretboard.svelte'
   import Tab from '../components/Tab.svelte'
   import Volume from '../components/Volume.svelte'
-  import { newItem } from '../lib/builtins'
   import { buildLoop, TICKS_PER_BAR, type Exercise } from '../lib/music/exercises'
   import { LENGTHS, MAX_NOTES, parseTab } from '../lib/music/tab'
   import { player } from '../lib/player/player.svelte'
@@ -97,12 +96,8 @@
     const id = saved?.id ?? crypto.randomUUID()
     const own = { id, name: name.trim() || 'My exercise', notes }
     store.saveExercise({ ...own, updatedAt: '' })
-    const routine = store.routine(routineId)
     if (!saved && routineId === 'warm-up') store.choose(routineId, id, true)
-    if (!saved && routine && !store.isBuiltin(routineId)) {
-      const item = newItem(crypto.randomUUID(), { kind: 'custom', ...own }, $state.snapshot(store.data.settings))
-      store.saveRoutine({ ...routine, items: [...routine.items, item] })
-    }
+    if (!saved && store.routine(routineId) && !store.isBuiltin(routineId)) store.addItem(routineId, { kind: 'custom', ...own })
     close()
   }
   function deleteSaved() {

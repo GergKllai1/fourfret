@@ -1,18 +1,14 @@
 <script lang="ts">
+  import BpmInput from '../components/BpmInput.svelte'
   import ClimbFields from '../components/ClimbFields.svelte'
   import Volume from '../components/Volume.svelte'
-  import { FRET_COUNTS, MAX_BPM, MIN_BPM, type Settings } from '../lib/data'
+  import { FRET_COUNTS, type Settings } from '../lib/data'
   import { href } from '../lib/router.svelte'
   import { store } from '../lib/store.svelte'
 
   const settings = $derived(store.data.settings)
   let importMessage = $state('')
 
-  function setBpm(event: Event & { currentTarget: HTMLInputElement }) {
-    const value = Math.round(event.currentTarget.valueAsNumber)
-    if (!Number.isNaN(value)) store.updateSettings({ bpm: Math.min(MAX_BPM, Math.max(MIN_BPM, value)) })
-    event.currentTarget.value = String(settings.bpm)
-  }
   function exportFile() {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([store.exportJson()], { type: 'application/json' }))
@@ -51,10 +47,13 @@
 
   <section class="card">
     <h2>Starting tempo</h2>
-    <p>For new exercises, and for the ready-made ones where you haven’t changed the tempo yourself.</p>
+    <p>
+      For new exercises, and wherever you haven’t changed the tempo yourself. To change a whole routine, use its Tempo on
+      the home screen.
+    </p>
     <label>
       Start at (BPM)
-      <input type="number" inputmode="numeric" min={MIN_BPM} max={MAX_BPM} value={settings.bpm} onchange={setBpm} />
+      <BpmInput label="Start at (BPM)" value={settings.bpm} onchange={bpm => store.updateSettings({ bpm })} />
     </label>
     <label>
       Normally
@@ -68,7 +67,7 @@
     </label>
     <h3>When speeding up</h3>
     <ClimbFields climb={settings.climb} onchange={climb => store.updateSettings({ climb })} />
-    <p class="dim">The warm-up stays slow: it starts at 60 BPM at most and keeps its tempo.</p>
+    <p class="dim">The warm-up starts at 60 BPM at most and keeps its tempo, until you change that on the home screen.</p>
   </section>
 
   <section class="card">
@@ -113,9 +112,6 @@
     grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
     align-items: center;
     gap: 12px;
-  }
-  input[type='number'] {
-    min-width: 0;
   }
   .files {
     display: flex;

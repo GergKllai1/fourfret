@@ -4,17 +4,19 @@
 </script>
 
 <script lang="ts">
+  import BpmInput from '../components/BpmInput.svelte'
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import Volume from '../components/Volume.svelte'
   import { BUILTINS } from '../lib/builtins'
   import type { Routine } from '../lib/data'
   import { noteNames, SCALES, type ScaleId } from '../lib/music/scales'
   import { go, href, open } from '../lib/router.svelte'
-  import { commonKey, itemSeconds, lengthText } from '../lib/routines'
+  import { commonKey, commonTempo, itemSeconds, lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
   const routine = $derived(store.routine(selected) ?? store.routines[0])
   const key = $derived(commonKey(routine.items))
+  const tempo = $derived(commonTempo(routine.items))
   const length = (r: Routine) =>
     lengthText(r.items.map(item => itemSeconds(item, store.data.settings.maxFret, store.data.fingerings)))
 
@@ -57,28 +59,41 @@
         <button class="link" onclick={() => edit(routine.id)}>Edit</button>
       {/if}
     </div>
-    {#if key}
-      <div class="key">
-        <span>Key</span>
+    {#if tempo}
+      <div class="common">
+        {#if key}
+          <span>Key</span>
+          <select
+            aria-label="Key of the whole routine"
+            value={key.root ?? ''}
+            onchange={e => store.setKey(routine.id, { root: Number(e.currentTarget.value) })}
+          >
+            {#if key.root === null}<option value="" disabled>Mixed</option>{/if}
+            {#each { length: 12 }, root (root)}
+              <option value={root}>{noteNames(root, key.scale ?? 'major')[0]}</option>
+            {/each}
+          </select>
+          <select
+            aria-label="Scale of the whole routine"
+            value={key.scale ?? ''}
+            onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
+          >
+            {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
+            {#each SCALES as { id, label } (id)}
+              <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+            {/each}
+          </select>
+        {/if}
+        <span>Tempo</span>
+        <BpmInput label="Tempo of the whole routine" value={tempo.bpm} onchange={bpm => store.setTempo(routine.id, { bpm })} />
         <select
-          aria-label="Key of the whole routine"
-          value={key.root ?? ''}
-          onchange={e => store.setKey(routine.id, { root: Number(e.currentTarget.value) })}
+          aria-label="Tempo mode of the whole routine"
+          value={tempo.speedUp === null ? '' : tempo.speedUp ? 'up' : 'keep'}
+          onchange={e => store.setTempo(routine.id, { speedUp: e.currentTarget.value === 'up' })}
         >
-          {#if key.root === null}<option value="" disabled>Mixed</option>{/if}
-          {#each { length: 12 }, root (root)}
-            <option value={root}>{noteNames(root, key.scale ?? 'major')[0]}</option>
-          {/each}
-        </select>
-        <select
-          aria-label="Scale of the whole routine"
-          value={key.scale ?? ''}
-          onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
-        >
-          {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
-          {#each SCALES as { id, label } (id)}
-            <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
-          {/each}
+          {#if tempo.speedUp === null}<option value="" disabled>Mixed</option>{/if}
+          <option value="keep">Keep tempo</option>
+          <option value="up">Speed up</option>
         </select>
       </div>
     {/if}
@@ -139,16 +154,16 @@
     align-items: center;
     gap: 14px;
   }
-  .key {
+  .common {
     display: grid;
     grid-template-columns: auto 90px minmax(0, 260px);
     justify-content: start;
     align-items: center;
-    gap: 10px;
+    gap: 8px 10px;
     margin: 2px 0 12px;
     font-weight: 600;
   }
-  .key select {
+  .common select {
     min-width: 0;
   }
   h1 {
