@@ -17,8 +17,6 @@
   let { routineId, item: index }: { routineId: string; item: number } = $props()
 
   const wide = new MediaQuery('min-width: 900px')
-  /** Too low for the fretboard and the tab together: the tab shows until playing starts. */
-  const short = new MediaQuery('max-height: 660px')
   let showTab = $state(true)
   let finished = $state(false)
 
@@ -39,8 +37,6 @@
   })
   const note = $derived(player.playing ? loop.notes[player.index] : null)
   const current = $derived(note?.rest ? null : note)
-  const tabShown = $derived(wide.current || (showTab && !(short.current && player.playing)))
-  const neckShown = $derived(wide.current || !short.current || !tabShown)
   const hurts = $derived(loop.exercise.kind === 'chromatic' || loop.exercise.kind === 'spider')
   const key = $derived(loop.exercise.kind === 'scale' ? loop.exercise : null)
 
@@ -122,7 +118,7 @@
   <nav>
     <a class="link" href={href({ name: 'home' })}>{routine.name}</a>
     <div>
-      {#if !wide.current && !(short.current && player.playing)}
+      {#if !wide.current}
         <button class="link" onclick={() => (showTab = !showTab)}>{showTab ? 'Hide tab' : 'Show tab'}</button>
       {/if}
       <Volume />
@@ -156,10 +152,8 @@
   </header>
 
   <section class="view">
-    {#if neckShown}
-      <div class="neck"><Fretboard shape={loop.shape} {current} {key} maxFret={settings.maxFret} /></div>
-    {/if}
-    {#if tabShown}
+    <div class="neck"><Fretboard shape={loop.shape} {current} {key} maxFret={settings.maxFret} /></div>
+    {#if wide.current || showTab}
       <div class="tab"><Tab
           notes={loop.notes}
           index={player.playing ? player.index : -1}
@@ -177,6 +171,7 @@
       onbpm={setBpm}
       onclimb={setClimb}
       onloops={setLoops}
+      tight
     />
     <div class="actions">
       <button
@@ -313,6 +308,38 @@
   }
   .message {
     text-align: center;
+  }
+
+  /* Leaves room for both the fretboard and the tab. */
+  @media (max-width: 899px) and (max-height: 720px) {
+    header {
+      padding-bottom: 4px;
+    }
+    header :global(.heading p:not(:has(a))) {
+      display: none;
+    }
+    li a {
+      padding: 8px 0;
+    }
+    .tab {
+      padding: 4px 16px;
+    }
+    .controls {
+      grid-template-columns: minmax(148px, 1fr) 1fr;
+      grid-auto-flow: dense;
+      gap: 6px 12px;
+      padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+    }
+    .actions,
+    .message {
+      grid-column: 1 / -1;
+    }
+    .actions button {
+      min-height: 52px;
+    }
+    .message {
+      font-size: 14px;
+    }
   }
 
   .wide nav,
