@@ -12,7 +12,7 @@ const chromatic = (order: [number, number, number, number], subdivision: Subdivi
   kind: 'chromatic', order, startFret: 5, subdivision,
 })
 const openStrings = (subdivision: Subdivision = 'eighths'): Exercise => ({ kind: 'openStrings', subdivision })
-const stringCrossing: Exercise = { kind: 'stringCrossing', subdivision: 'eighths' }
+const stringCrossing: Exercise = { kind: 'stringCrossing', subdivision: 'quarters' }
 
 /** Two notes per string up and back, once with each pair of fingers. */
 const pairs = (fingers: [number, number][]): TabNote[] =>
@@ -34,7 +34,7 @@ export interface Suggestion {
 /** From easy to demanding. Fretting drills start at fret 5, where the stretch is smaller. */
 export const WARM_UPS: Suggestion[] = [
   { id: 'open-strings', group: 'Plucking hand', exercise: openStrings(), loops: 4, standard: true },
-  { id: 'string-crossing', group: 'Plucking hand', exercise: stringCrossing, standard: true },
+  { id: 'string-crossing', group: 'Plucking hand', exercise: stringCrossing, loops: 10, standard: true },
   { id: 'drill-1234', group: 'Fretting hand', exercise: chromatic([1, 2, 3, 4]), standard: true },
   { id: 'drill-1324', group: 'Fretting hand', exercise: chromatic([1, 3, 2, 4]) },
   { id: 'drill-4321', group: 'Fretting hand', exercise: chromatic([4, 3, 2, 1]) },
