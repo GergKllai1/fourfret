@@ -128,7 +128,7 @@
       <button onclick={() => paste.showModal()}>Paste a tab</button>
     </div>
     <p aria-live="polite">{player.failed ? 'The sound couldn’t start. Tap Listen again.' : message}</p>
-    <Tab {notes} index={shown} rhythm onselect={i => (player.stop(), (selected = i))} />
+    <Tab {notes} index={shown} onselect={i => (player.stop(), (selected = i))} />
     <div class="tools">
       <select aria-label="Length" value={note?.ticks ?? length} onchange={e => setLength(Number(e.currentTarget.value))}>
         {#each LENGTHS as { ticks, label } (ticks)}<option value={ticks}>{label}</option>{/each}

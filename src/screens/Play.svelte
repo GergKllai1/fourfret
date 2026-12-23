@@ -9,7 +9,7 @@
   import Volume from '../components/Volume.svelte'
   import { readyMade } from '../lib/builtins'
   import { clampBpm, type Item } from '../lib/data'
-  import { exerciseTitle, isUneven, type Exercise } from '../lib/music/exercises'
+  import { exerciseTitle, type Exercise } from '../lib/music/exercises'
   import { player } from '../lib/player/player.svelte'
   import { go, href, takeStart } from '../lib/router.svelte'
   import { lengthText } from '../lib/routines'
@@ -158,7 +158,6 @@
       <div class="tab"><Tab
           notes={loop.notes}
           index={player.playing ? player.index : -1}
-          rhythm={loop.exercise.kind === 'custom' || isUneven(loop.exercise.subdivision)}
           compact={!wide.current}
         /></div>
     {/if}
