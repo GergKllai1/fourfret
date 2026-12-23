@@ -17,7 +17,9 @@
   let { routineId, item: index }: { routineId: string; item: number } = $props()
 
   const wide = new MediaQuery('min-width: 900px')
-  let showTab = $state(false)
+  /** Too low for the fretboard and the tab together: the tab shows until playing starts. */
+  const short = new MediaQuery('max-height: 660px')
+  let showTab = $state(true)
   let finished = $state(false)
 
   // Saving re-creates the screen object, so compare the place itself.
@@ -37,6 +39,8 @@
   })
   const note = $derived(player.playing ? loop.notes[player.index] : null)
   const current = $derived(note?.rest ? null : note)
+  const tabShown = $derived(wide.current || (showTab && !(short.current && player.playing)))
+  const neckShown = $derived(wide.current || !short.current || !tabShown)
   const hurts = $derived(loop.exercise.kind === 'chromatic' || loop.exercise.kind === 'spider')
   const key = $derived(loop.exercise.kind === 'scale' ? loop.exercise : null)
 
@@ -118,8 +122,8 @@
   <nav>
     <a class="link" href={href({ name: 'home' })}>{routine.name}</a>
     <div>
-      {#if !wide.current}
-        <button class="link" onclick={() => (showTab = !showTab)}>{showTab ? 'Show fretboard' : 'Show tab'}</button>
+      {#if !wide.current && !(short.current && player.playing)}
+        <button class="link" onclick={() => (showTab = !showTab)}>{showTab ? 'Hide tab' : 'Show tab'}</button>
       {/if}
       <Volume />
     </div>
@@ -152,14 +156,15 @@
   </header>
 
   <section class="view">
-    {#if wide.current || !showTab}
-      <Fretboard shape={loop.shape} {current} {key} maxFret={settings.maxFret} />
+    {#if neckShown}
+      <div class="neck"><Fretboard shape={loop.shape} {current} {key} maxFret={settings.maxFret} /></div>
     {/if}
-    {#if wide.current || showTab}
+    {#if tabShown}
       <div class="tab"><Tab
           notes={loop.notes}
           index={player.playing ? player.index : -1}
           rhythm={loop.exercise.kind === 'custom'}
+          compact={!wide.current}
         /></div>
     {/if}
   </section>
@@ -174,9 +179,19 @@
       onloops={setLoops}
     />
     <div class="actions">
+      <button
+        class="toggle"
+        aria-label="Count-in"
+        aria-pressed={settings.countIn}
+        disabled={player.playing}
+        onclick={() => store.updateSettings({ countIn: !settings.countIn })}
+      >
+        <span>Count-in</span>
+        <small>{settings.countIn ? 'On' : 'Off'}</small>
+      </button>
       {#if item.climb}
         <button
-          class="hold"
+          class="toggle"
           aria-pressed={player.held}
           disabled={!player.playing}
           onclick={() => player.setHeld(!player.held)}
@@ -252,6 +267,10 @@
     justify-content: center;
     background: var(--card);
   }
+  .neck {
+    flex: 1;
+    min-height: 0;
+  }
   .tab {
     padding: 8px 16px;
   }
@@ -264,25 +283,28 @@
   }
   .actions {
     display: flex;
-    gap: 12px;
+    gap: 8px;
   }
   .actions button {
     flex: 1;
     min-height: 58px;
+    padding: 0 4px;
     border-radius: 29px;
+    white-space: nowrap;
+    flex-direction: column;
     font-weight: 700;
+    line-height: 1.2;
   }
   .actions .primary {
     flex: 1.8;
-    flex-direction: column;
-    line-height: 1.2;
   }
   small {
     font-size: 14px;
+    white-space: normal;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
-  .hold[aria-pressed='true'] {
+  .toggle[aria-pressed='true'] {
     background: var(--ink);
     color: var(--card);
   }
