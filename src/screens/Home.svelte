@@ -18,7 +18,7 @@
   const items = $derived(routine?.items ?? [])
   const rhythms = $derived(routineId && readyMade(routineId)?.rhythms)
   const rhythm = $derived(commonRhythm(items))
-  const key = $derived(rhythms ? null : commonKey(items))
+  const key = $derived(commonKey(items))
   const tempo = $derived(commonTempo(items))
   const climb = $derived(commonClimb(items))
 
@@ -99,18 +99,6 @@
       </div>
       {#if tempo}
         <div class="common">
-          {#if rhythms}
-            <span>Rhythm</span>
-            <select
-              class="rhythm"
-              aria-label="Rhythm of the whole routine"
-              value={rhythm ?? ''}
-              onchange={e => store.setRhythm(routine.id, e.currentTarget.value as Subdivision)}
-            >
-              {#if rhythm === null}<option value="" disabled>Mixed</option>{/if}
-              {#each rhythms as id (id)}<option value={id}>{RHYTHMS[id].label}</option>{/each}
-            </select>
-          {/if}
           {#if key}
             <span>Key</span>
             <select
@@ -135,6 +123,18 @@
                 {/each}
               </select>
             {/if}
+          {/if}
+          {#if rhythms}
+            <span>Rhythm</span>
+            <select
+              class="rhythm"
+              aria-label="Rhythm of the whole routine"
+              value={rhythm ?? ''}
+              onchange={e => store.setRhythm(routine.id, e.currentTarget.value as Subdivision)}
+            >
+              {#if rhythm === null}<option value="" disabled>Mixed</option>{/if}
+              {#each rhythms as id (id)}<option value={id}>{RHYTHMS[id].label}</option>{/each}
+            </select>
           {/if}
           <span>Tempo</span>
           <BpmInput label="Tempo of the whole routine" value={tempo.bpm} onchange={bpm => store.setTempo(routine.id, { bpm })} />

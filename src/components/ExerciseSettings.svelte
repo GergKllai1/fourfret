@@ -46,7 +46,7 @@
   )
   const hasRange = $derived(!!button || (store.isBuiltin(routineId) && !readyMade(routineId)?.fixedShape))
   const fixedScale = $derived(!!readyMade(routineId)?.fixedScale)
-  const rhythms = $derived(readyMade(routineId)?.rhythms ?? (Object.keys(RHYTHMS) as Subdivision[]))
+  const fixedRhythm = $derived(!!readyMade(routineId)?.rhythms)
   const title = $derived(exerciseTitle(exercise))
   const maxFret = $derived(store.data.settings.maxFret)
   const fingerings = $derived(
@@ -101,7 +101,7 @@
     <h2>{title.title}</h2>
     <div class="fields">
       {#if exercise.kind === 'scale'}
-        {#if !fixedScale}
+        {#if !store.isBuiltin(routineId)}
           <label>
             Scale
             <select value={exercise.scale} onchange={e => change({ scale: e.currentTarget.value as ScaleId })}>
@@ -110,15 +110,15 @@
               {/each}
             </select>
           </label>
+          <label>
+            Root
+            <select value={exercise.root} onchange={e => change({ root: Number(e.currentTarget.value) })}>
+              {#each Array.from({ length: 12 }, (_, i) => i) as root (root)}
+                <option value={root} disabled={!roots.includes(root)}>{noteNames(root, exercise.scale)[0]}</option>
+              {/each}
+            </select>
+          </label>
         {/if}
-        <label>
-          Root
-          <select value={exercise.root} onchange={e => change({ root: Number(e.currentTarget.value) })}>
-            {#each Array.from({ length: 12 }, (_, i) => i) as root (root)}
-              <option value={root} disabled={!roots.includes(root)}>{noteNames(root, exercise.scale)[0]}</option>
-            {/each}
-          </select>
-        </label>
         {#if hasRange}
           <label>
             Range
@@ -191,15 +191,17 @@
           </select>
         </label>
       {/if}
-      <label>
-        Rhythm
-        <select
-          value={exercise.subdivision}
-          onchange={e => onchange({ ...exercise, subdivision: e.currentTarget.value as Subdivision })}
-        >
-          {#each rhythms as id (id)}<option value={id}>{RHYTHMS[id].label}</option>{/each}
-        </select>
-      </label>
+      {#if !fixedRhythm}
+        <label>
+          Rhythm
+          <select
+            value={exercise.subdivision}
+            onchange={e => onchange({ ...exercise, subdivision: e.currentTarget.value as Subdivision })}
+          >
+            {#each Object.entries(RHYTHMS) as [id, { label }] (id)}<option value={id}>{label}</option>{/each}
+          </select>
+        </label>
+      {/if}
       {#if exercise.kind !== 'openStrings'}
         <label>
           Each note
@@ -212,6 +214,13 @@
             <option value="bar">One bar</option>
           </select>
         </label>
+      {/if}
+      {#if store.isBuiltin(routineId) && (exercise.kind === 'scale' || fixedRhythm)}
+        <p class="dim">
+          {#if exercise.kind !== 'scale'}The rhythm is{:else if fixedRhythm}The key and rhythm are{:else}The key is{/if}
+          set for the whole routine.
+          <a href={href({ name: 'routine', routineId })}>Change {exercise.kind === 'scale' && fixedRhythm ? 'them' : 'it'} there</a>.
+        </p>
       {/if}
       {#if exercise.kind === 'scale' && !hasRange}
         <p class="dim">
