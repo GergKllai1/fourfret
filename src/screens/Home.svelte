@@ -277,6 +277,27 @@
   .tile span {
     font-size: 15px;
   }
+  @media (max-width: 899px) {
+    h1 a {
+      font-size: 36px;
+    }
+    h1 img {
+      height: 40px;
+    }
+    .intro h2 {
+      font-size: 28px;
+    }
+    .tile {
+      min-height: 60px;
+      padding: 9px 16px;
+    }
+    .tile strong {
+      font-size: 17px;
+    }
+    .tile span {
+      font-size: 14px;
+    }
+  }
   .tile[aria-current] {
     background: var(--action);
     color: var(--on-action);

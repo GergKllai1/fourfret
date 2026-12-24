@@ -129,6 +129,12 @@
   select {
     width: 100%;
   }
+  @media (max-width: 899px) {
+    input {
+      min-height: 42px;
+      font-size: 38px;
+    }
+  }
   @media (max-width: 899px) and (max-height: 720px) {
     .mode.tight {
       display: contents;
@@ -140,8 +146,8 @@
       gap: 2px;
     }
     .tight .round {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
     }
     .tight label {
       min-width: 0;
@@ -151,7 +157,6 @@
     }
     .tight input {
       width: 100%;
-      min-height: 44px;
       font-size: clamp(28px, 9vw, 34px);
     }
     .tight :global(button.plan) {
