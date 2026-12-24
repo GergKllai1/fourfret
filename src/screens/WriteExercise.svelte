@@ -51,7 +51,11 @@
     void [shown, notes]
     for (const spot of editor.querySelectorAll('.on, .now')) spot.scrollIntoView({ inline: 'nearest', block: 'nearest' })
   })
-  onDestroy(player.stop)
+  let done = false
+  onDestroy(() => {
+    player.stop()
+    if (done) draft = null
+  })
 
   function insert(...added: TabNote[]) {
     player.stop()
@@ -92,7 +96,7 @@
 
   function leave() {
     if (history.length > 1) history.back()
-    else go({ name: 'home' }, { replace: true })
+    else go({ name: 'routine', routineId }, { replace: true })
   }
   function save() {
     const id = saved?.id ?? crypto.randomUUID()
@@ -107,11 +111,9 @@
     store.deleteExercise(saved!.id)
     close()
   }
-  async function close() {
-    // Let the draft effect run first, or it would bring the draft back.
-    await Promise.resolve()
+  function close() {
+    done = true
     leave()
-    addEventListener('hashchange', () => (draft = null), { once: true })
   }
 </script>
 
