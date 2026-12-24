@@ -78,11 +78,13 @@ export function createPlayer(
   const guitar = once(loadChords)
   let run: Run | null = null
   let attempt = 0
+  let plucks = 0
   let wakeLock: WakeLockSentinel | null = null
   let volumes = { notes: 0.7, clicks: 0.7 }
 
   function stop() {
     attempt++
+    plucks++
     if (run) {
       clearInterval(run.timer)
       cancelAnimationFrame(run.frame)
@@ -224,6 +226,21 @@ export function createPlayer(
     run.frame = requestAnimationFrame(show)
   }
 
+  /** Sounds one bass note. Call this straight from a tap. */
+  async function pluck(string: number, fret: number) {
+    const current = ++plucks
+    try {
+      const { context, sounds } = await prepare(bass)
+      if (current !== plucks) return
+      const out = context.createGain()
+      out.gain.value = volumes.notes
+      out.connect(context.destination)
+      playRecording(context, out, sounds, OPEN_STRINGS[string] + fret, context.currentTime, 1.5)
+    } catch {
+      // The next tap tries again.
+    }
+  }
+
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && playing) stop()
@@ -243,6 +260,7 @@ export function createPlayer(
     get failed() { return failed },
     prepare: () => void prepare(bass).catch(() => {}),
     play,
+    pluck,
     stop,
     setBpm(value: number) {
       bpm = value
