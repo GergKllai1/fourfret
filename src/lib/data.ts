@@ -56,6 +56,8 @@ export interface AppData {
   settings: Settings
   /** What was changed in the items of built-in routines, by `routineId/itemId`. */
   lastUsed: Record<string, Partial<Item>>
+  /** Id of the routine played last. */
+  lastRoutine?: string
 }
 
 export const MIN_BPM = 40
@@ -197,7 +199,8 @@ const isAppData = (v: unknown): v is AppData =>
   haveUniqueIds(v.fingerings) &&
   isSettings(v.settings) &&
   isObject(v.lastUsed) &&
-  Object.values(v.lastUsed).every(isItemChange)
+  Object.values(v.lastUsed).every(isItemChange) &&
+  (v.lastRoutine === undefined || isText(v.lastRoutine))
 
 /** Reads what older versions saved. Exercises used to end after a number of minutes, and settings held a tempo. */
 function upgrade(data: any) {
@@ -239,4 +242,5 @@ export const mergeImport = (current: AppData, imported: AppData): AppData => ({
   routines: mergeById(current.routines, imported.routines),
   exercises: mergeById(current.exercises, imported.exercises),
   fingerings: mergeById(current.fingerings, imported.fingerings),
+  lastRoutine: imported.lastRoutine ?? current.lastRoutine,
 })

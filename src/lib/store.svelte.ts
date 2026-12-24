@@ -150,6 +150,15 @@ export function createStore(storage: AppStorage) {
     get data() { return data },
     get notice() { return notice },
     get routines() { return allRoutines() },
+    /** The routine played last, or Warm-up when that one is gone or empty. Undefined when both are. */
+    get lastRoutine() {
+      return [data.lastRoutine, 'warm-up'].map(id => (id ? findRoutine(id) : undefined)).find(r => r?.items.length)
+    },
+    played(routineId: string) {
+      if (data.lastRoutine === routineId) return
+      data.lastRoutine = routineId
+      save()
+    },
     routine: findRoutine,
     isBuiltin,
     choices,
