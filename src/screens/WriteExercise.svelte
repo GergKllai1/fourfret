@@ -229,7 +229,7 @@
     border-radius: 14px;
     background: var(--soft);
     color: inherit;
-    font: 14px/1.4 ui-monospace, monospace;
+    font: 16px/1.4 ui-monospace, monospace;
     white-space: pre;
     overflow-x: auto;
   }
