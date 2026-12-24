@@ -155,7 +155,7 @@ export function placeScale(
 const patternFor = ({ scale, range, pattern }: ScaleExercise): Pattern =>
   availablePatterns(scale, range).some(p => p.id === pattern) ? pattern : 'straight'
 
-/** Applies a change and corrects the settings that no longer go with it. */
+/** Applies a change and corrects the settings that no longer go with it, except for a root that doesn't fit the neck. */
 export function changeScale(
   exercise: ScaleExercise,
   change: Partial<ScaleExercise>,
@@ -163,7 +163,7 @@ export function changeScale(
   fingerings: Fingering[],
 ): ScaleExercise {
   const { exercise: next } = placeScale({ ...exercise, ...change }, maxFret, fingerings)
-  return { ...next, pattern: patternFor(next) }
+  return { ...next, root: change.root ?? exercise.root, pattern: patternFor(next) }
 }
 
 function scaleLoop(wanted: ScaleExercise, maxFret: number, fingerings: Fingering[]): Loop {

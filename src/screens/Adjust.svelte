@@ -16,6 +16,8 @@
   const place = (exercise: ScaleExercise) => placeScale(exercise, maxFret, store.data.fingerings)
   // App only opens this screen for scales.
   // svelte-ignore state_referenced_locally
+  const { root } = item.exercise as ScaleExercise
+  // svelte-ignore state_referenced_locally
   const start = place(item.exercise as ScaleExercise)
   const { exercise } = start
   const saved = store.data.fingerings.find(f => f.id === exercise.fingeringId)
@@ -47,7 +49,7 @@
     const fingering = toFingering(notes, placed, exercise, name.trim() || `My ${title}`, saved?.id)
     store.saveFingering(fingering)
     const target = store.isBuiltin(routineId) ? store.copyRoutine(routineId) : store.routine(routineId)!
-    const changed = { ...target.items[index], exercise: { ...exercise, fingeringId: fingering.id } }
+    const changed = { ...target.items[index], exercise: { ...exercise, root, fingeringId: fingering.id } }
     store.updateItem(target.id, changed)
     go({ name: 'play', routineId: target.id, item: index }, { replace: true })
   }

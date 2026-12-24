@@ -235,6 +235,14 @@ test('changing a scale exercise keeps only settings that still make sense', () =
   expect(changeScale(three, { range: 'oneOctave' }, 20, []).route).toBe('standard')
 })
 
+test('changing a setting keeps a key that does not fit the neck', () => {
+  const start: ScaleExercise = { ...g, root: 3, scale: 'minorPentatonic', range: 'twoOctaves' }
+  expect(buildLoop(start, 20, []).exercise).toMatchObject({ root: 4 })
+  expect(changeScale(start, { direction: 'down' }, 20, [])).toEqual({ ...start, direction: 'down' })
+  expect(changeScale({ ...start, range: 'oneOctave' }, { range: 'twoOctaves' }, 20, [])).toEqual(start)
+  expect(changeScale(start, { root: 5 }, 20, [])).toEqual({ ...start, root: 5 })
+})
+
 test('a fingering too short for its pattern plays straight', () => {
   const short: Fingering = {
     id: 'short', name: '', updatedAt: '', scale: 'major', range: 'oneOctave', route: 'standard', rootString: 0,
