@@ -183,7 +183,7 @@
           </select>
         </label>
       {/if}
-      {#if exercise.kind === 'chromatic' || exercise.kind === 'spider'}
+      {#if exercise.kind === 'chromatic' || exercise.kind === 'spider' || exercise.kind === 'zigzag'}
         <label>
           Starting fret
           <select value={exercise.startFret} onchange={e => onchange({ ...exercise, startFret: Number(e.currentTarget.value) })}>

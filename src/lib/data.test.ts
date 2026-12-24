@@ -18,6 +18,7 @@ const routine: Routine = {
     { ...item, id: 'i4', exercise: { kind: 'openStrings', subdivision: 'sixteenths' } },
     { ...item, id: 'i5', exercise: { kind: 'stringCrossing', subdivision: 'eighths' } },
     { ...item, id: 'i6', exercise: { kind: 'custom', id: 'c1', name: 'My tab', notes: [{ string: 3, fret: 2, ticks: 4 }] } },
+    { ...item, id: 'i7', exercise: { kind: 'zigzag', startFret: 5, subdivision: 'eighths', stay: 'beat' } },
   ],
 }
 const fingering: Fingering = {
@@ -58,6 +59,7 @@ test.each<[string, unknown]>([
   ['an unknown root', withExercise({ root: 12 })],
   ['a repeated finger', withItem({ exercise: { kind: 'chromatic', order: [1, 1, 2, 3], startFret: 5, subdivision: 'eighths' } })],
   ['a start fret off the nut', withItem({ exercise: { kind: 'spider', startFret: 0, subdivision: 'eighths' } })],
+  ['a zigzag from the open string', withItem({ exercise: { kind: 'zigzag', startFret: 0, subdivision: 'eighths' } })],
   ['a fingering outside its scale', withFingering({ notes: [{ string: 0, offset: 1, finger: 1 }, { string: 0, offset: 2, finger: 1 }] })],
   ['a fifth string', withFingering({ notes: [{ string: 4, offset: 0, finger: 1 }, { string: 0, offset: 2, finger: 1 }] })],
   ['a fingering with one note', withFingering({ notes: [{ string: 0, offset: 0, finger: 1 }] })],
@@ -115,6 +117,15 @@ test('reads data from before own exercises and choices', () => {
   expect(parseData(JSON.stringify(before))).toEqual({ ...full(), exercises: [], chosen: {} })
   expect(parseData(JSON.stringify({ ...before, warmUp: null }))).toMatchObject({ chosen: {} })
   expect(parseData(JSON.stringify({ ...before, warmUp: ['spider'] }))!.chosen).toEqual({ 'warm-up': ['spider'] })
+})
+
+test('an own routine keeps the zigzag saved before it could be moved', () => {
+  const old: Exercise = {
+    kind: 'custom', id: 'zigzag', name: 'Zigzag', about: 'Open string, then frets 1 to 4 with one finger each, on every string and back.',
+    notes: [{ string: 0, fret: 0, finger: 0, ticks: 6 }, { string: 0, fret: 2, finger: 2, ticks: 6 }],
+  }
+  const saved = { ...full(), routines: [{ ...routine, items: [{ ...item, exercise: old }] }] }
+  expect(parseData(JSON.stringify(saved))).toEqual(saved)
 })
 
 test('built-in routines are valid', () => {

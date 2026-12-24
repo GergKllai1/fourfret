@@ -21,6 +21,7 @@ export type Exercise =
   | ScaleExercise
   | { kind: 'chromatic'; order: [number, number, number, number]; startFret: number; subdivision: Subdivision; stay?: Stay }
   | { kind: 'spider'; startFret: number; subdivision: Subdivision; stay?: Stay }
+  | { kind: 'zigzag'; startFret: number; subdivision: Subdivision; stay?: Stay }
   | { kind: 'openStrings'; subdivision: Subdivision }
   | { kind: 'stringCrossing'; subdivision: Subdivision; stay?: Stay }
   | { kind: 'custom'; id: string; name: string; about?: string; notes: TabNote[] }
@@ -195,6 +196,9 @@ function customLoop(exercise: Extract<Exercise, { kind: 'custom' }>): Loop {
   return { exercise, shape: [...spots.values()], notes }
 }
 
+/** The fingers on one string, 0 being the open string. */
+const ZIGZAG = [0, 2, 1, 3, 2, 4, 3, 2]
+
 export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Fingering[]): Loop {
   if (exercise.kind === 'scale') return scaleLoop(exercise, maxFret, fingerings)
   if (exercise.kind === 'custom') return customLoop(exercise)
@@ -215,11 +219,16 @@ export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Finge
   }
 
   const startFret = Math.min(exercise.startFret, maxFret - 3)
-  const note = (string: number, finger: number) => ({ string, fret: startFret + finger - 1, finger })
+  const note = (string: number, finger: number) => ({ string, fret: finger && startFret + finger - 1, finger })
   const shape = strings.flatMap(string => [1, 2, 3, 4].map(finger => note(string, finger)))
   if (exercise.kind === 'spider') {
     const notes = [...strings.map(s => note(s, s + 1)), ...strings.map(s => note(3 - s, s + 1))]
     return { exercise: { ...exercise, startFret }, shape: notes, notes: timed(notes, exercise.stay) }
+  }
+  if (exercise.kind === 'zigzag') {
+    const spots = strings.flatMap(string => [0, 1, 2, 3, 4].map(finger => note(string, finger)))
+    const played = [...strings, ...strings.toReversed()].flatMap(string => ZIGZAG.map(finger => note(string, finger)))
+    return { exercise: { ...exercise, startFret }, shape: spots, notes: timed(played, exercise.stay) }
   }
   const up = strings.flatMap(string => exercise.order.map(finger => note(string, finger)))
   return { exercise: { ...exercise, startFret }, shape, notes: timed([...up, ...up.toReversed()], exercise.stay) }
@@ -265,6 +274,11 @@ function plainTitle(exercise: Exercise): { title: string; about: string } {
       return {
         title: 'Spider',
         about: `Each finger on a different string, frets ${exercise.startFret} to ${exercise.startFret + 3}.`,
+      }
+    case 'zigzag':
+      return {
+        title: 'Zigzag',
+        about: `Open string, then frets ${exercise.startFret} to ${exercise.startFret + 3} with one finger each, on every string and back.`,
       }
     case 'openStrings':
       return { title: 'Open strings', about: 'Alternate two plucking fingers, all notes equally loud.' }

@@ -39,7 +39,7 @@
   })
   const note = $derived(player.playing ? loop.notes[player.index] : null)
   const current = $derived(note?.rest ? null : note)
-  const hurts = $derived(readyMade(routineId)?.strenuous || loop.exercise.kind === 'chromatic' || loop.exercise.kind === 'spider')
+  const hurts = $derived(readyMade(routineId)?.strenuous || ['chromatic', 'spider', 'zigzag'].includes(loop.exercise.kind))
   const key = $derived(loop.exercise.kind === 'scale' ? loop.exercise : null)
 
   $effect(() => {

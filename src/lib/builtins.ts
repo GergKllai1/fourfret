@@ -20,11 +20,6 @@ const pairs = (fingers: [number, number][]): TabNote[] =>
     [0, 1, 2, 3, 3, 2, 1, 0].flatMap(string => pair.map(finger => ({ string, fret: 4 + finger, finger, ticks: 6 }))),
   )
 
-/** Open string, then frets 1 to 4 with one finger each, on every string and back. */
-const zigzag: TabNote[] = [0, 1, 2, 3, 3, 2, 1, 0].flatMap(string =>
-  [0, 2, 1, 3, 2, 4, 3, 2].map(fret => ({ string, fret, finger: fret, ticks: 6 })),
-)
-
 /** An exercise a ready-made routine can hold. */
 export interface Suggestion {
   id: string
@@ -47,11 +42,7 @@ export const WARM_UPS: Suggestion[] = [
   { id: 'drill-4321', group: 'Fretting hand', exercise: chromatic([4, 3, 2, 1]) },
   {
     id: 'zigzag', group: 'Fretting hand', standard: true,
-    exercise: {
-      kind: 'custom', id: 'zigzag', name: 'Zigzag',
-      about: 'Open string, then frets 1 to 4 with one finger each, on every string and back.',
-      notes: zigzag,
-    },
+    exercise: { kind: 'zigzag', startFret: 5, subdivision: 'eighths' },
   },
   {
     id: 'finger-pairs', group: 'Fretting hand', loops: 3,
@@ -81,6 +72,7 @@ export const NEW_EXERCISES: Exercise[] = [
   scale(),
   chromatic([1, 2, 3, 4]),
   { kind: 'spider', startFret: 1, subdivision: 'eighths' },
+  { kind: 'zigzag', startFret: 5, subdivision: 'eighths' },
   openStrings(),
   stringCrossing,
 ]

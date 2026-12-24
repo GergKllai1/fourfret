@@ -12,7 +12,7 @@
 
   let { routineId }: { routineId: string } = $props()
 
-  const KINDS = { scale: 'Scale', chromatic: 'Finger drill', spider: 'Spider', openStrings: 'Open strings', stringCrossing: 'String crossing', custom: '' }
+  const KINDS = { scale: 'Scale', chromatic: 'Finger drill', spider: 'Spider', zigzag: 'Zigzag', openStrings: 'Open strings', stringCrossing: 'String crossing', custom: '' }
   const routine = $derived(store.routine(routineId)!)
   let opened = $state('')
 
@@ -106,7 +106,7 @@
                 onclick={() => save({ items: routine.items.filter(x => x.id !== item.id) })}>Remove</button
               >
             </div>
-            {#if item.exercise.kind === 'chromatic' || item.exercise.kind === 'spider'}
+            {#if ['chromatic', 'spider', 'zigzag'].includes(item.exercise.kind)}
               <p>Stop if anything hurts, and rest.</p>
             {/if}
           </div>

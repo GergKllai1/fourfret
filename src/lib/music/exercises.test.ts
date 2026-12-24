@@ -116,6 +116,21 @@ test('spider', () =>
     '0:1 1:2 2:3 3:4 3:1 2:2 1:3 0:4',
   ))
 
+test('the zigzag alternates the open string with one finger per fret', () => {
+  const l = buildLoop({ kind: 'zigzag', startFret: 1, subdivision: 'eighths' }, 20, [])
+  const bar = [0, 2, 1, 3, 2, 4, 3, 2]
+  expect(l.notes.map(n => n.fret)).toEqual(Array(8).fill(bar).flat())
+  expect(l.notes.map(n => n.finger)).toEqual(Array(8).fill(bar).flat())
+  expect(l.notes.map(n => n.string)).toEqual([0, 1, 2, 3, 3, 2, 1, 0].flatMap(s => Array(8).fill(s)))
+  expect(l.shape).toHaveLength(20)
+})
+
+test('the zigzag stays on the neck', () => {
+  const l = buildLoop({ kind: 'zigzag', startFret: 24, subdivision: 'eighths' }, 20, [])
+  expect(Math.max(...l.notes.map(n => n.fret))).toBe(20)
+  expect(l.exercise).toMatchObject({ startFret: 17 })
+})
+
 test('string crossing', () =>
   expect(pos(buildLoop({ kind: 'stringCrossing', subdivision: 'eighths' }, 20, []))).toBe('0:0 1:0 2:0 3:0 3:0 2:0 1:0 0:0'))
 
@@ -183,6 +198,11 @@ test.each<[Exercise, string, string]>([
     { kind: 'spider', startFret: 1, subdivision: 'eighths' },
     'Spider',
     'Each finger on a different string, frets 1 to 4.',
+  ],
+  [
+    { kind: 'zigzag', startFret: 5, subdivision: 'eighths' },
+    'Zigzag',
+    'Open string, then frets 5 to 8 with one finger each, on every string and back.',
   ],
   [{ kind: 'openStrings', subdivision: 'eighths' }, 'Open strings', 'Alternate two plucking fingers, all notes equally loud.'],
   [
