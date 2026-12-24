@@ -2,7 +2,10 @@ import { CHROMATIC, pitchClass } from '../music/scales'
 
 export type Mark = 'right' | 'wrong' | 'missed'
 
-export interface QuizOptions { frets: 7 | 12; sharps: boolean }
+export interface QuizOptions { sharps: boolean }
+
+/** With the open strings, every note comes once on each string. */
+export const LAST_FRET = 11
 
 export const placeKey = (string: number, fret: number): string => `${string}-${fret}`
 
@@ -25,7 +28,7 @@ export class Quiz {
 
   get places(): { string: number; fret: number }[] {
     return [0, 1, 2, 3]
-      .flatMap(string => Array.from({ length: this.#options.frets + 1 }, (_, fret) => ({ string, fret })))
+      .flatMap(string => Array.from({ length: LAST_FRET + 1 }, (_, fret) => ({ string, fret })))
       .filter(p => pitchClass(p.string, p.fret) === this.note)
   }
 
