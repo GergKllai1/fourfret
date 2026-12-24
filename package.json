@@ -12,7 +12,7 @@
     "check": "svelte-check --fail-on-warnings"
   },
   "devDependencies": {
-    "@fontsource/new-rocker": "^5.3.1",
+    "@fontsource-variable/jost": "^5.3.1",
     "@fontsource/yellowtail": "^5.3.1",
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",

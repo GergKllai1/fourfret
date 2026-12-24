@@ -1,6 +1,7 @@
 @font-face {
-  font-family: 'New Rocker';
-  src: url('@fontsource/new-rocker/files/new-rocker-latin-400-normal.woff2') format('woff2');
+  font-family: Jost;
+  src: url('@fontsource-variable/jost/files/jost-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -32,8 +33,7 @@
   --dot: #f8eeda;
   --control: var(--card);
   --focus: var(--on-body);
-  font: 18px/1.4 'New Rocker', system-ui, sans-serif;
-  font-synthesis: none;
+  font: 17px/1.4 Jost, system-ui, sans-serif;
 }
 /* Straight on the body, where text is light. */
 :root,
