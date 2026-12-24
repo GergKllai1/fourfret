@@ -63,7 +63,7 @@
     </section>
   {/if}
 
-  <nav class="picker" aria-label="Practice, ear training and metronome">
+  <nav class="picker" aria-label="Practice, ear training, metronome and fretboard">
     <h2>Practice</h2>
     {#each store.routines as r (r.id)}
       {const length = $derived(r.items.length ? lengthText(r.items.map(store.seconds)) : 'Empty')}
@@ -83,6 +83,11 @@
     <a class="button tile" href={href({ name: 'metronome' })}>
       <strong>Just the click</strong>
       <span>Keep one tempo, or speed up as you play</span>
+    </a>
+    <h2>Fretboard</h2>
+    <a class="button tile" href={href({ name: 'find' })}>
+      <strong>Find the note</strong>
+      <span>Tap every place a note is on the neck</span>
     </a>
   </nav>
 

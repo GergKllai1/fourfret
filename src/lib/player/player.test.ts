@@ -263,3 +263,58 @@ test('raising the target after reaching it starts counting again', async () => {
   runTo(58)
   expect(player.bpm).toBe(65)
 })
+
+/** Keeps what each new sound was told to do, and the volumes. */
+function sounds(context: FakeContext) {
+  const played: { rate: number; start: number; stop: number }[] = []
+  const gains: ReturnType<typeof node>[] = []
+  context.createGain = () => (gains.push(node()), gains.at(-1)!)
+  context.createBufferSource = () => {
+    const sound = { rate: 0, start: -1, stop: -1 }
+    played.push(sound)
+    const playbackRate = param()
+    return {
+      ...node(),
+      playbackRate,
+      start: (t = 0) => ((sound.start = t), (sound.rate = playbackRate.value)),
+      stop: (t = 0) => (sound.stop = t),
+    }
+  }
+  return { played, gains }
+}
+
+test('plucks one note of the neck at the notes volume', async () => {
+  const player = setup()
+  player.setVolumes(0.4, 0.9)
+  const plucking = player.pluck(1, 3)
+  const { played, gains } = sounds(contexts[0])
+  await plucking
+  expect(played).toEqual([{ rate: 2 ** (8 / 12), start: 0, stop: 1.55 }])
+  expect(gains[0].gain.value).toBe(0.4)
+  expect(player.playing).toBe(false)
+})
+
+test('plucks only the last of the notes asked for while the bass was loading', async () => {
+  let loaded = (_: Recording[]) => {}
+  const player = setup(() => new Promise(resolve => (loaded = resolve)))
+  const plucking = [player.pluck(0, 0), player.pluck(3, 2)]
+  const { played } = sounds(contexts[0])
+  loaded(BASS)
+  await Promise.all(plucking)
+  expect(played).toMatchObject([{ rate: 2 ** (17 / 12) }])
+})
+
+test('a pluck that cannot load the bass stays quiet', async () => {
+  const player = setup(() => Promise.reject(new Error('offline')))
+  await expect(player.pluck(0, 0)).resolves.toBeUndefined()
+  expect(player).toMatchObject({ playing: false, failed: false })
+})
+
+test('stopping drops a pluck that has not sounded yet', async () => {
+  const player = setup()
+  const plucking = player.pluck(0, 0)
+  const { played } = sounds(contexts[0])
+  player.stop()
+  await plucking
+  expect(played).toEqual([])
+})
