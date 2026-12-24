@@ -54,13 +54,16 @@
       <h2>Free bass practice in your browser</h2>
       <p>
         Warm up, learn your scales and build up speed on a 4-string bass. You see every note on the fretboard and in a
-        tab, and a metronome keeps you in time.
+        tab, with a click to keep you in time.
       </p>
-      <p>Pick a routine or make your own. You can also train your ear by guessing the chords of a guitar loop.</p>
+      <p>
+        Pick a routine or make your own. You can also train your ear by guessing the chords of a guitar loop, or play
+        whatever you like to the metronome.
+      </p>
     </section>
   {/if}
 
-  <nav class="picker" aria-label="Practice and ear training">
+  <nav class="picker" aria-label="Practice, ear training and metronome">
     <h2>Practice</h2>
     {#each store.routines as r (r.id)}
       {const length = $derived(r.items.length ? lengthText(r.items.map(store.seconds)) : 'Empty')}
@@ -75,6 +78,11 @@
     <a class="button tile" href={href({ name: 'ear' })}>
       <strong>Guess the chords</strong>
       <span>Name the key and the chords of a guitar loop, with your bass in hand</span>
+    </a>
+    <h2>Metronome</h2>
+    <a class="button tile" href={href({ name: 'metronome' })}>
+      <strong>Just the click</strong>
+      <span>Keep one tempo, or speed up as you play</span>
     </a>
   </nav>
 

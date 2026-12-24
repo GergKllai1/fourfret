@@ -8,6 +8,7 @@ test.each<Screen>([
   { name: 'home' },
   { name: 'settings' },
   { name: 'ear' },
+  { name: 'metronome' },
   { name: 'play', routineId: 'warm-up', item: 1 },
   { name: 'adjust', routineId: 'learn-a-scale', item: 0 },
   { name: 'routine', routineId: 'speed' },

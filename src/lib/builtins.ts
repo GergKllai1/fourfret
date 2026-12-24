@@ -172,7 +172,7 @@ const READY_MADE: ReadyMade[] = [
     intro: 'Choose the ways you want to practise your scale. Start with one octave, in order and in thirds. When that gets easy, swap in the full box, which has every note within reach, or two octaves, which move up the neck. Two or three at a time is plenty.',
   },
   {
-    id: 'speed', name: 'Speed', about: 'Faster fingers, with gallops', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
+    id: 'speed', name: 'Speed', about: 'Play faster, in the rhythm you pick', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
     intro: 'You pick one plucking rhythm for all of them on the Speed page. Every exercise starts slowly and speeds up. Stay loose: when it gets tense or uneven, hold the tempo or go back a little. Stop if anything hurts.',
     climb: FAST_CLIMB, rhythms: PLUCKING,
   },

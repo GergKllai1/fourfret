@@ -6,6 +6,7 @@ export type Screen =
   | { name: 'home' }
   | { name: 'settings' }
   | { name: 'ear' }
+  | { name: 'metronome' }
   | { name: 'play' | 'adjust'; routineId: string; item: number }
   | { name: 'routine' | 'edit' | 'choose'; routineId: string }
   /** Writing your own exercise, for this routine. `new` starts an empty one. */
@@ -15,7 +16,7 @@ const HOME: Screen = { name: 'home' }
 
 export function href(screen: Screen): string {
   if (screen.name === 'home') return '#/'
-  if (screen.name === 'settings' || screen.name === 'ear') return `#/${screen.name}`
+  if (screen.name === 'settings' || screen.name === 'ear' || screen.name === 'metronome') return `#/${screen.name}`
   const base = `#/${screen.name}/${encodeURIComponent(screen.routineId)}`
   if (screen.name === 'write') return `${base}/${encodeURIComponent(screen.exerciseId)}`
   return 'item' in screen ? `${base}/${screen.item}` : base
@@ -24,7 +25,7 @@ export function href(screen: Screen): string {
 /** Reads a link, falling back to home when it points at something that doesn't exist. */
 export function parseHash(hash: string, findRoutine: (id: string) => Routine | undefined): Screen {
   const [, name, encodedId, item] = hash.split('/')
-  if (name === 'settings' || name === 'ear') return { name }
+  if (name === 'settings' || name === 'ear' || name === 'metronome') return { name }
   if (!encodedId) return HOME
   let routineId: string
   let last: string

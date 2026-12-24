@@ -48,7 +48,8 @@ export class Sequencer {
   }
 
   setClimb(climb: Climb | null) {
-    if (!climb !== !this.climb) this.finished = 0
+    const atTarget = (c: Climb | null) => !!c && this.bpm >= c.target
+    if (!climb !== !this.climb || atTarget(climb) !== atTarget(this.climb)) this.finished = 0
     this.climb = climb
   }
 

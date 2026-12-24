@@ -6,11 +6,14 @@
     /** Null where the exercises differ. */
     climb: Common<Climb>
     onchange: (change: Partial<Climb>) => void
+    /** For the metronome: counts bars, and stays at the last tempo. */
+    bars?: boolean
   }
-  let { climb, onchange }: Props = $props()
+  let { climb, onchange, bars = false }: Props = $props()
 
   let dialog: HTMLDialogElement
-  const times = (loops: number) => (loops === 1 ? '1 loop' : `${loops} loops`)
+  const unit = $derived(bars ? 'bar' : 'loop')
+  const times = (loops: number) => (loops === 1 ? `1 ${unit}` : `${loops} ${unit}s`)
   const TARGETS = Array.from({ length: 13 }, (_, i) => 80 + i * 10)
   const FIELDS: { key: keyof Climb; label: string; options: number[]; text: (value: number) => string }[] = [
     { key: 'step', label: 'Speed up by', options: [2, 5, 10], text: step => `${step} BPM` },
@@ -24,14 +27,14 @@
   {#if climb.step === null || climb.target === null}
     Mixed ways of speeding up
   {:else}
-    +{climb.step} {climb.everyLoops === null ? 'at a time' : climb.everyLoops === 1 ? 'every loop' : `every ${climb.everyLoops} loops`} to {climb.target}
+    +{climb.step} {climb.everyLoops === null ? 'at a time' : climb.everyLoops === 1 ? `every ${unit}` : `every ${climb.everyLoops} ${unit}s`} to {climb.target}
   {/if}
 </button>
 
 <dialog bind:this={dialog} aria-label="Speed up">
   <h2>Speed up</h2>
   <div>
-    {#each FIELDS as { key, label, options, text } (key)}
+    {#each FIELDS.filter(f => !bars || f.key !== 'lastLoops') as { key, label, options, text } (key)}
       {const value = $derived(climb[key])}
       <label class="field">
         {label}
