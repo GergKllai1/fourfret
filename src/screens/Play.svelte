@@ -310,6 +310,15 @@
     }
   }
 
+  @media (max-width: 899px) {
+    li a {
+      padding: 12px 0;
+    }
+    .actions button {
+      min-height: 50px;
+    }
+  }
+
   /* Leaves room for both the fretboard and the tab. */
   @media (max-width: 899px) and (max-height: 720px) {
     header {
@@ -338,7 +347,7 @@
       grid-column: 1 / -1;
     }
     .actions button {
-      min-height: 52px;
+      min-height: 48px;
     }
     .message {
       font-size: 14px;

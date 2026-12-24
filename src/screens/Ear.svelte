@@ -311,6 +311,11 @@
     border-radius: 26px;
     font-weight: 700;
   }
+  @media (max-width: 899px) {
+    .dark {
+      min-height: 46px;
+    }
+  }
   .choices {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

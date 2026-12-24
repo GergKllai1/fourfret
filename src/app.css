@@ -43,7 +43,7 @@
   --dim: #f6e4cb;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f8eeda' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
 }
-@media (max-width: 359px) {
+@media (max-width: 899px) {
   :root {
     font-size: 16px;
   }
@@ -276,6 +276,36 @@ main:has(> .dock) {
 }
 .pair .primary {
   flex: 1.6;
+}
+@media (max-width: 899px) {
+  h1 {
+    font-size: 26px;
+  }
+  h2 {
+    font-size: 20px;
+  }
+  button,
+  select,
+  input,
+  .button,
+  .link {
+    min-height: 40px;
+  }
+  .primary.big {
+    min-height: 50px;
+    font-size: 18px;
+  }
+  .round {
+    width: 46px;
+    height: 46px;
+  }
+  .round.small {
+    width: 40px;
+    height: 40px;
+  }
+  .pair button {
+    min-height: 46px;
+  }
 }
 .name {
   display: grid;
