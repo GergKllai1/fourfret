@@ -54,6 +54,12 @@ export function createStore(storage: AppStorage) {
     const { scale } = routine.fixedScale ? original.exercise : item.exercise
     return { ...item, exercise: { ...item.exercise, range, pattern, scale } }
   }
+  /** Gives the exercise of a ready-made routine back the root and scale it was saved with. */
+  function inOwnKey(routineId: string, item: Item): Item {
+    const saved = isBuiltin(routineId) && findRoutine(routineId)!.items.find(i => i.id === item.id)?.exercise
+    if (!saved || saved.kind !== 'scale' || item.exercise.kind !== 'scale') return item
+    return { ...item, exercise: { ...item.exercise, root: saved.root, scale: saved.scale } }
+  }
   const lastUsed = (routineId: string, item: Item): Item =>
     withFixed(routineId, item, { ...item, ...data.lastUsed[`${routineId}/${item.id}`] })
   const withLastUsed = (routine: Routine): Routine => ({
@@ -168,7 +174,7 @@ export function createStore(storage: AppStorage) {
       saveRoutine({ ...routine, items: [...routine.items, item] })
       return item
     },
-    updateItem: (routineId: string, item: Item) => updateItems(routineId, [item]),
+    updateItem: (routineId: string, item: Item) => updateItems(routineId, [inOwnKey(routineId, item)]),
     /** Moves every scale in a routine to another key, or only to another root when its scales are fixed. */
     setKey(routineId: string, key: Partial<Key>) {
       const change = readyMade(routineId)?.fixedScale ? { root: key.root } : key
