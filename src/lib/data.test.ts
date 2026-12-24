@@ -96,6 +96,13 @@ test('import keeps the newer copy, adds new entries and brings the settings alon
   expect(merged.lastUsed).toEqual(imported.lastUsed)
 })
 
+test('the routine played last is optional text', () => {
+  const played = { ...full(), lastRoutine: 'speed' }
+  expect(parseData(JSON.stringify(played))).toEqual(played)
+  expect(parseData(JSON.stringify(full()))).not.toHaveProperty('lastRoutine')
+  expect(parseData(JSON.stringify({ ...full(), lastRoutine: 3 }))).toBeNull()
+})
+
 test('reads data saved when exercises had minutes', () => {
   const { countIn: _, ...settings } = emptyData().settings
   const { loops: __, ...old } = { ...item, minutes: 3, climb: { step: 5, everyLoops: 2, target: 100 } }
@@ -126,6 +133,12 @@ test('an own routine keeps the zigzag saved before it could be moved', () => {
   }
   const saved = { ...full(), routines: [{ ...routine, items: [{ ...item, exercise: old }] }] }
   expect(parseData(JSON.stringify(saved))).toEqual(saved)
+})
+
+test('an import brings its last routine, or leaves the one here', () => {
+  const here = { ...emptyData(), lastRoutine: 'speed' }
+  expect(mergeImport(here, { ...emptyData(), lastRoutine: 'key' }).lastRoutine).toBe('key')
+  expect(mergeImport(here, emptyData()).lastRoutine).toBe('speed')
 })
 
 test('built-in routines are valid', () => {

@@ -448,3 +448,27 @@ test('reloading keeps changes that could not be saved', () => {
     expect(store.routine(copy.id)).toBeDefined()
   }
 })
+
+test('remembers the routine played last, falling back to Warm-up', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  expect(store.lastRoutine?.id).toBe('warm-up')
+  store.saveRoutine({ id: 'r1', name: 'Mine', updatedAt: '', items: [BUILTINS[0].items[0]] })
+  store.played('r1')
+  expect(store.lastRoutine?.id).toBe('r1')
+  expect(createStore(storage).lastRoutine?.id).toBe('r1')
+  store.saveRoutine({ ...store.routine('r1')!, items: [] })
+  expect(store.lastRoutine?.id).toBe('warm-up')
+  store.deleteRoutine('r1')
+  expect(store.lastRoutine?.id).toBe('warm-up')
+  for (const { id } of store.routine('warm-up')!.items) store.choose('warm-up', id, false)
+  expect(store.lastRoutine).toBeUndefined()
+})
+
+test('playing the same routine again saves nothing', () => {
+  let saves = 0
+  const store = createStore({ getItem: () => null, setItem: () => void saves++ })
+  store.played('speed')
+  store.played('speed')
+  expect(saves).toBe(1)
+})

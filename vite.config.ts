@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: 'Fourfret',
         short_name: 'Fourfret',
-        description: 'Practise bass scales and speed exercises on a fretboard, in time with a metronome.',
+        description: 'Practise bass scales and speed with a metronome, find notes on the fretboard and train your ear.',
         display: 'standalone',
         start_url: '/fourfret/',
         scope: '/fourfret/',

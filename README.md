@@ -1,7 +1,12 @@
 # Fourfret
 
-Practise scales and speed exercises on 4-string bass. Fourfret shows the notes on the fretboard and in
-a tab, in time with a metronome that can speed up, and strings exercises together into routines.
+Free practice for 4-string bass, in four apps:
+
+- **Practice**: warm-ups, scales, speed and your own routines, with the notes on the fretboard and in a tab,
+  in time with a metronome that can speed up.
+- **Metronome**: just the click, steady or speeding up.
+- **Find the note**: tap every place a note is on the neck.
+- **Guess the chords**: listen to a guitar loop and find its key and chords with your own bass.
 
 **[Open Fourfret](https://gergkllai1.github.io/fourfret/)**
 
@@ -9,8 +14,7 @@ I'm a beginner bassist who just wanted a practice tool for myself. If it helps y
 what you see and want something added or changed,
 [open an issue](https://github.com/GergKllai1/fourfret/issues) or a pull request.
 
-You can also write your own exercises, or paste them as a text tab. For your ear, there are guitar loops
-to listen to: find the key and the chords with your own bass, then check your answers. There is also a plain metronome, steady or speeding up.
+You can also write your own exercises, or paste them as a text tab.
 
 It runs entirely in the browser. Everything you make is saved on the device and can be exported to a file.
 

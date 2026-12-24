@@ -9,6 +9,7 @@
   import Home from './screens/Home.svelte'
   import Metronome from './screens/Metronome.svelte'
   import Play from './screens/Play.svelte'
+  import Practice from './screens/Practice.svelte'
   import Settings from './screens/Settings.svelte'
   import WriteExercise from './screens/WriteExercise.svelte'
 
@@ -44,8 +45,10 @@
   <Find />
 {:else if screen.name === 'choose' && store.isBuiltin(screen.routineId)}
   <ChooseExercises routineId={screen.routineId} />
+{:else if screen.name === 'practice' || screen.name === 'routine'}
+  <Practice routineId={screen.name === 'routine' ? screen.routineId : undefined} />
 {:else}
-  <Home routineId={screen.name === 'routine' ? screen.routineId : undefined} />
+  <Home />
 {/if}
 
 <style>

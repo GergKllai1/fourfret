@@ -43,7 +43,7 @@
   async function remove() {
     if (!confirm(`Delete “${routine.name}”?`)) return
     const id = routineId
-    go({ name: 'home' }, { replace: true })
+    go({ name: 'practice' }, { replace: true })
     await tick()
     store.deleteRoutine(id)
   }
