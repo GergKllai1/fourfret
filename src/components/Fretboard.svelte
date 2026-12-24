@@ -48,7 +48,9 @@
     !mini && !selectable && tightest(size.height, size.width) >= tightest(size.width, size.height),
   )
   const along = $derived(vertical ? size.height : size.width)
-  const across = $derived(vertical ? size.width : size.height)
+  /** Beside the strings, so the notes never cover the fret numbers. */
+  const numbers = $derived(mini || selectable ? 0 : 14)
+  const across = $derived((vertical ? size.width : size.height) - numbers)
   const pad = $derived(across * PAD)
   const fretGap = $derived((along - lead) / count)
   const stringGap = $derived((across - 2 * pad) / 3)
@@ -61,7 +63,7 @@
   const place = (a: number, b: number) => (vertical ? { x: b, y: a } : { x: a, y: b })
   const middle = (fret: number) => (fret === 0 ? lead / 2 : lead + (fret - frets.first + 0.5) * fretGap)
   const at = (string: number, fret: number) =>
-    place(middle(fret), pad + (vertical ? string : 3 - string) * stringGap)
+    place(middle(fret), numbers + pad + (vertical ? string : 3 - string) * stringGap)
   const line = (from: { x: number; y: number }, to: { x: number; y: number }) =>
     ({ x1: from.x, y1: from.y, x2: to.x, y2: to.y })
   const isRoot = (note: FretNote) => pitchClass(note.string, note.fret) === key?.root
@@ -89,7 +91,7 @@
     >
       {#each marked as fret (fret)}
         {#each fret % 12 === 0 ? [0.5, 2.5] : [1.5] as gap (gap)}
-          {const p = $derived(place(middle(fret), pad + gap * stringGap))}
+          {const p = $derived(place(middle(fret), numbers + pad + gap * stringGap))}
           <circle class="inlay" cx={p.x} cy={p.y} r={mini ? 2 : Math.min(8, fretGap * 0.15)} />
         {/each}
       {/each}
@@ -98,12 +100,12 @@
         {const nut = $derived(i === 0 && frets.first === 1)}
         <line
           class={['fret', { nut }]}
-          {...line(place(a, 0), place(a, across))}
+          {...line(place(a, 0), place(a, numbers + across))}
           stroke-width={(nut ? 8 : 3) / (mini ? 2.5 : 1)}
         />
       {/each}
       {#each STRINGS as string (string)}
-        {const b = $derived(pad + (vertical ? string : 3 - string) * stringGap)}
+        {const b = $derived(numbers + pad + (vertical ? string : 3 - string) * stringGap)}
         <line
           class={['string', { used: current?.string === string && !selectable }]}
           {...line(place(0, b), place(along, b))}
@@ -113,8 +115,8 @@
 
       {#if !mini}
         {#each marked as fret (fret)}
-          {const p = $derived(place(middle(fret), pad * 0.3))}
-          <text class="number" x={p.x} y={p.y} font-size={Math.min(14, pad * 0.42)}>{fret}</text>
+          {const p = $derived(place(middle(fret), numbers ? 9 : pad * 0.3))}
+          <text class="number" x={p.x} y={p.y} font-size={numbers ? 13 : pad * 0.42}>{fret}</text>
         {/each}
       {/if}
 

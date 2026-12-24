@@ -34,7 +34,8 @@
     if (!climb) return loops ? `Loop ${player.loop} of ${Math.max(loops, player.loop)}` : `Loop ${player.loop}`
     if (player.held) return `Staying at ${player.bpm}`
     if (player.bpm >= climb.target) return `Last loops, ${player.loop} of ${climb.lastLoops}`
-    return `Loop ${player.loop} of ${climb.everyLoops}, then ${Math.min(climb.target, player.bpm + climb.step)}`
+    const next = Math.min(climb.target, player.bpm + climb.step)
+    return climb.everyLoops === 1 ? `Then ${next}` : `Loop ${player.loop} of ${climb.everyLoops}, then ${next}`
   })
   const note = $derived(player.playing ? loop.notes[player.index] : null)
   const current = $derived(note?.rest ? null : note)
@@ -291,7 +292,7 @@
     flex: 1.25;
   }
   .actions .primary {
-    flex: 1.8;
+    flex: 2.4;
   }
   small {
     font-size: 14px;
@@ -307,10 +308,19 @@
     text-align: center;
   }
 
+  @media (max-width: 359px) {
+    small {
+      font-size: 12px;
+    }
+  }
+
   /* Leaves room for both the fretboard and the tab. */
   @media (max-width: 899px) and (max-height: 720px) {
     header {
       padding-bottom: 4px;
+    }
+    header :global(h1) {
+      font-size: 22px;
     }
     header :global(.heading p:not(:has(a))) {
       display: none;
