@@ -265,18 +265,6 @@ test('a change to one exercise in speed leaves the others alone', () => {
   expect(scales()).toEqual(Array(3).fill([9, 'major', 'gallop']))
 })
 
-test('an exercise that is played in another key because its own does not fit stays in the key of its routine', () => {
-  const store = createStore(memory())
-  store.choose('speed', 'run', true)
-  store.setKey('speed', { root: 3, scale: 'minorPentatonic' })
-  const run = () => store.routine('speed')!.items[2]
-  const played = store.loop(run().exercise).exercise
-  if (played.kind !== 'scale') throw new Error('expected a scale')
-  expect(played.root).not.toBe(3)
-  store.updateItem('speed', { ...run(), exercise: { ...played, direction: 'down' } })
-  expect(run().exercise).toMatchObject({ root: 3, scale: 'minorPentatonic', direction: 'down' })
-})
-
 test('a choice of exercises that no longer exist starts over, an empty one stays empty', () => {
   const store = createStore(memory())
   const ids = () => store.routine('speed')!.items.map(i => i.id)

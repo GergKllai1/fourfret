@@ -74,8 +74,7 @@
 
   <ol>
     {#each routine.items as item, i (item.id)}
-      {const exercise = $derived(store.loop(item.exercise).exercise)}
-      {const title = $derived(exerciseTitle(exercise).title)}
+      {const title = $derived(exerciseTitle(store.loop(item.exercise).exercise).title)}
       <li class="card">
         <details open={item.id === opened}>
           <summary onclick={event => toggle(event, item.id)}><ExerciseSummary {item} /></summary>
@@ -83,7 +82,7 @@
             <ExerciseSettings
               {routineId}
               button="Change the exercise"
-              {exercise}
+              exercise={item.exercise}
               onchange={exercise => update(item, { exercise })}
             />
             <TempoControls

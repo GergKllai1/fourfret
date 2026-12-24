@@ -142,7 +142,7 @@
   <header class="bar">
     <ExerciseSettings
       {routineId}
-      exercise={loop.exercise}
+      exercise={item.exercise}
       onchange={setExercise}
       adjustHref={href({ name: 'adjust', routineId, item: index })}
     />

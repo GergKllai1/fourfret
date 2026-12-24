@@ -19,13 +19,14 @@
 
   interface Props {
     routineId: string
+    /** As saved, which can be in a key that doesn't fit the neck. */
     exercise: Exercise
     onchange: (exercise: Exercise) => void
     adjustHref?: string
     /** Opens from a plain button with this text instead of the page heading. */
     button?: string
   }
-  let { routineId, exercise, onchange, adjustHref, button }: Props = $props()
+  let { routineId, exercise: saved, onchange, adjustHref, button }: Props = $props()
 
   const RANGES: [Range, string][] = [['oneOctave', '1 octave'], ['twoOctaves', '2 octaves'], ['fullBox', 'Full box']]
   const DIRECTIONS: [Direction, string][] = [['upDown', 'Up and down'], ['up', 'Up only'], ['down', 'Down only']]
@@ -38,6 +39,8 @@
     ),
   )
 
+  /** As played. */
+  const exercise = $derived(store.loop(saved).exercise)
   let dialog = $state<HTMLDialogElement>()!
   const writeHref = $derived(
     exercise.kind === 'custom' && store.data.exercises.some(e => e.id === exercise.id)
@@ -59,12 +62,16 @@
   )
   const roots = $derived(exercise.kind === 'scale' ? availableRoots(exercise, maxFret, fingering) : [])
 
-  function change(update: Partial<ScaleExercise>) {
-    if (exercise.kind === 'scale') onchange(changeScale(exercise, update, maxFret, store.data.fingerings))
+  function change(update: Partial<ScaleExercise & { order: number[]; startFret: number }>) {
+    onchange(
+      saved.kind === 'scale'
+        ? changeScale(saved, update, maxFret, store.data.fingerings)
+        : ({ ...saved, ...update } as Exercise),
+    )
   }
   function chooseRoute(value: string) {
-    const saved = fingerings.find(f => f.id === value)
-    change(saved ? { route: saved.route, fingeringId: saved.id } : { route: value as RouteId, fingeringId: undefined })
+    const own = fingerings.find(f => f.id === value)
+    change(own ? { route: own.route, fingeringId: own.id } : { route: value as RouteId, fingeringId: undefined })
   }
   function rename(name: string) {
     if (fingering && name.trim()) store.saveFingering({ ...$state.snapshot(fingering), name: name.trim() })
@@ -176,8 +183,7 @@
           Finger order
           <select
             value={exercise.order.join('-')}
-            onchange={e =>
-              onchange({ ...exercise, order: e.currentTarget.value.split('-').map(Number) as typeof exercise.order })}
+            onchange={e => change({ order: e.currentTarget.value.split('-').map(Number) })}
           >
             {#each ORDERS as order (order.join('-'))}<option>{order.join('-')}</option>{/each}
           </select>
@@ -186,7 +192,7 @@
       {#if exercise.kind === 'chromatic' || exercise.kind === 'spider' || exercise.kind === 'zigzag'}
         <label>
           Starting fret
-          <select value={exercise.startFret} onchange={e => onchange({ ...exercise, startFret: Number(e.currentTarget.value) })}>
+          <select value={exercise.startFret} onchange={e => change({ startFret: Number(e.currentTarget.value) })}>
             {#each Array.from({ length: maxFret - 3 }, (_, i) => i + 1) as fret (fret)}<option value={fret}>{fret}</option>{/each}
           </select>
         </label>
@@ -196,7 +202,7 @@
           Rhythm
           <select
             value={exercise.subdivision}
-            onchange={e => onchange({ ...exercise, subdivision: e.currentTarget.value as Subdivision })}
+            onchange={e => change({ subdivision: e.currentTarget.value as Subdivision })}
           >
             {#each Object.entries(RHYTHMS) as [id, { label }] (id)}<option value={id}>{label}</option>{/each}
           </select>
@@ -207,7 +213,7 @@
           Each note
           <select
             value={exercise.stay ?? ''}
-            onchange={e => onchange({ ...exercise, stay: (e.currentTarget.value || undefined) as Stay | undefined })}
+            onchange={e => change({ stay: (e.currentTarget.value || undefined) as Stay | undefined })}
           >
             <option value="">Once</option>
             <option value="beat">One beat</option>
