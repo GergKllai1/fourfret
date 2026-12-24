@@ -6,12 +6,13 @@
   interface Props {
     bpm: number
     climb: Climb | null
-    loops: number | null
+    /** Left out for the metronome, which counts bars and plays until it's stopped. */
+    loops?: number | null
     /** What Speed up starts with. */
     usual?: Climb
     onbpm: (bpm: number) => void
     onclimb: (climb: Climb | null) => void
-    onloops: (loops: number | null) => void
+    onloops?: (loops: number | null) => void
     /** On short phones, lays the parts out in the two columns of the parent grid. */
     tight?: boolean
   }
@@ -64,12 +65,12 @@
     <button aria-pressed={!!climb} onclick={() => climb || onclimb({ ...usual })}>Speed up</button>
   </div>
   {#if climb}
-    <ClimbPlan {climb} onchange={change => onclimb({ ...climb, ...change })} />
-  {:else}
+    <ClimbPlan {climb} bars={loops === undefined} onchange={change => onclimb({ ...climb, ...change })} />
+  {:else if loops !== undefined}
     <select
       aria-label="How long"
       value={loops ?? ''}
-      onchange={e => onloops(Number(e.currentTarget.value) || null)}
+      onchange={e => onloops?.(Number(e.currentTarget.value) || null)}
     >
       {#each withCurrent([5, 10, 20, 40], loops ?? 20) as count (count)}
         <option value={count}>{count === 1 ? '1 loop' : `${count} loops`}</option>

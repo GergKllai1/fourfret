@@ -232,3 +232,34 @@ test('getting ready loads only the bass', async () => {
   expect(load).toHaveBeenCalledOnce()
   expect(loadChords).not.toHaveBeenCalled()
 })
+
+test('a metronome counts the beats without loading an instrument, and stays at the target', async () => {
+  const load = vi.fn(async () => BASS)
+  const loadChords = vi.fn(async () => GUITAR)
+  const player = setup(load, loadChords)
+  const climb = { step: 60, everyLoops: 1, target: 120, lastLoops: Infinity }
+  await player.play({ beats: 4 }, { bpm: 60, climb, loops: null, countIn: false, onDone: () => {} })
+  runTo(3.2)
+  expect(player).toMatchObject({ bpm: 60, index: 3, loop: 1 })
+  runTo(4.2)
+  expect(player).toMatchObject({ bpm: 120, index: 0 })
+  runTo(60)
+  expect(player).toMatchObject({ playing: true, bpm: 120 })
+  expect(load).not.toHaveBeenCalled()
+  expect(loadChords).not.toHaveBeenCalled()
+})
+
+test('raising the target after reaching it starts counting again', async () => {
+  const player = setup()
+  const climb = { step: 5, everyLoops: 4, target: 60, lastLoops: Infinity }
+  await player.play({ beats: 4 }, { bpm: 60, climb, loops: null, countIn: false, onDone: () => {} })
+  runTo(41)
+  expect(player.loop).toBe(11)
+  player.setClimb({ ...climb, target: 100 })
+  runTo(42)
+  expect(player).toMatchObject({ bpm: 60, loop: 1 })
+  runTo(52)
+  expect(player.bpm).toBe(60)
+  runTo(58)
+  expect(player.bpm).toBe(65)
+})

@@ -1,6 +1,6 @@
 import type { Climb } from '../data'
 import type { Chord } from '../ear/loops'
-import { TICKS_PER_BAR, type Loop } from '../music/exercises'
+import { TICKS_PER_BAR, TICKS_PER_BEAT, type Loop } from '../music/exercises'
 import { OPEN_STRINGS } from '../music/scales'
 import { loadBass } from './bass'
 import { loadGuitar, playChord } from './guitar'
@@ -16,6 +16,11 @@ export interface PlayOptions {
   loops: number | null
   countIn: boolean
   onDone: () => void
+}
+
+/** A bar of only clicks. `index` tells the beat. */
+export interface Clicks {
+  beats: number
 }
 
 const newContext = () => {
@@ -120,7 +125,11 @@ export function createPlayer(
   }
 
   /** What the sequencer counts through, and how to sound each of its steps. */
-  async function instrumentFor(loop: Loop | { chords: Chord[] }) {
+  async function instrumentFor(loop: Loop | { chords: Chord[] } | Clicks) {
+    if ('beats' in loop) {
+      const { context } = await prepare(async () => null)
+      return { context, notes: Array.from({ length: loop.beats }, () => ({ ticks: TICKS_PER_BEAT })), sound() {} }
+    }
     if ('chords' in loop) {
       const { context, sounds } = await prepare(guitar)
       return {
@@ -142,7 +151,7 @@ export function createPlayer(
     }
   }
 
-  async function play(loop: Loop | { chords: Chord[] }, options: PlayOptions) {
+  async function play(loop: Loop | { chords: Chord[] } | Clicks, options: PlayOptions) {
     stop()
     const current = attempt
     failed = false

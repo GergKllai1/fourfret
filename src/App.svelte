@@ -6,6 +6,7 @@
   import Ear from './screens/Ear.svelte'
   import EditRoutine from './screens/EditRoutine.svelte'
   import Home from './screens/Home.svelte'
+  import Metronome from './screens/Metronome.svelte'
   import Play from './screens/Play.svelte'
   import Settings from './screens/Settings.svelte'
   import WriteExercise from './screens/WriteExercise.svelte'
@@ -36,6 +37,8 @@
   <Settings />
 {:else if screen.name === 'ear'}
   <Ear />
+{:else if screen.name === 'metronome'}
+  <Metronome />
 {:else if screen.name === 'choose' && store.isBuiltin(screen.routineId)}
   <ChooseExercises routineId={screen.routineId} />
 {:else}

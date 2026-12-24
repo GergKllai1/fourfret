@@ -10,7 +10,7 @@ what you see and want something added or changed,
 [open an issue](https://github.com/GergKllai1/fourfret/issues) or a pull request.
 
 You can also write your own exercises, or paste them as a text tab. For your ear, there are guitar loops
-to listen to: find the key and the chords with your own bass, then check your answers.
+to listen to: find the key and the chords with your own bass, then check your answers. There is also a plain metronome, steady or speeding up.
 
 It runs entirely in the browser. Everything you make is saved on the device and can be exported to a file.
 
