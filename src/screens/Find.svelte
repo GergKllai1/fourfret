@@ -2,13 +2,13 @@
   import type { QuizOptions } from '../lib/find/quiz.svelte'
 
   // Remembered until the app is closed.
-  const options = $state<QuizOptions>({ frets: innerHeight < 640 ? 7 : 12, sharps: false })
+  const options = $state<QuizOptions>({ sharps: false })
 </script>
 
 <script lang="ts">
   import Fretboard from '../components/Fretboard.svelte'
   import Volume from '../components/Volume.svelte'
-  import { noteLabel, Quiz } from '../lib/find/quiz.svelte'
+  import { LAST_FRET, noteLabel, Quiz } from '../lib/find/quiz.svelte'
   import { pitchClass } from '../lib/music/scales'
   import { player } from '../lib/player/player.svelte'
   import { href } from '../lib/router.svelte'
@@ -47,21 +47,15 @@
 <main>
   <nav>
     <a class="button back" href={href({ name: 'home' })}>Home</a>
-    <div class="options">
-      <select aria-label="Frets" bind:value={options.frets} onchange={next}>
-        <option value={7}>7 frets</option>
-        <option value={12}>12 frets</option>
-      </select>
-      <button
-        class="round small"
-        aria-label="Include sharps and flats"
-        aria-pressed={options.sharps}
-        onclick={() => {
-          options.sharps = !options.sharps
-          next()
-        }}
-      >♯</button>
-    </div>
+    <button
+      class="round small sharps"
+      aria-label="Include sharps and flats"
+      aria-pressed={options.sharps}
+      onclick={() => {
+        options.sharps = !options.sharps
+        next()
+      }}
+    >♯</button>
     <Volume />
   </nav>
   <header class="bar" aria-live="polite" aria-atomic="true">
@@ -73,8 +67,8 @@
     <Fretboard
       shape={[]}
       key={null}
-      maxFret={options.frets}
-      upTo={options.frets}
+      maxFret={LAST_FRET}
+      upTo={LAST_FRET}
       marks={quiz.marks}
       selectable={() => true}
       onselect={tap}
@@ -98,9 +92,7 @@
     margin: 0 auto;
     padding: 4px 16px calc(12px + env(safe-area-inset-bottom));
   }
-  .options {
-    display: flex;
-    gap: 8px;
+  .sharps {
     margin-left: auto;
   }
   [aria-pressed='true'] {
