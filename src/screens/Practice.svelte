@@ -16,7 +16,8 @@
   const routine = $derived(routineId ? store.routine(routineId) : undefined)
   const items = $derived(routine?.items ?? [])
   const rhythms = $derived(routineId && readyMade(routineId)?.rhythms)
-  const rhythm = $derived(commonRhythm(items))
+  /** Null when the exercises differ, or share one that isn't on offer. */
+  const rhythm = $derived((rhythms || []).find(r => r === commonRhythm(items)) ?? null)
   const key = $derived(commonKey(items))
   const tempo = $derived(commonTempo(items))
   const climb = $derived(commonClimb(items))
