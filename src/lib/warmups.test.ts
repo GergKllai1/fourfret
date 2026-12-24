@@ -16,7 +16,7 @@ test('finger pairs go up and back with each pair', () => {
 })
 
 test('the zigzag fills a bar on every string, up and back', () => {
-  const bar = (string: string) => [0, 2, 1, 3, 2, 4, 3, 2].map(fret => `${string}${fret}`)
+  const bar = (string: string) => [0, 6, 5, 7, 6, 8, 7, 6].map(fret => `${string}${fret}`)
   expect(notes('zigzag')).toEqual([...'EADGGDAE'].flatMap(bar))
 })
 
@@ -24,11 +24,11 @@ test('the spider uses each finger on its own string', () => {
   expect(notes('spider')).toEqual(['E5', 'A6', 'D7', 'G8', 'G5', 'D6', 'A7', 'E8'])
 })
 
-test('every suggestion fills whole bars, has its own id and only the zigzag uses the wide low frets', () => {
+test('every suggestion fills whole bars, has its own id and stays off the wide low frets', () => {
   expect(new Set(WARM_UPS.map(w => w.id)).size).toBe(WARM_UPS.length)
   for (const { exercise, id } of WARM_UPS) {
     const loop = buildLoop(exercise, 20, [])
     expect(loop.notes.reduce((sum, n) => sum + n.ticks, 0) % TICKS_PER_BAR, id).toBe(0)
-    if (exercise.kind !== 'scale' && id !== 'zigzag') expect(loop.notes.every(n => n.fret === 0 || n.fret >= 5), id).toBe(true)
+    if (exercise.kind !== 'scale') expect(loop.notes.every(n => n.fret === 0 || n.fret >= 5), id).toBe(true)
   }
 })

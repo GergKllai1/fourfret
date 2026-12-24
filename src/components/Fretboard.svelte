@@ -32,10 +32,14 @@
     return { first: Math.max(1, Math.min(...fretted) - 1), last: Math.max(...fretted, Math.min(maxFret, Math.max(...fretted) + 1)) }
   })
   const count = $derived(frets.last - frets.first + 1)
+  const open = $derived(shape.some(n => n.fret === 0))
+  const openRoom = $derived(mini ? 14 : 46)
+  /** Between the nut and the first fret shown, when the open strings are further down the neck. */
+  const gap = $derived(frets.first > 1 && open ? (mini ? 4 : 14) : 0)
   /** Room for open strings, or just for the nut. */
   const lead = $derived.by(() => {
-    if (frets.first > 1) return 0
-    if (selectable || shape.some(n => n.fret === 0)) return mini ? 14 : 46
+    if (frets.first > 1) return gap && openRoom + gap
+    if (selectable || open) return openRoom
     return mini ? 3 : 10
   })
   const size = $derived.by(() => {
@@ -61,7 +65,7 @@
   )
 
   const place = (a: number, b: number) => (vertical ? { x: b, y: a } : { x: a, y: b })
-  const middle = (fret: number) => (fret === 0 ? lead / 2 : lead + (fret - frets.first + 0.5) * fretGap)
+  const middle = (fret: number) => (fret === 0 ? (lead - gap) / 2 : lead + (fret - frets.first + 0.5) * fretGap)
   const at = (string: number, fret: number) =>
     place(middle(fret), numbers + pad + (vertical ? string : 3 - string) * stringGap)
   const line = (from: { x: number; y: number }, to: { x: number; y: number }) =>
@@ -104,6 +108,13 @@
           stroke-width={(nut ? 8 : 3) / (mini ? 2.5 : 1)}
         />
       {/each}
+      {#if gap}
+        <line
+          class="fret nut"
+          {...line(place(openRoom, 0), place(openRoom, numbers + across))}
+          stroke-width={8 / (mini ? 2.5 : 1)}
+        />
+      {/if}
       {#each STRINGS as string (string)}
         {const b = $derived(numbers + pad + (vertical ? string : 3 - string) * stringGap)}
         <line
@@ -150,7 +161,7 @@
       {#if current}
         {const p = $derived(at(current.string, current.fret))}
         <g class="now">
-          <circle cx={p.x} cy={p.y} r={radius * 1.18} />
+          <circle cx={p.x} cy={p.y} r={Math.min(radius * 1.18, current.fret ? Infinity : openRoom / 2)} />
           <text x={p.x} y={p.y} font-size={radius * 1.15}>{noteName(current.string, current.fret, key)}</text>
         </g>
       {/if}

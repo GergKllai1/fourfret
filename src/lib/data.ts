@@ -130,6 +130,7 @@ function isExercise(v: unknown): boolean {
     case 'chromatic':
       return isWhole(v.startFret, 1, 24) && Array.isArray(v.order) && v.order.toSorted().join() === '1,2,3,4'
     case 'spider':
+    case 'zigzag':
       return isWhole(v.startFret, 1, 24)
     default:
       return isOneOf(v.kind, ['openStrings', 'stringCrossing'])
