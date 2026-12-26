@@ -68,9 +68,7 @@
       shape={[]}
       key={null}
       maxFret={LAST_FRET}
-      upTo={LAST_FRET}
       marks={quiz.marks}
-      selectable={() => true}
       onselect={tap}
     />
   </div>

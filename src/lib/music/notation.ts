@@ -2,7 +2,6 @@ import { TICKS_PER_BAR, TICKS_PER_BEAT } from './exercises'
 
 interface Timed {
   ticks: number
-  rest?: boolean
 }
 
 /** How the rhythm of one note is drawn under the tab. */
@@ -19,7 +18,7 @@ export interface Mark {
   triplet: boolean
 }
 
-const beamCount = ({ ticks, rest }: Timed) => (rest || ticks >= TICKS_PER_BEAT ? 0 : ticks < 4 ? 2 : 1)
+const beamCount = ({ ticks }: Timed) => (ticks >= TICKS_PER_BEAT ? 0 : ticks < 4 ? 2 : 1)
 
 export function notate(notes: Timed[]): Mark[] {
   let end = 0
@@ -28,7 +27,7 @@ export function notate(notes: Timed[]): Mark[] {
     end += note.ticks
     return { ...note, beat, end, count: beamCount(note) }
   })
-  return placed.map(({ ticks, rest, beat, end, count }, i) => {
+  return placed.map(({ ticks, beat, end, count }, i) => {
     const [before, after] = [placed[i - 1], placed[i + 1]].map(n => (n?.beat === beat ? n : undefined))
     const beams = Array.from({ length: count }, (_, level) => {
       if (after && after.count > level) return 1
@@ -38,8 +37,8 @@ export function notate(notes: Timed[]): Mark[] {
     return {
       beat,
       endsBar: end % TICKS_PER_BAR === 0,
-      stem: rest || ticks >= 48 ? 0 : ticks >= 24 ? 0.5 : 1,
-      dotted: !rest && [9, 18, 36].includes(ticks),
+      stem: ticks >= 48 ? 0 : ticks >= 24 ? 0.5 : 1,
+      dotted: [9, 18, 36].includes(ticks),
       beams,
       // The last note of a loop can be longer.
       triplet: before?.ticks === 4 && ticks === 4 && !!after,

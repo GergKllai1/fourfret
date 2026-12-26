@@ -1,7 +1,7 @@
 <script lang="ts">
   import { clampBpm, MAX_BPM, MIN_BPM, USUAL_CLIMB, type Climb } from '../lib/data'
   import { withCurrent } from '../lib/routines'
-  import ClimbPlan from './ClimbPlan.svelte'
+  import TargetSelect from './TargetSelect.svelte'
 
   interface Props {
     bpm: number
@@ -65,7 +65,7 @@
     <button aria-pressed={!!climb} onclick={() => climb || onclimb({ ...usual })}>Speed up</button>
   </div>
   {#if climb}
-    <ClimbPlan {bpm} {climb} bars={loops === undefined} onchange={change => onclimb({ ...climb, ...change })} />
+    <TargetSelect {bpm} target={climb.target} onchange={target => onclimb({ ...climb, target })} />
   {:else if loops !== undefined}
     <select
       aria-label="How long"
@@ -129,7 +129,7 @@
     display: grid;
     gap: 8px;
   }
-  select {
+  .mode :global(select) {
     width: 100%;
   }
   @media (max-width: 899px) {
@@ -161,9 +161,6 @@
     .tight input {
       width: 100%;
       font-size: clamp(28px, 9vw, 34px);
-    }
-    .tight :global(button.plan) {
-      font-size: 13px;
     }
   }
 </style>

@@ -1,14 +1,14 @@
 <script lang="ts">
   import BpmInput from '../components/BpmInput.svelte'
-  import ClimbPlan from '../components/ClimbPlan.svelte'
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import ScaleSteps from '../components/ScaleSteps.svelte'
+  import TargetSelect from '../components/TargetSelect.svelte'
   import Volume from '../components/Volume.svelte'
   import { readyMade } from '../lib/builtins'
   import { RHYTHMS, type Subdivision } from '../lib/music/exercises'
   import { noteNames, SCALES, type ScaleId } from '../lib/music/scales'
-  import { go, href, open } from '../lib/router.svelte'
-  import { commonClimb, commonKey, commonRhythm, commonTempo, lengthText } from '../lib/routines'
+  import { href, open } from '../lib/router.svelte'
+  import { commonKey, commonRhythm, commonTempo, lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
   /** The list of routines, with one of them open. */
@@ -21,7 +21,6 @@
   const rhythm = $derived((rhythms || []).find(r => r === commonRhythm(items)) ?? null)
   const key = $derived(commonKey(items))
   const tempo = $derived(commonTempo(items))
-  const climb = $derived(commonClimb(items))
   const seconds = $derived(items.map(store.seconds))
   /** Empty when there is nothing to play, or no end to it. */
   const length = $derived(items.length && !seconds.includes(null) ? lengthText(seconds) : '')
@@ -31,12 +30,6 @@
     scrollTo(0, 0)
   })
 
-  const edit = (id: string) => go({ name: 'edit', routineId: id })
-  function create() {
-    const id = crypto.randomUUID()
-    store.saveRoutine({ id, name: 'My routine', updatedAt: '', items: [] })
-    edit(id)
-  }
 </script>
 
 <main class={{ open: routine }}>
@@ -56,10 +49,9 @@
         <a class="row" aria-current={r.id === routineId ? 'page' : undefined} href={href({ name: 'routine', routineId: r.id })}>
           <strong>{r.name}</strong>
           <span>{length}</span>
-          {#if readyMade(r.id)}<span class="dim about">{readyMade(r.id)!.about}</span>{/if}
+          <span class="dim about">{readyMade(r.id)!.about}</span>
         </a>
       {/each}
-      <button class="new bare" onclick={create}>New routine</button>
     </div>
   </nav>
 
@@ -126,19 +118,22 @@
                 <option value="up">Speed up</option>
               </select>
             </label>
-            {#if climb}
-              <div class="climb"><ClimbPlan bpm={Math.max(...items.map(i => i.bpm))} {climb} onchange={change => store.setClimb(routine.id, change)} /></div>
+            {#if tempo.speedUp}
+              <label>
+                Target
+                <TargetSelect
+                  bpm={Math.max(...items.map(i => i.bpm))}
+                  target={tempo.target}
+                  onchange={target => store.setTempo(routine.id, { target })}
+                />
+              </label>
             {/if}
           </div>
         {/if}
         {#if !rhythms && key && key.root !== null && key.scale !== null}<ScaleSteps root={key.root} scale={key.scale} />{/if}
         <div class="bar">
           <h2>Exercises</h2>
-          {#if store.isBuiltin(routine.id)}
-            <a href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
-          {:else}
-            <button class="link" onclick={() => edit(routine.id)}>Edit</button>
-          {/if}
+          <a href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
       </div>
       {#if routine.items.length}
         <ol>
@@ -149,13 +144,7 @@
           {/each}
         </ol>
       {:else}
-        <p>Nothing here yet. Tap {store.isBuiltin(routine.id) ? 'Choose exercises' : 'Edit'} to add one.</p>
-      {/if}
-      {#if store.isBuiltin(routine.id)}
-        <p class="copy">
-          Want to change more?
-          <button class="link" onclick={() => edit(store.copyRoutine(routine.id).id)}>Edit a copy</button>
-        </p>
+        <p>Nothing here yet. Tap Choose exercises to add one.</p>
       {/if}
       </div>
     </section>
@@ -207,11 +196,6 @@
   .common label :global(input) {
     width: 80px;
     appearance: textfield;
-  }
-  .climb {
-    flex: 1 1 260px;
-    align-self: end;
-    max-width: 420px;
   }
   h1 {
     overflow-wrap: anywhere;
@@ -281,18 +265,6 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-  .new {
-    justify-content: flex-start;
-    width: 100%;
-    min-height: 50px;
-    padding: 0;
-    border-top: 1px solid var(--hair);
-    border-radius: 0;
-  }
-  .new:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
   .routine {
     margin-top: 12px;
   }
@@ -307,10 +279,6 @@
     padding: 14px 0;
     border-top: 1px solid var(--hair);
     text-decoration: none;
-  }
-  .copy {
-    margin-top: 6px;
-    color: var(--dim);
   }
   .play button {
     gap: 10px;

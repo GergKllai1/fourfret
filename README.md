@@ -2,7 +2,7 @@
 
 Free practice for 4-string bass, in four apps:
 
-- **Practice**: warm-ups, scales, speed and your own routines, with the notes on the fretboard and in a tab,
+- **Practice**: warm-ups, scales and speed, with the notes on the fretboard and in a tab,
   in time with a metronome that can speed up.
 - **Metronome**: just the click, steady or speeding up.
 - **Find the note**: tap every place a note is on the neck.
@@ -14,9 +14,7 @@ I'm a beginner bassist who just wanted a practice tool for myself. If it helps y
 what you see and want something added or changed,
 [open an issue](https://github.com/GergKllai1/fourfret/issues) or a pull request.
 
-You can also write your own exercises, or paste them as a text tab.
-
-It runs entirely in the browser. Everything you make is saved on the device and can be exported to a file.
+It runs entirely in the browser. Your settings are saved on the device.
 
 ## Run it
 

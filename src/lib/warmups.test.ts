@@ -3,7 +3,7 @@ import { WARM_UPS } from './builtins'
 import { buildLoop, TICKS_PER_BAR } from './music/exercises'
 
 const notes = (id: string) => {
-  const loop = buildLoop(WARM_UPS.find(w => w.id === id)!.exercise, 20, [])
+  const loop = buildLoop(WARM_UPS.find(w => w.id === id)!.exercise, 20)
   return loop.notes.map(n => `${'EADG'[n.string]}${n.fret}`)
 }
 
@@ -27,7 +27,7 @@ test('the spider uses each finger on its own string', () => {
 test('every suggestion fills whole bars, has its own id and stays off the wide low frets', () => {
   expect(new Set(WARM_UPS.map(w => w.id)).size).toBe(WARM_UPS.length)
   for (const { exercise, id } of WARM_UPS) {
-    const loop = buildLoop(exercise, 20, [])
+    const loop = buildLoop(exercise, 20)
     expect(loop.notes.reduce((sum, n) => sum + n.ticks, 0) % TICKS_PER_BAR, id).toBe(0)
     if (exercise.kind !== 'scale') expect(loop.notes.every(n => n.fret === 0 || n.fret >= 5), id).toBe(true)
   }

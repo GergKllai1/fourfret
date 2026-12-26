@@ -1,11 +1,10 @@
-import { buildRoute, type FretNote, type Fingering, type PlacedRoute, type Range, type RouteChoice } from './routes'
-import { suggestFingers, type TabNote } from './tab'
+import { buildRoute, type FretNote, type PlacedRoute, type Range, type RouteChoice } from './routes'
 import { noteNames, scaleById, type ScaleId } from './scales'
 
 export type Subdivision = 'quarters' | 'eighths' | 'triplets' | 'sixteenths' | 'gallop'
 /** How long to stay on each note, repeating it in the rhythm. */
 export type Stay = 'beat' | 'bar'
-export type Direction = 'upDown' | 'up' | 'down'
+export type Direction = 'upDown' | 'up'
 export type Pattern = 'straight' | 'thirds' | 'fourths' | 'groupsOf3' | 'groupsOf4' | 'arpeggio'
 
 export type ScaleExercise = {
@@ -14,7 +13,8 @@ export type ScaleExercise = {
   direction: Direction
   subdivision: Subdivision
   stay?: Stay
-  fingeringId?: string
+  /** Unused. Earlier versions can't read a saved exercise without it. */
+  route: 'standard'
 } & RouteChoice
 
 export type Exercise =
@@ -24,15 +24,14 @@ export type Exercise =
   | { kind: 'zigzag'; startFret: number; subdivision: Subdivision; stay?: Stay }
   | { kind: 'openStrings'; subdivision: Subdivision }
   | { kind: 'stringCrossing'; subdivision: Subdivision; stay?: Stay }
-  | { kind: 'custom'; id: string; name: string; about?: string; notes: TabNote[] }
+  | { kind: 'custom'; name: string; about: string; notes: TimedNote[] }
 
 export interface TimedNote extends FretNote {
   ticks: number
-  rest?: true
 }
 
 export interface Loop {
-  /** The exercise as played, after correcting settings that don't fit the neck. */
+  /** The exercise as played, in another key when its own doesn't fit the neck. */
   exercise: Exercise
   shape: FretNote[]
   notes: TimedNote[]
@@ -68,37 +67,31 @@ function inRhythm(notes: FretNote[], subdivision: Subdivision, stay?: Stay): Tim
 }
 
 interface PatternInfo {
-  label: string
   /** Added to the exercise's title. */
   title: string
   about: string
   /** Steps in the scale played from every note. The arpeggio picks notes by chord instead. */
   group?: number[]
   /** For scales without seven notes, where a third isn't a third. */
-  gapped?: { label: string; title: string }
+  gapped?: string
 }
-export const PATTERNS: Record<Pattern, PatternInfo> = {
-  straight: { label: 'Straight', title: '', about: '', group: [0] },
+const PATTERNS: Record<Pattern, PatternInfo> = {
+  straight: { title: '', about: '', group: [0] },
   thirds: {
-    label: 'Thirds', title: ' in thirds', about: ', skipping every other note', group: [0, 2],
-    gapped: { label: 'Skip one', title: ' skipping one' },
+    title: ' in thirds', about: ', skipping every other note', group: [0, 2],
+    gapped: ' skipping one',
   },
   fourths: {
-    label: 'Fourths', title: ' in fourths', about: ', skipping two notes at a time', group: [0, 3],
-    gapped: { label: 'Skip two', title: ' skipping two' },
+    title: ' in fourths', about: ', skipping two notes at a time', group: [0, 3],
+    gapped: ' skipping two',
   },
-  groupsOf3: { label: 'Groups of three', title: ' in groups of three', about: ', three notes at a time', group: [0, 1, 2] },
-  groupsOf4: { label: 'Groups of four', title: ' in groups of four', about: ', four notes at a time', group: [0, 1, 2, 3] },
-  arpeggio: { label: 'Arpeggio', title: ' arpeggio', about: ', only the notes of the chord' },
+  groupsOf3: { title: ' in groups of three', about: ', three notes at a time', group: [0, 1, 2] },
+  groupsOf4: { title: ' in groups of four', about: ', four notes at a time', group: [0, 1, 2, 3] },
+  arpeggio: { title: ' arpeggio', about: ', only the notes of the chord' },
 }
 const hasSevenNotes = (scale: ScaleId): boolean => scaleById(scale).intervals.length === 7
-const patternNames = (pattern: Pattern, scale: ScaleId): { label: string; title: string } =>
-  (!hasSevenNotes(scale) && PATTERNS[pattern].gapped) || PATTERNS[pattern]
-
-export const availablePatterns = (scale: ScaleId, range: Range): { id: Pattern; label: string }[] =>
-  (Object.keys(PATTERNS) as Pattern[])
-    .filter(id => id !== 'arpeggio' || range !== 'fullBox')
-    .map(id => ({ id, label: patternNames(id, scale).label }))
+const patternTitle = (pattern: Pattern, scale: ScaleId): string =>
+  (!hasSevenNotes(scale) && PATTERNS[pattern].gapped) || PATTERNS[pattern].title
 
 /** Where the chord on the root sits in the scale: 1 3 5 7, or 1 3 5 when the scale has gaps. */
 function chordDegrees(scale: ScaleId): number[] {
@@ -120,86 +113,48 @@ function climbing(pattern: Pattern, length: number, scale: ScaleId): number[] {
 
 function sequence(pattern: Pattern, direction: Direction, length: number, scale: ScaleId): number[] {
   const up = climbing(pattern, length, scale)
-  const down = up.toReversed()
-  return direction === 'up' ? up : direction === 'down' ? down : [...up, ...down]
+  return direction === 'up' ? up : [...up, ...up.toReversed()]
 }
 
-/** Where a scale exercise sits on the neck, before its pattern and direction are applied. */
-export function placeScale(
-  exercise: ScaleExercise,
-  maxFret: number,
-  fingerings: Fingering[],
-): { exercise: ScaleExercise; placed: PlacedRoute } {
-  const { fingeringId, ...plain } = exercise
-  const fingering = fingerings.find(
-    f => f.id === fingeringId && f.scale === exercise.scale && f.range === exercise.range,
-  )
-  const attempts = [
-    ...(fingering ? [{ exercise, fingering }] : []),
-    { exercise: plain, fingering: undefined },
-    { exercise: { ...plain, route: 'standard' as const }, fingering: undefined },
-  ]
-  for (const attempt of attempts) {
-    const place = (root: number) => buildRoute({ ...attempt.exercise, root }, maxFret, attempt.fingering)
-    const wanted = place(exercise.root)
-    if (wanted) return { exercise: attempt.exercise, placed: wanted }
-    const lowest = Array.from({ length: 12 }, (_, root) => ({ root, placed: place(root) }))
-      .filter((r): r is { root: number; placed: PlacedRoute } => r.placed !== null)
-      .sort((a, b) => a.placed.rootFret - b.placed.rootFret)[0]
-    if (lowest) return { exercise: { ...attempt.exercise, root: lowest.root }, placed: lowest.placed }
-  }
-  throw new Error(`No route fits ${maxFret} frets`)
+/** Puts a scale on the neck, in the lowest key that fits when its own doesn't. */
+function placeScale(exercise: ScaleExercise, maxFret: number): { exercise: ScaleExercise; placed: PlacedRoute } {
+  const placed = buildRoute(exercise, maxFret)
+  if (placed) return { exercise, placed }
+  return Array.from({ length: 12 }, (_, root) => ({ ...exercise, root }))
+    .flatMap(other => {
+      const placed = buildRoute(other, maxFret)
+      return placed ? [{ exercise: other, placed }] : []
+    })
+    .sort((a, b) => a.placed.rootFret - b.placed.rootFret)[0]
 }
 
-const patternFor = ({ scale, range, pattern }: ScaleExercise): Pattern =>
-  availablePatterns(scale, range).some(p => p.id === pattern) ? pattern : 'straight'
-
-/** Applies a change and corrects the settings that no longer go with it, except for a root that doesn't fit the neck. */
-export function changeScale(
-  exercise: ScaleExercise,
-  change: Partial<ScaleExercise>,
-  maxFret: number,
-  fingerings: Fingering[],
-): ScaleExercise {
-  const { exercise: next } = placeScale({ ...exercise, ...change }, maxFret, fingerings)
-  return { ...next, root: change.root ?? exercise.root, pattern: patternFor(next) }
-}
-
-function scaleLoop(wanted: ScaleExercise, maxFret: number, fingerings: Fingering[]): Loop {
-  const { exercise, placed } = placeScale(wanted, maxFret, fingerings)
-  const pattern = patternFor(exercise)
-  const { subdivision, stay } = exercise
-  const count = placed.notes.length
-  const order = sequence(pattern, exercise.direction, count, exercise.scale)
-  const played = order.length ? order : sequence('straight', exercise.direction, count, exercise.scale)
-  let inOrder = played.map(i => placed.notes[i])
+function scaleLoop(wanted: ScaleExercise, maxFret: number): Loop {
+  const { exercise, placed } = placeScale(wanted, maxFret)
+  const { pattern, direction, subdivision, stay } = exercise
+  let inOrder = sequence(pattern, direction, placed.notes.length, exercise.scale).map(i => placed.notes[i])
   // With the top note played once, some loops come back to their first note right on a new bar. They start over there.
   const topOnce = inOrder.toSpliced(inOrder.length / 2, 1).slice(0, -1)
   const comesRound = topOnce.length > 0 && sumTicks(inRhythm(topOnce, subdivision, stay)) % TICKS_PER_BAR === 0
-  if (exercise.direction === 'upDown' && comesRound) inOrder = topOnce
+  if (direction === 'upDown' && comesRound) inOrder = topOnce
   if (stay === 'beat') while (inOrder.length % 4) inOrder.push(inOrder.at(-1)!)
   const notes = inRhythm(inOrder, subdivision, stay)
   notes.at(-1)!.ticks += short(sumTicks(notes), TICKS_PER_BAR)
-  return { exercise: { ...exercise, pattern }, shape: placed.notes, notes }
+  return { exercise, shape: placed.notes, notes }
 }
 
 export const loopSeconds = ({ notes }: Loop, bpm: number): number =>
   (sumTicks(notes) / TICKS_PER_BEAT) * (60 / bpm)
 
 function customLoop(exercise: Extract<Exercise, { kind: 'custom' }>): Loop {
-  const fingered = suggestFingers(exercise.notes.filter(n => !n.rest))
-  const spots = new Map(fingered.map(n => [`${n.string}/${n.fret}`, { string: n.string, fret: n.fret, finger: n.finger }]))
-  const notes = exercise.notes.map((n): TimedNote => (n.rest ? { ...n, finger: 0 } : fingered.shift()!))
-  const missing = short(sumTicks(notes), TICKS_PER_BAR)
-  if (missing) notes.push({ string: 0, fret: 0, finger: 0, ticks: missing, rest: true })
-  return { exercise, shape: [...spots.values()], notes }
+  const { notes } = exercise
+  return { exercise, shape: [...new Map(notes.map(n => [`${n.string}/${n.fret}`, n])).values()], notes }
 }
 
 /** The fingers on one string, 0 being the open string. */
 const ZIGZAG = [0, 2, 1, 3, 2, 4, 3, 2]
 
-export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Fingering[]): Loop {
-  if (exercise.kind === 'scale') return scaleLoop(exercise, maxFret, fingerings)
+export function buildLoop(exercise: Exercise, maxFret: number): Loop {
+  if (exercise.kind === 'scale') return scaleLoop(exercise, maxFret)
   if (exercise.kind === 'custom') return customLoop(exercise)
 
   const { subdivision } = exercise
@@ -217,27 +172,27 @@ export function buildLoop(exercise: Exercise, maxFret: number, fingerings: Finge
     return { exercise, shape: open, notes: timed([0, 1, 2, 3, 3, 2, 1, 0].map(s => open[s]), exercise.stay) }
   }
 
-  const startFret = Math.min(exercise.startFret, maxFret - 3)
+  const { startFret } = exercise
   const note = (string: number, finger: number) => ({ string, fret: finger && startFret + finger - 1, finger })
   const shape = strings.flatMap(string => [1, 2, 3, 4].map(finger => note(string, finger)))
   if (exercise.kind === 'spider') {
     const notes = [...strings.map(s => note(s, s + 1)), ...strings.map(s => note(3 - s, s + 1))]
-    return { exercise: { ...exercise, startFret }, shape: notes, notes: timed(notes, exercise.stay) }
+    return { exercise, shape: notes, notes: timed(notes, exercise.stay) }
   }
   if (exercise.kind === 'zigzag') {
     const spots = strings.flatMap(string => [0, 1, 2, 3, 4].map(finger => note(string, finger)))
     const played = [...strings, ...strings.toReversed()].flatMap(string => ZIGZAG.map(finger => note(string, finger)))
-    return { exercise: { ...exercise, startFret }, shape: spots, notes: timed(played, exercise.stay) }
+    return { exercise, shape: spots, notes: timed(played, exercise.stay) }
   }
   const up = strings.flatMap(string => exercise.order.map(finger => note(string, finger)))
-  return { exercise: { ...exercise, startFret }, shape, notes: timed([...up, ...up.toReversed()], exercise.stay) }
+  return { exercise, shape, notes: timed([...up, ...up.toReversed()], exercise.stay) }
 }
 
 const RANGE_TITLE: Record<Range, string> = { oneOctave: '', twoOctaves: ', 2 octaves', fullBox: ', full box' }
 const RANGE_ABOUT: Record<Range, string> = {
   oneOctave: 'One octave', twoOctaves: 'Two octaves', fullBox: 'Every scale note in one position',
 }
-const DIRECTION_ABOUT: Record<Direction, string> = { upDown: ' up and back', up: ', going up', down: ', going down' }
+const DIRECTION_ABOUT: Record<Direction, string> = { upDown: ' up and back', up: ', going up' }
 const STAY_TITLE: Record<Stay, string> = { beat: ', one beat each', bar: ', one bar each' }
 const STAY_ABOUT: Record<Stay, string> = { beat: ', one beat on each note.', bar: ', one bar on each note.' }
 
@@ -258,7 +213,7 @@ function plainTitle(exercise: Exercise): { title: string; about: string } {
       const { root, scale, range, direction, pattern } = exercise
       const comma = range === 'fullBox' && direction === 'upDown' ? ',' : ''
       return {
-        title: `${noteNames(root, scale)[0]} ${scaleById(scale).label}${patternNames(pattern, scale).title}${RANGE_TITLE[range]}`,
+        title: `${noteNames(root, scale)[0]} ${scaleById(scale).label}${patternTitle(pattern, scale)}${RANGE_TITLE[range]}`,
         about: `${RANGE_ABOUT[range]}${comma}${DIRECTION_ABOUT[direction]}${PATTERNS[pattern].about}.`,
       }
     }
@@ -268,7 +223,7 @@ function plainTitle(exercise: Exercise): { title: string; about: string } {
         about: `One finger per fret on every string, frets ${exercise.startFret} to ${exercise.startFret + 3}.`,
       }
     case 'custom':
-      return { title: exercise.name, about: exercise.about ?? 'Your own exercise.' }
+      return { title: exercise.name, about: exercise.about }
     case 'spider':
       return {
         title: 'Spider',

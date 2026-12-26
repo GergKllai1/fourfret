@@ -5,23 +5,6 @@
   import { store } from '../lib/store.svelte'
 
   const settings = $derived(store.data.settings)
-  let importMessage = $state('')
-
-  function exportFile() {
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([store.exportJson()], { type: 'application/json' }))
-    link.download = `fourfret-${new Date().toISOString().slice(0, 10)}.json`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-  }
-  async function importFile(event: Event & { currentTarget: HTMLInputElement }) {
-    const input = event.currentTarget
-    const file = input.files?.[0]
-    if (!file) return
-    const ok = store.importJson(await file.text().catch(() => ''))
-    importMessage = ok ? 'Imported.' : 'That file isn’t a Fourfret export. Nothing was changed.'
-    input.value = ''
-  }
 </script>
 
 <main>
@@ -41,23 +24,6 @@
         {#each FRET_COUNTS as frets (frets)}<option value={frets}>{frets}</option>{/each}
       </select>
     </label>
-  </section>
-
-  <section class="card">
-    <h2>Your routines</h2>
-    <p>
-      They are saved only in this browser. Export them to keep a copy or move them to another device. On an iPhone, also
-      add Fourfret to your home screen: Safari can delete a site’s data after a week without a visit.
-    </p>
-    <p>Importing adds to your own routines, but replaces your settings and your changes to the ready-made routines.</p>
-    <div class="files">
-      <button onclick={exportFile}>Export</button>
-      <label class="button">
-        Import
-        <input type="file" accept="application/json,.json" onchange={importFile} />
-      </label>
-    </div>
-    <p aria-live="polite">{importMessage}</p>
   </section>
 
   <p class="dim">
@@ -80,20 +46,5 @@
     display: grid;
     gap: 12px;
     padding: 18px;
-  }
-  .files {
-    display: flex;
-    gap: 10px;
-  }
-  input[type='file'] {
-    position: absolute;
-    width: 1px;
-    min-height: 1px;
-    height: 1px;
-    opacity: 0;
-  }
-  .files label:focus-within {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
   }
 </style>

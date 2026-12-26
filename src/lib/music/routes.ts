@@ -1,7 +1,6 @@
-import { isInScale, OPEN_STRINGS, pitchClass, scaleById, type ScaleId } from './scales'
+import { isInScale, OPEN_STRINGS, pitchClass, type ScaleId } from './scales'
 
 export type Range = 'oneOctave' | 'twoOctaves' | 'fullBox'
-export type RouteId = 'standard' | 'threePerString'
 
 export interface FretNote {
   string: number
@@ -11,28 +10,16 @@ export interface FretNote {
 }
 
 /** A note placed relative to the root fret. */
-export interface RouteNote {
+interface RouteNote {
   string: number
   offset: number
   finger: number
-}
-
-export interface Fingering {
-  id: string
-  name: string
-  updatedAt: string
-  scale: ScaleId
-  range: Range
-  route: RouteId
-  rootString: number
-  notes: RouteNote[]
 }
 
 export interface RouteChoice {
   root: number
   scale: ScaleId
   range: Range
-  route: RouteId
 }
 
 export interface PlacedRoute {
@@ -74,17 +61,6 @@ const parse = (table: string): RouteNote[] =>
     return { string, offset, finger }
   })
 
-function threePerString(intervals: number[]): RouteNote[] {
-  const steps = [...intervals, ...intervals.map(i => i + 12), 24]
-  return steps.map((step, i) => {
-    const string = Math.min(3, Math.floor(i / 3))
-    const start = Math.floor(i / 3) * 3
-    const [toSecond, toThird] = [steps[start + 1] - steps[start], steps[start + 2] - steps[start]]
-    const fingers = toSecond === 2 && toThird === 3 ? [1, 3, 4] : [1, 2, 4]
-    return { string, offset: step - 5 * string, finger: fingers[i - start] }
-  })
-}
-
 /** Every scale note in the one-octave box's four frets, on all strings. */
 function fullBox(choice: RouteChoice, rootFret: number): FretNote[] {
   const low = rootFret + 1 - parse(ONE_OCTAVE[choice.scale])[0].finger
@@ -98,26 +74,20 @@ function fullBox(choice: RouteChoice, rootFret: number): FretNote[] {
 
 function place(notes: RouteNote[], rootString: number, choice: RouteChoice, lowestRoot: number, maxFret: number) {
   let rootFret = (choice.root - pitchClass(rootString, 0) + 12) % 12
-  while (rootFret < lowestRoot || notes.some(n => rootFret + n.offset < 0)) rootFret += 12
+  if (rootFret < lowestRoot) rootFret += 12
   if (notes.some(n => rootFret + n.offset > maxFret)) return null
   return {
     rootString,
     rootFret,
     notes: notes.map(({ string, offset, finger }) => {
       const fret = rootFret + offset
-      return { string, fret, finger: fret === 0 ? 0 : finger || 1 }
+      return { string, fret, finger: fret === 0 ? 0 : finger }
     }),
   }
 }
 
 /** Puts a route on the neck at its lowest position, or returns null when it doesn't fit. */
-export function buildRoute(choice: RouteChoice, maxFret: number, fingering?: Fingering): PlacedRoute | null {
-  if (fingering) return place(fingering.notes, fingering.rootString, choice, 0, maxFret)
-  if (choice.route === 'threePerString') {
-    const { intervals } = scaleById(choice.scale)
-    if (intervals.length !== 7 || choice.range !== 'twoOctaves') return null
-    return place(threePerString(intervals), 0, choice, 0, maxFret)
-  }
+export function buildRoute(choice: RouteChoice, maxFret: number): PlacedRoute | null {
   if (choice.range === 'twoOctaves') return place(parse(TWO_OCTAVES[choice.scale]), 0, choice, 0, maxFret)
 
   // Some boxes reach one fret below the root. Leaving room for that in all of them keeps a key in one place for every scale.
@@ -129,6 +99,3 @@ export function buildRoute(choice: RouteChoice, maxFret: number, fingering?: Fin
   if (!placed || choice.range === 'oneOctave') return placed
   return { ...placed, notes: fullBox(choice, placed.rootFret) }
 }
-
-export const availableRoots = (choice: Omit<RouteChoice, 'root'>, maxFret: number, fingering?: Fingering): number[] =>
-  Array.from({ length: 12 }, (_, root) => root).filter(root => buildRoute({ ...choice, root }, maxFret, fingering))

@@ -9,10 +9,8 @@ export type Screen =
   | { name: 'metronome' }
   | { name: 'practice' }
   | { name: 'find' }
-  | { name: 'play' | 'adjust'; routineId: string; item: number }
-  | { name: 'routine' | 'edit' | 'choose'; routineId: string }
-  /** Writing your own exercise, for this routine. `new` starts an empty one. */
-  | { name: 'write'; routineId: string; exerciseId: string }
+  | { name: 'play'; routineId: string; item: number }
+  | { name: 'routine' | 'choose'; routineId: string }
 
 const HOME: Screen = { name: 'home' }
 
@@ -22,7 +20,6 @@ export function href(screen: Screen): string {
     return `#/${screen.name}`
   }
   const base = `#/${screen.name}/${encodeURIComponent(screen.routineId)}`
-  if (screen.name === 'write') return `${base}/${encodeURIComponent(screen.exerciseId)}`
   return 'item' in screen ? `${base}/${screen.item}` : base
 }
 
@@ -32,22 +29,16 @@ export function parseHash(hash: string, findRoutine: (id: string) => Routine | u
   if (name === 'settings' || name === 'ear' || name === 'metronome' || name === 'find' || name === 'practice') return { name }
   if (!encodedId) return HOME
   let routineId: string
-  let last: string
   try {
     routineId = decodeURIComponent(encodedId)
-    last = decodeURIComponent(item ?? '')
   } catch {
     return HOME
   }
   const routine = findRoutine(routineId)
   if (!routine) return HOME
-  if (name === 'routine' || name === 'edit' || name === 'choose') return { name, routineId }
-  if (name === 'write' && last) return { name, routineId, exerciseId: last }
-  if (name !== 'play' && name !== 'adjust') return HOME
-  const exercise = /^\d+$/.test(item ?? '') ? routine.items[Number(item)]?.exercise : undefined
-  if (!exercise) return HOME
-  const adjustable = exercise.kind === 'scale' && exercise.range !== 'fullBox'
-  return { name: adjustable ? name : 'play', routineId, item: Number(item) }
+  if (name === 'routine' || name === 'choose') return { name, routineId }
+  if (name !== 'play' || !/^\d+$/.test(item ?? '') || !routine.items[Number(item)]) return HOME
+  return { name, routineId, item: Number(item) }
 }
 
 let hash = $state(typeof location === 'undefined' ? '' : location.hash)

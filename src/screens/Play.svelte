@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
-  import ExerciseSettings from '../components/ExerciseSettings.svelte'
   import Fretboard from '../components/Fretboard.svelte'
   import ScaleInfo from '../components/ScaleInfo.svelte'
   import Tab from '../components/Tab.svelte'
@@ -9,7 +8,7 @@
   import Volume from '../components/Volume.svelte'
   import { readyMade } from '../lib/builtins'
   import { clampBpm, type Item } from '../lib/data'
-  import { exerciseTitle, type Exercise } from '../lib/music/exercises'
+  import { exerciseTitle } from '../lib/music/exercises'
   import { player } from '../lib/player/player.svelte'
   import { go, href, takeStart } from '../lib/router.svelte'
   import { lengthText } from '../lib/routines'
@@ -37,8 +36,8 @@
     const next = Math.min(climb.target, player.bpm + climb.step)
     return climb.everyLoops === 1 ? `Then ${next}` : `Loop ${player.loop} of ${climb.everyLoops}, then ${next}`
   })
-  const note = $derived(player.playing ? loop.notes[player.index] : null)
-  const current = $derived(note?.rest ? null : note)
+  const current = $derived(player.playing ? loop.notes[player.index] : null)
+  const title = $derived(exerciseTitle(loop.exercise))
   const hurts = $derived(readyMade(routineId)?.strenuous || ['chromatic', 'spider', 'zigzag'].includes(loop.exercise.kind))
   const key = $derived(loop.exercise.kind === 'scale' ? loop.exercise : null)
 
@@ -73,10 +72,6 @@
   }
   const toggle = () => (player.playing ? player.stop() : start())
 
-  function setExercise(exercise: Exercise) {
-    player.stop()
-    save({ exercise })
-  }
   function setBpm(bpm: number) {
     save({ bpm })
     if (!player.playing) return
@@ -142,12 +137,10 @@
   {/if}
 
   <header class="bar">
-    <ExerciseSettings
-      {routineId}
-      exercise={item.exercise}
-      onchange={setExercise}
-      adjustHref={href({ name: 'adjust', routineId, item: index })}
-    />
+    <div>
+      <h1>{title.title}</h1>
+      <p>{title.about}</p>
+    </div>
     {#if loop.exercise.kind === 'scale'}
       <ScaleInfo root={loop.exercise.root} scale={loop.exercise.scale} />
     {/if}
@@ -326,10 +319,10 @@
     header {
       padding-bottom: 4px;
     }
-    header :global(h1) {
+    h1 {
       font-size: 22px;
     }
-    header :global(.heading p:not(:has(a))) {
+    header p {
       display: none;
     }
     li a {

@@ -40,9 +40,7 @@
   font: 17px/1.4 Jost, system-ui, sans-serif;
 }
 /* Straight on the body, where text is light. */
-:root,
-.bare,
-.link {
+:root {
   --ink: var(--on-body);
   --dim: #f6e4cb;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f8eeda' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
@@ -70,10 +68,6 @@ dialog {
 .card,
 dialog {
   --focus: var(--ink);
-}
-/* Text on a card is dark, also in the buttons without a fill. */
-.card :is(.bare, .link) {
-  --ink: #2a120b;
 }
 /* These outlines fall outside the card, or on the dark fretboard. */
 a.card,
@@ -165,14 +159,6 @@ select {
     padding: 0 26px 0 12px;
   }
 }
-/* A button that opens more choices, with the same arrow as a select. */
-.menu {
-  justify-content: space-between;
-  gap: 10px;
-  padding-right: 12px;
-  text-align: left;
-}
-.menu::after,
 .back::before {
   content: '';
   flex: none;
@@ -205,8 +191,6 @@ button:disabled {
 }
 .primary,
 .strong,
-.bare,
-.link,
 .back,
 input[type='range'],
 input[type='checkbox'] {
@@ -228,22 +212,6 @@ input[type='checkbox'] {
   height: 14px;
   background: currentColor;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-.bare {
-  background: none;
-  color: inherit;
-}
-.link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  font-weight: inherit;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .round {
   width: 52px;
@@ -326,8 +294,7 @@ main:has(> .dock) {
   button,
   select,
   input,
-  .button,
-  .link {
+  .button {
     min-height: 40px;
   }
   .primary.big,
@@ -347,22 +314,12 @@ main:has(> .dock) {
     min-height: 46px;
   }
 }
-.name {
-  display: grid;
-  gap: 4px;
-  max-width: 420px;
-}
 /* A label with its control on one row. */
 .field {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
   align-items: center;
   gap: 12px;
-}
-button.delete {
-  justify-self: start;
-  margin-top: 12px;
-  color: #ff9d86;
 }
 [aria-live]:empty {
   display: none;
