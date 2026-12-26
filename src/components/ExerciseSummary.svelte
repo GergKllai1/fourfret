@@ -31,15 +31,15 @@
 <style>
   .summary {
     display: grid;
-    grid-template-columns: 104px 1fr;
+    grid-template-columns: 80px 1fr;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     width: 100%;
     font-size: 15px;
     line-height: 1.3;
   }
   .aside {
-    grid-template-columns: 104px 1fr auto;
+    grid-template-columns: 80px 1fr auto;
   }
   .length {
     max-width: 4.5em;

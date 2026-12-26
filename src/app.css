@@ -71,6 +71,10 @@ dialog {
 dialog {
   --focus: var(--ink);
 }
+/* Text on a card is dark, also in the buttons without a fill. */
+.card :is(.bare, .link) {
+  --ink: #2a120b;
+}
 /* These outlines fall outside the card, or on the dark fretboard. */
 a.card,
 .board {
