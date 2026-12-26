@@ -5,7 +5,8 @@
   import { store } from '../lib/store.svelte'
   import Fretboard from './Fretboard.svelte'
 
-  let { item }: { item: Item } = $props()
+  /** `lengthAside` shows how long it takes at the end of the row. */
+  let { item, lengthAside = false }: { item: Item; lengthAside?: boolean } = $props()
 
   const loop = $derived(store.loop(item.exercise))
   const text = $derived(exerciseTitle(loop.exercise))
@@ -13,17 +14,18 @@
   const climbs = $derived(item.climb && item.climb.target > item.bpm)
 </script>
 
-<span class="summary">
+<span class={['summary', { aside: lengthAside }]}>
   <Fretboard mini shape={loop.shape} key={loop.exercise.kind === 'scale' ? loop.exercise : null} maxFret={store.data.settings.maxFret} />
   <span>
     <strong>{text.title}</strong>
     <span class="dim">{text.about}</span>
     <b>
-      {#if climbs}{item.bpm} to {item.climb!.target} BPM, {length}
-      {:else if item.climb || !item.loops}{item.bpm} BPM, {length.toLowerCase()}
-      {:else}{item.loops} loops at {item.bpm} BPM, {length}{/if}
+      {#if climbs}{item.bpm} to {item.climb!.target} BPM
+      {:else if item.climb || !item.loops}{item.bpm} BPM
+      {:else}{item.loops} loops at {item.bpm} BPM{/if}{#if !lengthAside}, {length.toLowerCase()}{/if}
     </b>
   </span>
+  {#if lengthAside}<span class="length">{length}</span>{/if}
 </span>
 
 <style>
@@ -35,6 +37,15 @@
     width: 100%;
     font-size: 15px;
     line-height: 1.3;
+  }
+  .aside {
+    grid-template-columns: 104px 1fr auto;
+  }
+  .length {
+    max-width: 4.5em;
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
   }
   .summary span > * {
     display: block;
@@ -50,6 +61,9 @@
     .summary {
       grid-template-columns: 170px 1fr;
       gap: 20px;
+    }
+    .aside {
+      grid-template-columns: 170px 1fr auto;
     }
   }
 </style>

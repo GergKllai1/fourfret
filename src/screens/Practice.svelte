@@ -21,6 +21,9 @@
   const key = $derived(commonKey(items))
   const tempo = $derived(commonTempo(items))
   const climb = $derived(commonClimb(items))
+  const seconds = $derived(items.map(store.seconds))
+  /** Empty when there is nothing to play, or no end to it. */
+  const length = $derived(items.length && !seconds.includes(null) ? lengthText(seconds) : '')
 
   $effect(() => {
     void routineId
@@ -48,85 +51,97 @@
     <svelte:element this={routine ? 'h2' : 'h1'}>Practice</svelte:element>
     {#each store.routines as r (r.id)}
       {const length = $derived(r.items.length ? lengthText(r.items.map(store.seconds)) : 'Empty')}
-      <a class="button tile" aria-current={r.id === routineId ? 'page' : undefined} href={href({ name: 'routine', routineId: r.id })}>
+      <a class="row" aria-current={r.id === routineId ? 'page' : undefined} href={href({ name: 'routine', routineId: r.id })}>
         <strong>{r.name}</strong>
-        {#if readyMade(r.id)}<span>{readyMade(r.id)!.about}</span>{/if}
         <span>{length}</span>
+        {#if readyMade(r.id)}<span class="dim about">{readyMade(r.id)!.about}</span>{/if}
       </a>
     {/each}
-    <button class="tile new bare" onclick={create}>New routine</button>
+    <button class="new bare" onclick={create}>New routine</button>
   </nav>
 
   {#if routine}
     <section class="routine">
-      <div class="bar">
-        <h1>{routine.name}</h1>
-        {#if store.isBuiltin(routine.id)}
-          <a class="button" href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
-        {:else}
-          <button onclick={() => edit(routine.id)}>Edit</button>
-        {/if}
-      </div>
+      <h1>{routine.name}</h1>
       {#if tempo}
         <div class="common">
           {#if key}
-            <span>Key</span>
-            <select
-              aria-label="Key of the whole routine"
-              value={key.root ?? ''}
-              onchange={e => store.setKey(routine.id, { root: Number(e.currentTarget.value) })}
-            >
-              {#if key.root === null}<option value="" disabled>Mixed</option>{/if}
-              {#each { length: 12 }, root (root)}
-                <option value={root}>{noteNames(root, key.scale ?? 'major')[0]}</option>
-              {/each}
-            </select>
-            {#if !readyMade(routine.id)?.fixedScale}
+            <label>
+              Key
               <select
-                aria-label="Scale of the whole routine"
-                value={key.scale ?? ''}
-                onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
+                aria-label="Key of the whole routine"
+                value={key.root ?? ''}
+                onchange={e => store.setKey(routine.id, { root: Number(e.currentTarget.value) })}
               >
-                {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
-                {#each SCALES as { id, label } (id)}
-                  <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+                {#if key.root === null}<option value="" disabled>Mixed</option>{/if}
+                {#each { length: 12 }, root (root)}
+                  <option value={root}>{noteNames(root, key.scale ?? 'major')[0]}</option>
                 {/each}
               </select>
+            </label>
+            {#if !readyMade(routine.id)?.fixedScale}
+              <label>
+                Scale
+                <select
+                  aria-label="Scale of the whole routine"
+                  value={key.scale ?? ''}
+                  onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
+                >
+                  {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
+                  {#each SCALES as { id, label } (id)}
+                    <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+                  {/each}
+                </select>
+              </label>
             {/if}
           {/if}
           {#if rhythms}
-            <span>Rhythm</span>
-            <select
-              class="rhythm"
-              aria-label="Rhythm of the whole routine"
-              value={rhythm ?? ''}
-              onchange={e => store.setRhythm(routine.id, e.currentTarget.value as Subdivision)}
-            >
-              {#if rhythm === null}<option value="" disabled>Mixed</option>{/if}
-              {#each rhythms as id (id)}<option value={id}>{RHYTHMS[id].label}</option>{/each}
-            </select>
+            <label>
+              Rhythm
+              <select
+                aria-label="Rhythm of the whole routine"
+                value={rhythm ?? ''}
+                onchange={e => store.setRhythm(routine.id, e.currentTarget.value as Subdivision)}
+              >
+                {#if rhythm === null}<option value="" disabled>Mixed</option>{/if}
+                {#each rhythms as id (id)}<option value={id}>{RHYTHMS[id].label}</option>{/each}
+              </select>
+            </label>
           {/if}
-          <span>Tempo</span>
-          <BpmInput label="Tempo of the whole routine" value={tempo.bpm} onchange={bpm => store.setTempo(routine.id, { bpm })} />
-          <select
-            aria-label="Tempo mode of the whole routine"
-            value={tempo.speedUp === null ? '' : tempo.speedUp ? 'up' : 'keep'}
-            onchange={e => store.setTempo(routine.id, { speedUp: e.currentTarget.value === 'up' })}
-          >
-            {#if tempo.speedUp === null}<option value="" disabled>Mixed</option>{/if}
-            <option value="keep">Keep tempo</option>
-            <option value="up">Speed up</option>
-          </select>
+          <label>
+            BPM
+            <BpmInput label="Tempo of the whole routine, BPM" value={tempo.bpm} onchange={bpm => store.setTempo(routine.id, { bpm })} />
+          </label>
+          <label>
+            Tempo
+            <select
+              aria-label="Tempo mode of the whole routine"
+              value={tempo.speedUp === null ? '' : tempo.speedUp ? 'up' : 'keep'}
+              onchange={e => store.setTempo(routine.id, { speedUp: e.currentTarget.value === 'up' })}
+            >
+              {#if tempo.speedUp === null}<option value="" disabled>Mixed</option>{/if}
+              <option value="keep">Keep tempo</option>
+              <option value="up">Speed up</option>
+            </select>
+          </label>
           {#if climb}
             <div class="climb"><ClimbPlan {climb} onchange={change => store.setClimb(routine.id, change)} /></div>
           {/if}
         </div>
       {/if}
+      <div class="bar">
+        <h2>Exercises</h2>
+        {#if store.isBuiltin(routine.id)}
+          <a href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
+        {:else}
+          <button class="link" onclick={() => edit(routine.id)}>Edit</button>
+        {/if}
+      </div>
       {#if routine.items.length}
         <ol>
           {#each routine.items as item, i (item.id)}
             <li>
-              <a class="card" href={href({ name: 'play', routineId: routine.id, item: i })}><ExerciseSummary {item} /></a>
+              <a href={href({ name: 'play', routineId: routine.id, item: i })}><ExerciseSummary {item} lengthAside /></a>
             </li>
           {/each}
         </ol>
@@ -142,8 +157,9 @@
     </section>
 
     <div class="dock play">
-      <button class="primary big" disabled={routine.items.length === 0} onclick={() => open(routine.id, 0)}>
-        Play {routine.name}
+      <button class="primary big start" disabled={routine.items.length === 0} onclick={() => open(routine.id, 0)}>
+        Play
+        {#if length}<small>{length}</small>{/if}
       </button>
     </div>
   {/if}
@@ -158,88 +174,127 @@
     padding: 12px 16px 0;
   }
   .common {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 26px;
+    margin: 20px 0 22px;
+  }
+  .common label {
     display: grid;
-    grid-template-columns: auto 90px minmax(0, 260px);
-    justify-content: start;
-    align-items: center;
-    gap: 8px 10px;
-    margin: 10px 0 12px;
+    min-width: 0;
+    color: var(--dim);
+    font-size: 16px;
+  }
+  .common label :global(:is(select, input)) {
+    field-sizing: content;
+    max-width: 100%;
+    height: 44px;
+    padding: 0;
+    border-bottom: 2px solid rgb(248 238 218 / 0.5);
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 26px;
     font-weight: 600;
   }
-  .rhythm,
+  .common label :global(select) {
+    padding-right: 26px;
+    background-position: right 4px center;
+  }
+  .common label :global(input) {
+    width: 80px;
+    appearance: textfield;
+  }
   .climb {
-    grid-column: 2 / -1;
-  }
-  .common > span {
-    grid-column: 1;
-  }
-  .common select {
-    min-width: 0;
+    flex: 1 1 260px;
+    align-self: end;
+    max-width: 420px;
   }
   h1 {
-    min-width: 0;
     overflow-wrap: anywhere;
+  }
+  h2 {
+    font-size: 21px;
+    font-weight: 600;
+  }
+  .routine .bar > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-underline-offset: 4px;
   }
   .picker {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
     margin: 12px 0 20px;
   }
-  .tile {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2px;
-    min-width: 0;
-    min-height: 74px;
-    padding: 12px 20px;
-    text-align: left;
-    font-weight: 400;
-    line-height: 1.3;
+  .picker h1,
+  .picker h2 {
+    margin-bottom: 12px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 14px;
+    padding: 13px 0;
+    border-top: 1px solid var(--hair);
+    line-height: 1.35;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .row strong {
+    font-size: 21px;
+    font-weight: 500;
     overflow-wrap: anywhere;
   }
-  .tile strong {
-    font-size: 18px;
+  .about {
+    grid-column: 1 / -1;
+    font-size: 16px;
   }
-  .tile span {
-    font-size: 15px;
+  .row[aria-current] strong {
+    font-weight: 700;
   }
-  @media (max-width: 899px) {
-    .tile {
-      min-height: 60px;
-      padding: 9px 16px;
-    }
-    .tile strong {
-      font-size: 17px;
-    }
-    .tile span {
-      font-size: 14px;
-    }
+  .row[aria-current] strong::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 9px;
+    border-radius: 50%;
+    background: #e04a2a;
   }
-  .tile[aria-current] {
-    background: var(--action);
-    color: var(--on-action);
+  .row:hover strong,
+  li a:hover :global(strong) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .new {
+    justify-content: flex-start;
+    min-height: 50px;
+    padding: 0;
+    border-top: 1px solid var(--hair);
+    border-radius: 0;
+  }
+  .new:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
   .routine {
     margin-top: 12px;
   }
-  .new {
-    align-items: center;
-    min-height: 48px;
-    box-shadow: inset 0 0 0 2px var(--ink);
-    font-weight: 600;
+  .routine > .bar:first-of-type {
+    margin-top: 12px;
   }
   ol {
-    display: grid;
-    gap: 8px;
-    margin: 6px 0 0;
+    margin: 0;
     padding: 0;
+    border-bottom: 1px solid var(--hair);
     list-style: none;
   }
   li a {
     display: block;
-    padding: 10px;
+    padding: 14px 0;
+    border-top: 1px solid var(--hair);
     text-decoration: none;
   }
   .copy {
@@ -247,14 +302,13 @@
     color: var(--dim);
   }
   .play button {
-    overflow-wrap: anywhere;
+    gap: 10px;
+  }
+  small {
+    font-size: 16px;
+    font-weight: 500;
   }
 
-  @media (max-width: 379px) {
-    .common {
-      grid-template-columns: auto 82px minmax(0, 260px);
-    }
-  }
   @media (max-width: 899px) {
     .wide,
     main.open .picker {
@@ -268,35 +322,60 @@
     header {
       margin-bottom: 16px;
     }
+    main {
+      max-width: 1248px;
+      padding: 20px 40px 40px;
+    }
     .picker {
       align-content: start;
-      margin: 0;
+      width: min(640px, 100%);
+      margin: 0 auto;
     }
     main.open {
       display: grid;
-      grid-template: auto auto 1fr / 280px 1fr;
-      column-gap: 40px;
-      max-width: 1100px;
-      padding: 24px 40px 40px;
+      grid-template: auto 1fr / 270px minmax(0, 1fr);
+      column-gap: 72px;
     }
     .open header {
       grid-column: 1 / -1;
     }
     .open .picker {
-      grid-area: 2 / 1 / 4;
+      grid-area: 2 / 1;
     }
     .routine {
-      grid-area: 3 / 2;
+      grid-area: 2 / 2;
       margin-top: 0;
     }
+    .routine h1 {
+      padding-right: 210px;
+      font-size: 52px;
+      line-height: 1;
+    }
+    .common {
+      gap: 18px 44px;
+      margin: 30px 0;
+    }
+    .common label :global(:is(select, input)) {
+      height: 48px;
+      font-size: 32px;
+    }
+    .common label :global(input) {
+      width: 98px;
+    }
+    /* Beside the name of the routine. */
     .play {
-      grid-area: 2 / 2;
-      margin: 0;
-      padding: 0 0 20px;
       z-index: 1;
+      grid-area: 2 / 2;
+      place-self: start end;
+      position: static;
+      margin: 0;
+      padding: 0;
     }
     .play::before {
       display: none;
+    }
+    .play button {
+      width: auto;
     }
   }
 </style>
