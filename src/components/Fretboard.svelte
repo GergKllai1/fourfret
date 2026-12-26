@@ -213,7 +213,7 @@
   }
   .mini {
     width: auto;
-    border-radius: 11px;
+    border-radius: 3px;
     overflow: hidden;
   }
   svg {

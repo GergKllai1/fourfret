@@ -84,7 +84,7 @@
   <label class="name">Name <input bind:value={name} maxlength="60" /></label>
   <div class="pair">
     <button onclick={reset}>Reset</button>
-    <button class="primary" onclick={save}>Save as mine</button>
+    <button class="strong" onclick={save}>Save as mine</button>
   </div>
 </main>
 
@@ -92,7 +92,7 @@
   main {
     display: grid;
     gap: 14px;
-    max-width: 1180px;
+    max-width: 1200px;
     margin: 0 auto;
     padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
   }
