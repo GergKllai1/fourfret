@@ -76,7 +76,7 @@
   </div>
 
   <p class="message" aria-live="polite">{message}</p>
-  <button class="primary big" onclick={quiz.finished ? next : showRest}>
+  <button class="strong big" onclick={quiz.finished ? next : showRest}>
     {quiz.finished ? 'Next note' : 'Show the rest'}
   </button>
 </main>
@@ -97,7 +97,7 @@
   }
   [aria-pressed='true'] {
     background: var(--ink);
-    color: var(--card);
+    color: var(--paper);
   }
   header span {
     flex: none;

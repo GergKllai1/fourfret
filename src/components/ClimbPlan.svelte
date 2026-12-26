@@ -47,7 +47,7 @@
       </label>
     {/each}
   </div>
-  <form method="dialog"><button class="primary">Done</button></form>
+  <form method="dialog"><button class="strong">Done</button></form>
 </dialog>
 
 <style>

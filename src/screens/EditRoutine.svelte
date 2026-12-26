@@ -75,7 +75,7 @@
   <ol>
     {#each routine.items as item, i (item.id)}
       {const title = $derived(exerciseTitle(store.loop(item.exercise).exercise).title)}
-      <li class="card">
+      <li>
         <details open={item.id === opened}>
           <summary onclick={event => toggle(event, item.id)}><ExerciseSummary {item} /></summary>
           <div class="fields">
@@ -140,16 +140,21 @@
   }
   ol {
     display: grid;
-    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  li {
+    border-top: 1px solid var(--hair);
+  }
+  li:last-child {
+    border-bottom: 1px solid var(--hair);
+  }
   summary {
     position: relative;
     display: block;
-    padding: 10px 40px 10px 10px;
-    border-radius: 22px;
+    padding: 14px 40px 14px 0;
+    border-radius: 5px;
     cursor: pointer;
   }
   summary:focus-visible {
@@ -174,7 +179,7 @@
   .fields {
     display: grid;
     gap: 12px;
-    padding: 6px 14px 14px;
+    padding: 6px 0 22px;
   }
   .order {
     display: grid;

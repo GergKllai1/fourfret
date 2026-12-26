@@ -240,13 +240,13 @@
   }
   li span {
     display: block;
-    height: 10px;
-    border-radius: 5px;
+    height: 6px;
+    border-radius: 1px;
     background: var(--ink);
     opacity: 0.25;
   }
   [aria-current] span {
-    background: var(--action);
+    background: var(--ink);
     opacity: 1;
   }
   .view {
@@ -265,7 +265,6 @@
     padding: 8px 16px;
   }
   .controls {
-    --control: var(--soft);
     display: grid;
     gap: 10px;
     padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
@@ -279,7 +278,7 @@
     flex: 1;
     min-height: 58px;
     padding: 0 4px;
-    border-radius: 29px;
+    border-radius: 5px;
     white-space: nowrap;
     flex-direction: column;
     font-weight: 700;

@@ -165,7 +165,7 @@
 
   <div class="pair">
     <button onclick={listen} disabled={!sounds}>{player.playing ? 'Stop' : 'Listen'}</button>
-    <button class="primary" onclick={save} disabled={!sounds}>Save</button>
+    <button class="strong" onclick={save} disabled={!sounds}>Save</button>
   </div>
   {#if saved}<button class="delete" onclick={deleteSaved}>Delete exercise</button>{/if}
 </main>
@@ -183,7 +183,7 @@
   <p aria-live="polite">{message}</p>
   <div class="pair">
     <button onclick={() => paste.close()}>Cancel</button>
-    <button class="primary" onclick={readPasted}>Add</button>
+    <button class="strong" onclick={readPasted}>Add</button>
   </div>
 </dialog>
 
@@ -191,7 +191,7 @@
   main {
     display: grid;
     gap: 14px;
-    max-width: 1180px;
+    max-width: 1200px;
     margin: 0 auto;
     padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
   }
@@ -228,7 +228,7 @@
     margin: 12px 0;
     padding: 12px;
     border: 0;
-    border-radius: 14px;
+    border-radius: 5px;
     background: var(--soft);
     color: inherit;
     font: 16px/1.4 ui-monospace, monospace;

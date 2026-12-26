@@ -27,7 +27,7 @@
     <section>
       <h2>{group}</h2>
       {#each choices.filter(c => c.group === group) as { item, chosen } (item.id)}
-        <div class="card">
+        <div class="row">
           <label>
             <input
               type="checkbox"
@@ -48,7 +48,7 @@
   {/each}
 
   <div class="dock">
-    <a class="button primary big" href={href({ name: 'routine', routineId })}>
+    <a class="button strong big" href={href({ name: 'routine', routineId })}>
       Done, {chosen.length === 1 ? '1 exercise' : `${chosen.length} exercises`}{chosen.length ? `, ${length.toLowerCase()}` : ''}
     </a>
   </div>
@@ -65,30 +65,34 @@
   }
   section {
     display: grid;
-    gap: 8px;
+    gap: 0;
     margin-top: 6px;
+  }
+  h2 {
+    margin: 10px 0;
   }
   label {
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
     gap: 12px;
-    padding: 10px 10px 10px 14px;
+    padding: 12px 0;
     cursor: pointer;
   }
-  .card {
+  .row {
+    border-top: 1px solid var(--hair);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
   }
-  .card label {
+  .row label {
     flex: 1 1 360px;
     min-width: 0;
   }
-  .card .button {
-    margin: 8px 14px 8px 50px;
+  .row .button {
+    margin: 8px 0;
   }
-  .card:has(:focus-visible) {
+  .row:has(:focus-visible) {
     outline: 3px solid var(--on-body);
     outline-offset: 2px;
   }

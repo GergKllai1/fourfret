@@ -93,6 +93,7 @@
     gap: 6px;
   }
   input {
+    box-shadow: none;
     width: 92px;
     min-height: 48px;
     padding: 0;
@@ -111,15 +112,17 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     padding: 3px;
-    border-radius: 25px;
+    border-radius: 5px;
     background: var(--soft);
   }
   .switch button {
+    box-shadow: none;
+    border-radius: 3px;
     background: none;
   }
   .switch [aria-pressed='true'] {
     background: var(--ink);
-    color: var(--card);
+    color: var(--paper);
     font-weight: 700;
   }
   .mode {
