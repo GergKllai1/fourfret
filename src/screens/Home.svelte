@@ -1,50 +1,67 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import logo from '../assets/logo.svg'
   import Volume from '../components/Volume.svelte'
   import { href, open, type Screen } from '../lib/router.svelte'
   import { lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
-  const APPS: { screen: Screen; name: string; about: string; picture: typeof neck }[] = [
-    { screen: { name: 'practice' }, name: 'Practice', about: 'Warm-up, scales, speed and your own', picture: dots },
+  const APPS: { screen: Screen; name: string; about: string; picture: Snippet }[] = [
+    { screen: { name: 'practice' }, name: 'Practice', about: 'Warm-up, scales, speed and your own', picture: scale },
     { screen: { name: 'metronome' }, name: 'Metronome', about: 'Steady or speeding up', picture: metronome },
     { screen: { name: 'find' }, name: 'Find the note', about: 'Learn the whole fretboard', picture: question },
-    { screen: { name: 'ear' }, name: 'Guess the chords', about: 'By ear, with your bass', picture: wave },
+    { screen: { name: 'ear' }, name: 'Guess the chords', about: 'By ear, with your bass', picture: chart },
+  ]
+
+  // G major on the picture of Practice.
+  const NOTES = [
+    { name: 'E', x: 38, y: 130 },
+    { name: 'F♯', x: 174, y: 130 },
+    { name: 'G', x: 242, y: 130, root: true },
+    { name: 'B', x: 38, y: 196 },
+    { name: 'C', x: 106, y: 196 },
+    { name: 'D', x: 242, y: 196 },
+    { name: 'G', x: 106, y: 262, root: true },
+    { name: 'A', x: 242, y: 262 },
   ]
 
   const last = $derived(store.lastRoutine)
   const seconds = $derived(last?.items.map(store.seconds) ?? [])
 </script>
 
-{#snippet neck()}
-  {#each [30, 60, 90, 120] as x (x)}<path class="fret" d="M{x} 0V88" />{/each}
-  {#each [18, 35, 52, 69] as y, i (y)}<path class="string" d="M0 {y}H150" stroke-width={1.5 + i * 0.8} />{/each}
+{#snippet strings(frets: number[])}
+  {#each frets as x (x)}<path class="fret" d="M{x} 30V340" />{/each}
+  {#each [64, 130, 196, 262] as y, i (y)}<path class="line" d="M-200 {y}H500" stroke-width={2.5 + i * 1.5} />{/each}
 {/snippet}
 
-{#snippet dots()}
-  {@render neck()}
-  <circle class="red" cx="45" cy="69" r="8" />
-  <circle class="cream" cx="75" cy="69" r="8" />
-  <circle class="cream" cx="45" cy="52" r="8" />
-  <circle class="cream" cx="105" cy="52" r="8" />
-  <circle class="red" cx="75" cy="35" r="8" />
+{#snippet scale()}
+  {@render strings([4, 72, 140, 208, 276])}
+  {#each NOTES as { name, x, y, root } (`${x}-${y}`)}
+    <circle class={{ red: root }} cx={x} cy={y} r="25" />
+    <text class="on-dot" {x} {y}>{name}</text>
+  {/each}
 {/snippet}
 
 {#snippet metronome()}
-  <path class="cream" d="M57 78 68 10h14l11 68Z" />
-  <path class="arm" d="M75 68 102 18" />
-  <circle class="amber" cx="94" cy="33" r="8" />
+  <path d="M96 24h88l48 296H48Z" />
+  <path class="cream" d="M112 44h56l26 178H86Z" />
+  {#each { length: 6 }, i (i)}<path class="fret" d="M124 {70 + i * 24}h32" />{/each}
+  <path class="line" d="M140 256 206 22" stroke-width="7" />
+  <path class="red" d="m170 82 40 11-13 46-40-11Z" />
+  <circle class="cream" cx="140" cy="256" r="11" />
 {/snippet}
 
 {#snippet question()}
-  {@render neck()}
-  <circle class="amber" cx="105" cy="35" r="10" />
-  <text x="105" y="35" font-size="14">?</text>
+  {@render strings([30, 140, 250])}
+  <circle class="inlay" cx="85" cy="163" r="10" />
+  <circle class="red" cx="195" cy="130" r="42" />
+  <text class="on-dot sign" x="195" y="130">?</text>
 {/snippet}
 
-{#snippet wave()}
-  {#each [10, 22, 40, 58, 34, 50, 66, 44, 24, 38, 20, 10] as height, i (i)}
-    <rect class={i > 3 && i < 8 ? 'amber' : 'cream'} x={13 + i * 10.6} y={44 - height / 2} width="6" {height} rx="3" />
+{#snippet chart()}
+  <path class="grid" d="M36 64h208v204H36ZM36 132h208M36 200h208M140 64v204" />
+  {#each ['G', '?', 'C', 'G', '?', 'G'] as chord, i (i)}
+    <text class={['sign', { unknown: chord === '?' }]} x={88 + (i % 2) * 104} y={98 + Math.floor(i / 2) * 68}>{chord}</text>
   {/each}
 {/snippet}
 
@@ -62,24 +79,20 @@
     </div>
   </header>
 
-  <section class="intro">
-    <h2>Free bass practice in your browser</h2>
-    <p>Warm up, learn your scales and the fretboard, and train your ear.</p>
-  </section>
+  <p class="intro">I’m a beginner bassist who wanted a practice tool for myself.</p>
 
   <nav class="apps" aria-label="Apps">
     {#each APPS as app (app.name)}
       <a class="card" href={href(app.screen)}>
-        <svg viewBox="0 0 150 88" aria-hidden="true">{@render app.picture()}</svg>
-        <strong>{app.name}</strong>
-        <span>{app.about}</span>
+        <span class="label"><strong>{app.name}</strong> {app.about}</span>
+        <svg viewBox="0 0 280 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{@render app.picture()}</svg>
       </a>
     {/each}
   </nav>
 
   {#if last}
     <div class="dock">
-      <button class="primary big" onclick={() => open(last.id, 0)}>
+      <button class="primary big start" onclick={() => open(last.id, 0)}>
         {last.id === store.data.lastRoutine ? 'Go on with' : 'Start with'}
         {last.name}
         {#if !seconds.includes(null)}<small>{lengthText(seconds)}</small>{/if}
@@ -88,11 +101,8 @@
   {/if}
 
   <footer>
-    <p>There is no account, and what you make stays on your device.</p>
-    <p>
-      I’m a beginner bassist who wanted a practice tool for myself.
-      <a href="https://github.com/GergKllai1/fourfret">See the code on GitHub</a>
-    </p>
+    <p>Free bass practice, with no account. What you make stays on your device.</p>
+    <a href="https://github.com/GergKllai1/fourfret">See the code on GitHub</a>
   </footer>
 </main>
 
@@ -100,14 +110,14 @@
   main {
     display: flex;
     flex-direction: column;
-    max-width: 1100px;
+    max-width: 1248px;
     margin: 0 auto;
     padding: 12px 16px 0;
   }
   header div {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
   }
   h1 a {
     display: flex;
@@ -121,85 +131,95 @@
     height: 48px;
   }
   .intro {
-    display: grid;
-    gap: 8px;
-    max-width: 640px;
-    margin-top: 12px;
-  }
-  .intro h2 {
-    font-size: 33px;
-    line-height: 1.02;
-    letter-spacing: -0.025em;
+    max-width: 17em;
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
   .apps {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
   }
   .apps a {
     display: flex;
     flex-direction: column;
-    width: calc(50% - 5px);
-    padding: 14px;
-    line-height: 1.3;
+    /* As tall as the drawing needs at this width, so its sides aren't cut off. */
+    height: min(410px, 26.8vw + 64px);
+    overflow: hidden;
     text-decoration: none;
   }
+  .apps a:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .label {
+    flex: none;
+    min-height: 98px;
+    padding: 18px 18px 0;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .label strong {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 26px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
   .apps svg {
+    flex: 1;
     width: 100%;
-    height: 88px;
-    margin-bottom: 10px;
-    border-radius: 12px;
-    background: var(--board);
+    min-height: 0;
+    fill: var(--ink);
+    font-size: 23px;
   }
-  .apps strong {
-    font-size: 18px;
-  }
-  .apps span {
-    margin-top: 3px;
-    font-size: 14px;
+  .line {
+    stroke: var(--ink);
   }
   .fret {
-    stroke: var(--fret);
-    stroke-width: 2;
-  }
-  .string {
-    stroke: var(--string);
-  }
-  .arm {
-    stroke: var(--accent);
+    stroke: var(--line);
     stroke-width: 4;
   }
+  .inlay {
+    fill: var(--line);
+  }
+  .grid {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 5;
+  }
   .cream {
-    fill: var(--dot);
+    fill: var(--card);
   }
-  .amber {
-    fill: var(--action);
-  }
-  .red {
+  .red,
+  .unknown {
     fill: var(--accent);
   }
-  .dock {
-    padding-top: 16px;
+  .on-dot {
+    fill: var(--on-accent);
+  }
+  .sign {
+    font-size: 40px;
   }
   button {
     flex-wrap: wrap;
-    column-gap: 8px;
+    column-gap: 10px;
+    padding: 6px 24px;
     overflow-wrap: anywhere;
   }
   button small {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
   }
   footer {
-    display: grid;
-    gap: 8px;
-    max-width: 640px;
-    padding: 4px 0 calc(32px + env(safe-area-inset-bottom));
-    color: var(--dim);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 28px;
+    padding: 4px 0 calc(24px + env(safe-area-inset-bottom));
   }
   @media (max-width: 899px) {
     h1 a {
@@ -208,33 +228,66 @@
     h1 img {
       height: 40px;
     }
-    .intro h2 {
-      font-size: 28px;
+    .intro {
+      margin: 22px 0 18px;
+      font-size: 23px;
     }
-    .apps strong {
-      font-size: 17px;
+    .apps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .apps a {
+      height: max(410px, 56vw);
+    }
+  }
+  @media (min-width: 900px) and (max-width: 1099px) {
+    .label strong {
+      font-size: 19px;
+    }
+  }
+  @media (max-width: 599px) {
+    .apps a {
+      height: max(246px, 53.6vw + 36px);
+    }
+    .label {
+      min-height: 78px;
+      padding: 12px 11px 0;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+    .label strong {
+      font-size: 19px;
     }
   }
   @media (min-width: 900px) {
     main {
-      padding: 24px 40px 0;
+      display: grid;
+      grid-template: auto auto auto 1fr / 1fr auto;
+      gap: 34px 32px;
+      min-height: 100dvh;
+      padding: 20px 40px 0;
+    }
+    header,
+    .apps,
+    footer {
+      grid-column: 1 / -1;
     }
     .apps {
-      flex-wrap: nowrap;
-      margin-top: 24px;
-    }
-    .apps a {
-      flex: 1;
+      grid-row: 3;
     }
     .dock {
       position: static;
-      width: 100%;
+      grid-area: 2 / 2;
+      align-self: center;
       max-width: 420px;
-      margin-top: 0;
-      padding: 24px 0;
+      margin: 0;
+      padding: 0;
     }
     .dock::before {
       display: none;
+    }
+    footer {
+      align-self: end;
     }
   }
 </style>
