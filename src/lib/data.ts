@@ -68,6 +68,13 @@ export const clampBpm = (bpm: number): number => Math.min(MAX_BPM, Math.max(MIN_
 export const START_BPM = 60
 export const USUAL_CLIMB: Climb = { step: 5, everyLoops: 2, target: 100, lastLoops: 2 }
 
+/** Every ten BPM faster than this. */
+export const targetsAbove = (bpm: number): number[] =>
+  Array.from({ length: MAX_BPM / 10 }, (_, i) => (i + 1) * 10).filter(target => target > bpm)
+/** Moves a target that isn't faster than the start to the next one that is. */
+export const climbFrom = (bpm: number, climb: Climb): Climb =>
+  climb.target > bpm ? climb : { ...climb, target: targetsAbove(bpm)[0] ?? MAX_BPM }
+
 export const asExercise = ({ id, name, notes }: OwnExercise): Exercise => ({ kind: 'custom', id, name, notes })
 
 export const emptyData = (): AppData => ({

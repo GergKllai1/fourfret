@@ -65,7 +65,7 @@
     <button aria-pressed={!!climb} onclick={() => climb || onclimb({ ...usual })}>Speed up</button>
   </div>
   {#if climb}
-    <ClimbPlan {climb} bars={loops === undefined} onchange={change => onclimb({ ...climb, ...change })} />
+    <ClimbPlan {bpm} {climb} bars={loops === undefined} onchange={change => onclimb({ ...climb, ...change })} />
   {:else if loops !== undefined}
     <select
       aria-label="How long"

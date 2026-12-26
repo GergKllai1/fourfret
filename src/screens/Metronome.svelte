@@ -12,7 +12,7 @@
 <script lang="ts">
   import TempoControls from '../components/TempoControls.svelte'
   import Volume from '../components/Volume.svelte'
-  import { clampBpm, MAX_BPM, MIN_BPM } from '../lib/data'
+  import { clampBpm, climbFrom, MAX_BPM, MIN_BPM } from '../lib/data'
   import { player } from '../lib/player/player.svelte'
   import { href } from '../lib/router.svelte'
 
@@ -39,12 +39,14 @@
       : void player.play({ beats: BEATS }, { bpm, climb, loops: null, countIn: false, onDone: () => {} })
   function setBpm(value: number) {
     bpm = value
+    climb &&= climbFrom(bpm, climb)
     player.setBpm(value)
+    player.setClimb(climb)
   }
   function setClimb(value: Climb | null) {
     if (!value) bpm = tempo
-    climb = value
-    player.setClimb(value)
+    climb = value && climbFrom(tempo, value)
+    player.setClimb(climb)
   }
 
   function onkeydown(event: KeyboardEvent) {
