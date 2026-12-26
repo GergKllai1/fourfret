@@ -127,7 +127,7 @@
               </select>
             </label>
             {#if climb}
-              <div class="climb"><ClimbPlan {climb} onchange={change => store.setClimb(routine.id, change)} /></div>
+              <div class="climb"><ClimbPlan bpm={Math.max(...items.map(i => i.bpm))} {climb} onchange={change => store.setClimb(routine.id, change)} /></div>
             {/if}
           </div>
         {/if}

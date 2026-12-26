@@ -158,6 +158,24 @@ test('choosing the exercises of Scales, in the key it has', () => {
   expect(store.routine('warm-up')!.items).toHaveLength(3)
 })
 
+test('speeding up always ends faster than it starts', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  const plans = (id: string) => store.routine(id)!.items.map(i => [i.bpm, i.climb?.target])
+  store.setClimb('warm-up', { target: 80 })
+  store.setTempo('warm-up', { bpm: 100 })
+  expect(plans('warm-up')).toEqual(Array(3).fill([100, 110]))
+  expect(store.choices('warm-up').every(c => c.item.climb!.target > c.item.bpm)).toBe(true)
+  store.setTempo('learn-a-scale', { bpm: 125 })
+  store.setTempo('learn-a-scale', { speedUp: true })
+  expect(plans('learn-a-scale')).toEqual(Array(3).fill([125, 130]))
+  store.setTempo('warm-up', { bpm: 200 })
+  expect(plans('warm-up')).toEqual(Array(3).fill([200, 200]))
+  const copy = store.copyRoutine('learn-a-scale')
+  store.updateItem(copy.id, { ...copy.items[0], bpm: 150 })
+  expect(createStore(storage).routine(copy.id)!.items[0].climb!.target).toBe(160)
+})
+
 test('one tempo for the whole routine', () => {
   const store = createStore(memory())
   const climb = { step: 2, everyLoops: 4, target: 120, lastLoops: 8 }

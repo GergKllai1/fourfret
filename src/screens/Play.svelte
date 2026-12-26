@@ -79,11 +79,13 @@
   }
   function setBpm(bpm: number) {
     save({ bpm })
-    if (player.playing) player.setBpm(bpm)
+    if (!player.playing) return
+    player.setBpm(bpm)
+    player.setClimb(item.climb)
   }
   function setClimb(climb: Item['climb']) {
     save({ climb })
-    player.setClimb(climb)
+    player.setClimb(item.climb)
     if (!climb) player.setHeld(false)
   }
 

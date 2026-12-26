@@ -1,5 +1,5 @@
 import { builtins, choicesFor, newItem, readyMade, type Choice } from './builtins'
-import { asExercise, emptyData, mergeImport, parseData, USUAL_CLIMB, type Climb, type Item, type OwnExercise, type Routine, type Settings } from './data'
+import { asExercise, type Climb, climbFrom, emptyData, type Item, mergeImport, type OwnExercise, parseData, type Routine, type Settings, USUAL_CLIMB } from './data'
 import { buildLoop, placeScale, type Exercise, type Subdivision } from './music/exercises'
 import type { Fingering } from './music/routes'
 import { commonClimb, commonKey, commonTempo, itemSeconds, type Common, type Key, type Tempo } from './routines'
@@ -53,13 +53,17 @@ export function createStore(storage: AppStorage) {
     const { range, pattern } = original.exercise
     return { ...item, exercise: { ...item.exercise, range, pattern } }
   }
+  const climbing = (item: Item): Item => (item.climb ? { ...item, climb: climbFrom(item.bpm, item.climb) } : item)
   const lastUsed = (routineId: string, item: Item): Item =>
-    withFixed(routineId, item, { ...item, ...data.lastUsed[`${routineId}/${item.id}`] })
+    climbing(withFixed(routineId, item, { ...item, ...data.lastUsed[`${routineId}/${item.id}`] }))
   const withLastUsed = (routine: Routine): Routine => ({
     ...routine,
     items: routine.items.map(item => lastUsed(routine.id, item)),
   })
-  const allRoutines = () => [...builtins(data).map(withLastUsed), ...data.routines]
+  const allRoutines = () => [
+    ...builtins(data).map(withLastUsed),
+    ...data.routines.map(r => ({ ...r, items: r.items.map(climbing) })),
+  ]
   const findRoutine = (id: string) => allRoutines().find(r => r.id === id)
 
   function put<T extends { id: string }>(list: T[], entry: T) {
@@ -115,7 +119,7 @@ export function createStore(storage: AppStorage) {
     return all.map((c, i) => {
       if (c.chosen) return c
       const original = originals[i].item
-      const item = withFixed(routineId, original, matching(c.item, chosen, original.climb))
+      const item = climbing(withFixed(routineId, original, matching(c.item, chosen, original.climb)))
       return { ...c, item: keepLoops ? inClimb(item, { everyLoops: c.item.climb?.everyLoops ?? usualLoops(item) }) : item }
     })
   }
