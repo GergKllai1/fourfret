@@ -115,7 +115,7 @@
     height: 48px;
   }
   .intro {
-    font-size: 30px;
+    font-size: var(--large);
     font-weight: 500;
     line-height: 1.18;
     letter-spacing: -0.01em;
@@ -147,7 +147,7 @@
   .label strong {
     display: block;
     margin-bottom: 3px;
-    font-size: 26px;
+    font-size: var(--large);
     line-height: 1.1;
     letter-spacing: -0.01em;
   }
@@ -198,7 +198,7 @@
     }
     .intro {
       margin: 22px 0 18px;
-      font-size: 21px;
+      font-size: var(--title);
     }
     .apps {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -210,7 +210,7 @@
   }
   @media (min-width: 900px) and (max-width: 1099px) {
     .label strong {
-      font-size: 19px;
+      font-size: var(--title);
     }
   }
   @media (max-width: 599px) {
@@ -220,11 +220,11 @@
     .label {
       min-height: 78px;
       padding: 12px 11px 0;
-      font-size: 16px;
+      font-size: var(--small);
       line-height: 1.2;
     }
     .label strong {
-      font-size: 19px;
+      font-size: var(--title);
     }
   }
   @media (min-width: 900px) {

@@ -37,18 +37,18 @@
   --dot: #f8eeda;
   --control: transparent;
   --focus: var(--on-body);
-  font: 17px/1.4 Jost, system-ui, sans-serif;
+  /* Every text is one of these sizes, or the 16px of the page. */
+  --small: 14px;
+  --title: 18px;
+  --large: 24px;
+  --huge: 32px;
+  font: 16px/1.4 Jost, system-ui, sans-serif;
 }
 /* Straight on the body, where text is light. */
 :root {
   --ink: var(--on-body);
   --dim: #f6e4cb;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f8eeda' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
-}
-@media (max-width: 899px) {
-  :root {
-    font-size: 16px;
-  }
 }
 /* Light, with controls one step darker. */
 .panel,
@@ -109,14 +109,19 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 38px;
+  font-size: var(--huge);
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 h2 {
-  font-size: 22px;
+  font-size: var(--title);
+  font-weight: 600;
   line-height: 1.2;
+}
+strong,
+b {
+  font-weight: 600;
 }
 
 a {
@@ -182,12 +187,12 @@ button:disabled {
 .primary {
   background: var(--action);
   color: var(--on-action);
-  font-weight: 700;
+  font-weight: 600;
 }
 .strong {
   background: var(--ink);
   color: var(--paper);
-  font-weight: 700;
+  font-weight: 600;
 }
 .primary,
 .strong,
@@ -203,7 +208,7 @@ input[type='checkbox'] {
 .strong.big {
   min-height: 56px;
   border-radius: 5px;
-  font-size: 19px;
+  font-size: var(--title);
 }
 .start::before {
   content: '';
@@ -218,7 +223,7 @@ input[type='checkbox'] {
   height: 52px;
   padding: 0;
   border-radius: 50%;
-  font-size: 26px;
+  font-size: var(--large);
   flex: none;
 }
 .round.small {
@@ -286,10 +291,7 @@ main:has(> .dock) {
 }
 @media (max-width: 899px) {
   h1 {
-    font-size: 26px;
-  }
-  h2 {
-    font-size: 20px;
+    font-size: var(--large);
   }
   button,
   select,
@@ -300,7 +302,6 @@ main:has(> .dock) {
   .primary.big,
   .strong.big {
     min-height: 50px;
-    font-size: 18px;
   }
   .round {
     width: 46px;

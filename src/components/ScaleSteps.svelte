@@ -48,7 +48,7 @@
     border-radius: 50%;
     background: var(--ink);
     color: var(--paper);
-    font-size: 16px;
+    font-size: var(--small);
     line-height: 1;
   }
   .root {
@@ -58,7 +58,7 @@
   span {
     top: 37px;
     color: var(--dim);
-    font-size: 17px;
+    font-size: var(--small);
     line-height: 1.2;
   }
   @media (max-width: 899px) {
@@ -72,11 +72,9 @@
     b {
       width: 24px;
       height: 24px;
-      font-size: 13px;
     }
     span {
       top: 27px;
-      font-size: 15px;
     }
   }
 </style>

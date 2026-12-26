@@ -275,7 +275,7 @@
     border-radius: 5px;
     white-space: nowrap;
     flex-direction: column;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
   }
   .actions .toggle:first-child {
@@ -285,7 +285,7 @@
     flex: 2.4;
   }
   small {
-    font-size: 14px;
+    font-size: var(--small);
     white-space: normal;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -318,9 +318,6 @@
     header {
       padding-bottom: 4px;
     }
-    h1 {
-      font-size: 22px;
-    }
     header p {
       display: none;
     }
@@ -344,7 +341,7 @@
       min-height: 48px;
     }
     .message {
-      font-size: 14px;
+      font-size: var(--small);
     }
   }
 

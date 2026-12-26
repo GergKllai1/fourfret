@@ -121,11 +121,6 @@
     max-width: 420px;
     align-self: center;
   }
-  @media (max-width: 359px) {
-    h1 {
-      font-size: 22px;
-    }
-  }
   @media (min-width: 900px) {
     main {
       padding: 12px 40px 40px;

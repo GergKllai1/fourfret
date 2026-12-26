@@ -26,8 +26,8 @@
 
 <style>
   .round {
-    font-size: 18px;
-    font-weight: 700;
+    font-size: var(--title);
+    font-weight: 600;
   }
   h2 {
     margin-bottom: 8px;
@@ -37,7 +37,7 @@
   }
   dt {
     margin-top: 12px;
-    font-weight: 650;
+    font-weight: 600;
   }
   dd {
     margin: 0;
