@@ -24,7 +24,7 @@
   <p>{routine.intro}</p>
 
   {#each groups as group (group)}
-    <section>
+    <section class="card">
       <h2>{group}</h2>
       {#each choices.filter(c => c.group === group) as { item, chosen } (item.id)}
         <div class="row">
@@ -65,11 +65,10 @@
   }
   section {
     display: grid;
-    gap: 0;
-    margin-top: 6px;
+    padding: 14px 16px 8px;
   }
   h2 {
-    margin: 10px 0;
+    margin-bottom: 12px;
   }
   label {
     display: grid;
@@ -93,7 +92,7 @@
     margin: 8px 0;
   }
   .row:has(:focus-visible) {
-    outline: 3px solid var(--on-body);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
   input {
@@ -102,6 +101,13 @@
     min-height: 24px;
     margin: 0;
     accent-color: var(--accent);
+  }
+  .dock {
+    padding-top: 12px;
+    background: var(--edge);
+  }
+  .dock::before {
+    display: none;
   }
   section .button {
     justify-self: start;

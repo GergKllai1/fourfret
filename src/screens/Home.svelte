@@ -79,7 +79,7 @@
     </div>
   </header>
 
-  <p class="intro">I’m a beginner bassist who wanted a practice tool for myself.</p>
+  <p class="intro">Free bass practice, with no account.<br />What you make stays on your device.</p>
 
   <nav class="apps" aria-label="Apps">
     {#each APPS as app (app.name)}
@@ -101,7 +101,6 @@
   {/if}
 
   <footer>
-    <p>Free bass practice, with no account. What you make stays on your device.</p>
     <a href="https://github.com/GergKllai1/fourfret">See the code on GitHub</a>
   </footer>
 </main>
@@ -131,12 +130,10 @@
     height: 48px;
   }
   .intro {
-    max-width: 17em;
     font-size: 30px;
     font-weight: 500;
     line-height: 1.18;
     letter-spacing: -0.01em;
-    text-wrap: balance;
   }
   .apps {
     display: grid;
@@ -215,10 +212,6 @@
     font-weight: 500;
   }
   footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px 28px;
     padding: 4px 0 calc(24px + env(safe-area-inset-bottom));
   }
   @media (max-width: 899px) {
@@ -230,7 +223,7 @@
     }
     .intro {
       margin: 22px 0 18px;
-      font-size: 23px;
+      font-size: 21px;
     }
     .apps {
       grid-template-columns: repeat(2, minmax(0, 1fr));

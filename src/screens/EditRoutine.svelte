@@ -72,7 +72,7 @@
 
   {#if routine.items.length === 0}<p>Nothing here yet. Add your first exercise below.</p>{/if}
 
-  <ol>
+  <ol class={{ card: routine.items.length }}>
     {#each routine.items as item, i (item.id)}
       {const title = $derived(exerciseTitle(store.loop(item.exercise).exercise).title)}
       <li>
@@ -141,14 +141,11 @@
   ol {
     display: grid;
     margin: 0;
-    padding: 0;
+    padding: 0 16px;
     list-style: none;
   }
-  li {
+  li + li {
     border-top: 1px solid var(--hair);
-  }
-  li:last-child {
-    border-bottom: 1px solid var(--hair);
   }
   summary {
     position: relative;
@@ -170,7 +167,7 @@
     height: 8px;
     background: var(--chevron);
     top: 50%;
-    right: 16px;
+    right: 6px;
     translate: 0 -50%;
   }
   [open] > summary::after {
