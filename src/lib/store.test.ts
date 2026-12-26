@@ -77,12 +77,12 @@ test('one key for the whole routine', () => {
     store.routine(id)!.items.flatMap(({ exercise: e }) => (e.kind === 'scale' ? [[e.root, e.scale, e.pattern]] : []))
   store.setKey('learn-a-scale', { root: 0 })
   store.setKey('learn-a-scale', { scale: 'minorPentatonic' })
-  const patterns = ['straight', 'thirds']
+  const patterns = ['straight', 'arpeggio', 'thirds']
   expect(scales('learn-a-scale')).toEqual(patterns.map(p => [0, 'minorPentatonic', p]))
   const copy = store.copyRoutine('learn-a-scale')
   store.setKey(copy.id, { root: 2 })
-  expect(scales(copy.id).map(s => s[0])).toEqual([2, 2])
-  expect(scales('learn-a-scale').map(s => s[0])).toEqual([0, 0])
+  expect(scales(copy.id).map(s => s[0])).toEqual([2, 2, 2])
+  expect(scales('learn-a-scale').map(s => s[0])).toEqual([0, 0, 0])
 })
 
 test('a new key wins over a saved fingering that does not fit it', () => {
@@ -151,7 +151,7 @@ test('choosing the exercises of Scales, in the key it has', () => {
   store.setKey('learn-a-scale', { root: 4, scale: 'phrygian' })
   expect(store.choices('learn-a-scale').every(c => c.item.exercise.kind === 'scale' && c.item.exercise.root === 4)).toBe(true)
   store.choose('learn-a-scale', 'oneOctave-fourths', true)
-  expect(scales()).toEqual(['one-octave', 'thirds', 'oneOctave-fourths'].map(id => [id, 4, 'phrygian']))
+  expect(scales()).toEqual(['one-octave', 'chord-notes', 'thirds', 'oneOctave-fourths'].map(id => [id, 4, 'phrygian']))
   store.setKey('learn-a-scale', { root: 0, scale: 'dorian' })
   store.choose('learn-a-scale', 'two-octaves', true)
   expect(scales().at(-1)).toEqual(['two-octaves', 0, 'dorian'])
@@ -174,7 +174,7 @@ test('one tempo for the whole routine', () => {
   expect(store.routine('warm-up')!.items[0].climb!.target).toBe(200)
   store.setTempo('warm-up', { speedUp: false })
   expect(tempos('warm-up')).toEqual(Array(4).fill([90, null]))
-  expect(tempos('learn-a-scale')).toEqual(Array(2).fill([60, null]))
+  expect(tempos('learn-a-scale')).toEqual(Array(3).fill([60, null]))
 })
 
 test('one way of speeding up for the whole routine', () => {
@@ -356,33 +356,6 @@ test('a ready-made scale exercise keeps its range and pattern', () => {
   if (item.exercise.kind !== 'scale') throw new Error('expected a scale')
   store.updateItem('learn-a-scale', { ...item, exercise: { ...item.exercise, range: 'twoOctaves', pattern: 'fourths', direction: 'up' } })
   expect(store.routine('learn-a-scale')!.items[0].exercise).toMatchObject({ range: 'oneOctave', pattern: 'straight', direction: 'up' })
-})
-
-test('Key drops a saved fingering that does not fit the new root', () => {
-  const store = createStore(memory())
-  store.saveFingering({ ...fingering, notes: [{ string: 0, offset: 0, finger: 1 }, { string: 0, offset: 17, finger: 4 }] })
-  const [item] = store.routine('key')!.items
-  store.updateItem('key', { ...item, exercise: { ...item.exercise, fingeringId: 'f1' } as typeof item.exercise })
-  store.setKey('key', { root: 0, scale: 'minor' })
-  expect(store.routine('key')!.items[0].exercise).toMatchObject({ root: 0, scale: 'major' })
-  expect(store.routine('key')!.items[0].exercise).not.toHaveProperty('fingeringId')
-})
-
-test('Key plays major and minor from one note, whatever changes', () => {
-  const storage = memory()
-  const store = createStore(storage)
-  const scales = () => createStore(storage).routine('key')!.items.map(({ exercise: e }) => e.kind === 'scale' && [e.root, e.scale, e.range])
-  const inKey = (root: number) => [[root, 'major', 'oneOctave'], [root, 'minor', 'oneOctave']]
-  expect(scales()).toEqual(inKey(7))
-  store.setKey('key', { root: 9, scale: 'minor' })
-  expect(scales()).toEqual(inKey(9))
-  store.choose('key', 'minor-oneOctave', false)
-  store.setKey('key', { root: 0 })
-  store.choose('key', 'minor-oneOctave', true)
-  expect(scales()).toEqual(inKey(0))
-  store.choose('key', 'major-fullBox', true)
-  expect(scales()[1]).toEqual([0, 'major', 'fullBox'])
-  expect(store.copyRoutine('key').items.map(i => i.exercise)).toMatchObject(scales().map(e => ({ scale: e && e[1] })))
 })
 
 test('settings are saved', () => {

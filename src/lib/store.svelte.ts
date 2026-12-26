@@ -51,8 +51,7 @@ export function createStore(storage: AppStorage) {
     const routine = readyMade(routineId)
     if (!routine?.fixedShape || original.exercise.kind !== 'scale' || item.exercise.kind !== 'scale') return item
     const { range, pattern } = original.exercise
-    const { scale } = routine.fixedScale ? original.exercise : item.exercise
-    return { ...item, exercise: { ...item.exercise, range, pattern, scale } }
+    return { ...item, exercise: { ...item.exercise, range, pattern } }
   }
   const lastUsed = (routineId: string, item: Item): Item =>
     withFixed(routineId, item, { ...item, ...data.lastUsed[`${routineId}/${item.id}`] })
@@ -178,10 +177,9 @@ export function createStore(storage: AppStorage) {
       return item
     },
     updateItem: (routineId: string, item: Item) => updateItems(routineId, [item]),
-    /** Moves every scale in a routine to another key, or only to another root when its scales are fixed. */
+    /** Moves every scale in a routine to another key. */
     setKey(routineId: string, key: Partial<Key>) {
-      const change = readyMade(routineId)?.fixedScale ? { root: key.root } : key
-      updateItems(routineId, allItems(routineId).map(i => inKey(i, change)))
+      updateItems(routineId, allItems(routineId).map(i => inKey(i, key)))
     },
     setRhythm(routineId: string, subdivision: Subdivision) {
       const inRhythm = (i: Item): Item => (i.exercise.kind === 'custom' ? i : { ...i, exercise: { ...i.exercise, subdivision } })

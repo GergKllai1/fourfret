@@ -81,13 +81,6 @@ export const newItem = (id: string, exercise: Exercise, climb: Climb | null = nu
   id, exercise: { ...exercise }, loops: defaultLoops(exercise), bpm: START_BPM, climb,
 })
 
-const KEY_STEPS: Suggestion[] = (['major', 'minor'] as const).flatMap(id =>
-  (['oneOctave', 'fullBox'] as const).map(range => ({
-    id: `${id}-${range}`, group: id === 'major' ? 'Major' : 'Minor', exercise: scale({ scale: id, range }), loops: 10,
-    standard: range === 'oneOctave',
-  })),
-)
-
 export interface Choice {
   group: string
   item: Item
@@ -110,7 +103,7 @@ const SCALE_STEPS: Suggestion[] = RANGES.flatMap(([range, group]) =>
     const id = STEP_IDS[`${range}-${pattern}`] ?? `${range}-${pattern}`
     const exercise = scale({ range, pattern })
     const loops = Math.min(10, defaultLoops(exercise))
-    return { id, group, exercise, loops, standard: ['one-octave', 'thirds'].includes(id) }
+    return { id, group, exercise, loops, standard: ['one-octave', 'chord-notes', 'thirds'].includes(id) }
   }),
 )
 
@@ -141,8 +134,6 @@ interface ReadyMade {
   own?: true
   /** Range and pattern tell its exercises apart, so they can't be changed. */
   fixedShape?: true
-  /** So does the scale. Only the key can be changed. */
-  fixedScale?: true
   /** Always reminds you to stop when it hurts. */
   strenuous?: true
 }
@@ -156,12 +147,8 @@ const READY_MADE: ReadyMade[] = [
     climb: FAST_CLIMB,
   },
   {
-    id: 'key', name: 'Key', about: 'Major and minor in one key', heading: 'Key', fixedShape: true, fixedScale: true, suggestions: KEY_STEPS,
-    intro: 'The two most common scales, from the same note. Pick a key on the Key page, a new one every day if you like. When one octave gets easy, swap in the full box: it adds the notes around it without moving your hand.',
-  },
-  {
     id: 'learn-a-scale', name: 'Scales', about: 'Any scale in any key', heading: 'Scales', fixedShape: true, suggestions: SCALE_STEPS,
-    intro: 'Choose the ways you want to practise your scale. Start with one octave, in order and in thirds. When that gets easy, swap in the full box, which has every note within reach, or two octaves, which move up the neck. Two or three at a time is plenty.',
+    intro: 'Choose the ways you want to practise your scale. Start with one octave: in order, as an arpeggio and in thirds. When that gets easy, swap in the full box, which has every note within reach, or two octaves, which move up the neck. Three at a time is plenty.',
   },
   {
     id: 'speed', name: 'Speed', about: 'Play faster, in the rhythm you pick', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,

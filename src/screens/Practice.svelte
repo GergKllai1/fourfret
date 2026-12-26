@@ -2,6 +2,7 @@
   import BpmInput from '../components/BpmInput.svelte'
   import ClimbPlan from '../components/ClimbPlan.svelte'
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
+  import ScaleSteps from '../components/ScaleSteps.svelte'
   import Volume from '../components/Volume.svelte'
   import { readyMade } from '../lib/builtins'
   import { RHYTHMS, type Subdivision } from '../lib/music/exercises'
@@ -82,21 +83,19 @@
                   {/each}
                 </select>
               </label>
-              {#if !readyMade(routine.id)?.fixedScale}
-                <label>
-                  Scale
-                  <select
-                    aria-label="Scale of the whole routine"
-                    value={key.scale ?? ''}
-                    onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
-                  >
-                    {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
-                    {#each SCALES as { id, label } (id)}
-                      <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
-                    {/each}
-                  </select>
-                </label>
-              {/if}
+              <label>
+                Scale
+                <select
+                  aria-label="Scale of the whole routine"
+                  value={key.scale ?? ''}
+                  onchange={e => store.setKey(routine.id, { scale: e.currentTarget.value as ScaleId })}
+                >
+                  {#if key.scale === null}<option value="" disabled>Mixed</option>{/if}
+                  {#each SCALES as { id, label } (id)}
+                    <option value={id}>{label[0].toUpperCase() + label.slice(1)}</option>
+                  {/each}
+                </select>
+              </label>
             {/if}
             {#if rhythms}
               <label>
@@ -132,6 +131,7 @@
             {/if}
           </div>
         {/if}
+        {#if key && key.root !== null && key.scale !== null}<ScaleSteps root={key.root} scale={key.scale} />{/if}
         <div class="bar">
           <h2>Exercises</h2>
           {#if store.isBuiltin(routine.id)}
