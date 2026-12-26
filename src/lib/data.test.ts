@@ -114,6 +114,14 @@ test('reads data saved when exercises had minutes', () => {
   })
 })
 
+test('plays a saved reverse gallop as a gallop', () => {
+  const withRhythm = (subdivision: string) => {
+    const saved = { ...item, exercise: { kind: 'openStrings', subdivision } }
+    return { ...full(), routines: [{ ...routine, items: [saved] }], lastUsed: { 'speed/bar-each': saved, 'speed/run': { bpm: 80 } } }
+  }
+  expect(parseData(JSON.stringify(withRhythm('reverseGallop')))).toEqual(withRhythm('gallop'))
+})
+
 test('forgets the starting tempo that settings used to hold', () => {
   const settings = { ...emptyData().settings, maxFret: 24, bpm: 80, climb: item.climb, speedUp: true }
   expect(parseData(JSON.stringify({ ...full(), settings }))!.settings).toEqual({ ...emptyData().settings, maxFret: 24 })

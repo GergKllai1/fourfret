@@ -65,7 +65,7 @@ export const SCALES: Scale[] = [
 
 export const scaleById = (id: ScaleId): Scale => SCALES.find(s => s.id === id)!
 
-const STEP_NAMES = ['', 'half', 'whole', '1½']
+const STEP_NAMES = ['', '½', '1', '1½']
 /** The step after each note, up to the octave. */
 export const stepNames = (id: ScaleId): string[] =>
   scaleById(id).intervals.map((from, i, all) => STEP_NAMES[(all[i + 1] ?? 12) - from])

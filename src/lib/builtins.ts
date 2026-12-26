@@ -107,7 +107,7 @@ const SCALE_STEPS: Suggestion[] = RANGES.flatMap(([range, group]) =>
   }),
 )
 
-const PLUCKING: Subdivision[] = ['sixteenths', 'gallop', 'reverseGallop', 'triplets']
+const PLUCKING: Subdivision[] = ['eighths', 'triplets', 'gallop', 'sixteenths']
 const inE = (settings: Partial<ScaleExercise>) => scale({ root: 4, scale: 'minor', subdivision: 'gallop', ...settings })
 const SPEED_STEPS: Suggestion[] = [
   { id: 'open-strings', group: 'Plucking hand', exercise: openStrings('gallop') },

@@ -46,7 +46,7 @@ test('scale loops always fill whole bars', () => {
     for (const range of ['oneOctave', 'twoOctaves', 'fullBox'] as Range[])
       for (const { id: pattern } of availablePatterns(scale, range))
         for (const direction of ['upDown', 'up', 'down'] as const)
-          for (const subdivision of ['quarters', 'eighths', 'triplets', 'sixteenths', 'gallop', 'reverseGallop'] as const)
+          for (const subdivision of ['quarters', 'eighths', 'triplets', 'sixteenths', 'gallop'] as const)
             for (const stay of [undefined, 'beat', 'bar'] as const) {
             const l = buildLoop({ ...g, scale, range, pattern, direction, subdivision, stay }, 20, [])
             expect(ticks(l) % 48).toBe(0)
@@ -73,11 +73,11 @@ test('a gallop is one 8th and two 16ths on every beat', () => {
   const open = buildLoop({ kind: 'openStrings', subdivision: 'gallop' }, 20, [])
   expect(lengths(open)).toEqual(Array(16).fill([6, 3, 3]).flat())
   expect(open.notes.map(n => n.string)).toEqual([0, 1, 2, 3].flatMap(s => Array(12).fill(s)))
-  expect(lengths(buildLoop({ kind: 'openStrings', subdivision: 'reverseGallop' }, 20, [])).slice(0, 3)).toEqual([3, 3, 6])
+  expect(lengths(buildLoop({ kind: 'openStrings', subdivision: 'gallop' }, 20, [])).slice(0, 3)).toEqual([6, 3, 3])
 })
 
 test('every loop ends on a beat', () => {
-  for (const subdivision of ['quarters', 'eighths', 'triplets', 'sixteenths', 'gallop', 'reverseGallop'] as const) {
+  for (const subdivision of ['quarters', 'eighths', 'triplets', 'sixteenths', 'gallop'] as const) {
     const exercises: Exercise[] = [
       { kind: 'spider', startFret: 5, subdivision }, { kind: 'stringCrossing', subdivision },
       { kind: 'chromatic', order: [1, 2, 3, 4], startFret: 5, subdivision },
