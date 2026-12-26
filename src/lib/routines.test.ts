@@ -20,7 +20,7 @@ test('how long an exercise takes', () => {
 
 test('ready-made routines are about as long as planned', () => {
   const text = (items: Item[]) => lengthText(items.map(i => itemSeconds(i, 20, [])))
-  expect(BUILTINS.map(r => text(r.items))).toEqual(['8 min', '3 min', '3 min', '6 min'])
+  expect(BUILTINS.map(r => text(r.items))).toEqual(['8 min', '4 min', '6 min'])
   expect(lengthText([10])).toBe('1 min')
   expect(lengthText([10, null])).toBe('Until you stop')
 })
@@ -31,13 +31,14 @@ test('long loops get fewer repeats', () => {
 })
 
 test('the key a routine shares', () => {
-  const [warmUp, key, learn] = BUILTINS
+  const [warmUp, learn] = BUILTINS
   expect(commonKey(learn.items)).toEqual({ root: 7, scale: 'major' })
-  expect(commonKey(key.items)).toEqual({ root: 7, scale: null })
   expect(commonKey([drill])).toBeNull()
   const [first, ...rest] = learn.items
   const inC = { ...first, exercise: { ...first.exercise, root: 0 } as Item['exercise'] }
   expect(commonKey([inC, ...rest, ...warmUp.items])).toEqual({ root: null, scale: 'major' })
+  const minor = { ...first, exercise: { ...first.exercise, scale: 'minor' } as Item['exercise'] }
+  expect(commonKey([minor, ...rest])).toEqual({ root: 7, scale: null })
 })
 
 test('the tempo a routine shares', () => {
@@ -54,5 +55,5 @@ test('the way of speeding up a routine shares', () => {
 
 test('the rhythm a routine shares', () => {
   expect(commonRhythm([drill, drill])).toBe('eighths')
-  expect(commonRhythm([drill, ...BUILTINS[3].items])).toBeNull()
+  expect(commonRhythm([drill, ...BUILTINS[2].items])).toBeNull()
 })

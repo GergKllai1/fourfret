@@ -1,13 +1,11 @@
 <script lang="ts">
-  import { noteNames, scaleById, type ScaleId } from '../lib/music/scales'
+  import { noteNames, scaleById, stepNames, type ScaleId } from '../lib/music/scales'
 
   let { root, scale }: { root: number; scale: ScaleId } = $props()
 
-  const STEP_NAMES = ['', 'half', 'whole', 'one and a half']
   let dialog: HTMLDialogElement
   const info = $derived(scaleById(scale))
   const names = $derived(noteNames(root, scale))
-  const steps = $derived(info.intervals.map((from, i) => STEP_NAMES[(info.intervals[i + 1] ?? 12) - from]))
 </script>
 
 <button class="round small" aria-label="About this scale" onclick={() => dialog.showModal()}>?</button>
@@ -19,7 +17,7 @@
     <dt>Notes</dt>
     <dd>{names.join('  ')}</dd>
     <dt>Steps</dt>
-    <dd>{steps.join(', ')}</dd>
+    <dd>{stepNames(scale).join(', ')}</dd>
     <dt>Use it for</dt>
     <dd>{info.use}</dd>
   </dl>

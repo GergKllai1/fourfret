@@ -137,15 +137,14 @@ test('an own routine keeps the zigzag saved before it could be moved', () => {
 
 test('an import brings its last routine, or leaves the one here', () => {
   const here = { ...emptyData(), lastRoutine: 'speed' }
-  expect(mergeImport(here, { ...emptyData(), lastRoutine: 'key' }).lastRoutine).toBe('key')
+  expect(mergeImport(here, { ...emptyData(), lastRoutine: 'learn-a-scale' }).lastRoutine).toBe('learn-a-scale')
   expect(mergeImport(here, emptyData()).lastRoutine).toBe('speed')
 })
 
 test('built-in routines are valid', () => {
   expect(BUILTINS.map(r => [r.id, r.items.map(i => i.loops)])).toEqual([
     ['warm-up', [10, 5, 20]],
-    ['key', [10, 10]],
-    ['learn-a-scale', [10, 10]],
+    ['learn-a-scale', [10, 10, 10]],
     ['speed', [5, 10]],
   ])
   const all = WARM_UPS.map((w, i) => ({ ...item, id: String(i), exercise: w.exercise }))

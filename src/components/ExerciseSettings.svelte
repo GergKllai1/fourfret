@@ -48,7 +48,6 @@
       : undefined,
   )
   const hasRange = $derived(!!button || (store.isBuiltin(routineId) && !readyMade(routineId)?.fixedShape))
-  const fixedScale = $derived(!!readyMade(routineId)?.fixedScale)
   const fixedRhythm = $derived(!!readyMade(routineId)?.rhythms)
   const title = $derived(exerciseTitle(exercise))
   const maxFret = $derived(store.data.settings.maxFret)
@@ -231,9 +230,7 @@
       {#if exercise.kind === 'scale' && !hasRange}
         <p class="dim">
           For another range or pattern,
-          {#if fixedScale}<a href={href({ name: 'choose', routineId })}>choose exercises</a> or
-            <a href={href({ name: 'routine', routineId: 'learn-a-scale' })}>use Scales</a>.
-          {:else if store.isBuiltin(routineId)}<a href={href({ name: 'choose', routineId })}>choose exercises</a>.
+          {#if store.isBuiltin(routineId)}<a href={href({ name: 'choose', routineId })}>choose exercises</a>.
           {:else}<a href={href({ name: 'edit', routineId })}>edit the routine</a>.{/if}
         </p>
       {/if}
