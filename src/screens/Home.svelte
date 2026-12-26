@@ -2,9 +2,7 @@
   import type { Snippet } from 'svelte'
   import logo from '../assets/logo.svg'
   import Volume from '../components/Volume.svelte'
-  import { href, open, type Screen } from '../lib/router.svelte'
-  import { lengthText } from '../lib/routines'
-  import { store } from '../lib/store.svelte'
+  import { href, type Screen } from '../lib/router.svelte'
 
   const APPS: { screen: Screen; name: string; about: string; picture: Snippet }[] = [
     { screen: { name: 'practice' }, name: 'Practice', about: 'Warm-up, scales and speed', picture: scale },
@@ -24,9 +22,6 @@
     { name: 'G', x: 106, y: 262, root: true },
     { name: 'A', x: 242, y: 262 },
   ]
-
-  const last = $derived(store.lastRoutine)
-  const seconds = $derived(last?.items.map(store.seconds) ?? [])
 </script>
 
 {#snippet strings(frets: number[])}
@@ -79,7 +74,7 @@
     </div>
   </header>
 
-  <p class="intro">Free bass practice, with no account.<br />What you make stays on your device.</p>
+  <p class="intro">Free bass practice, with no account.<br />Your settings stay on your device.</p>
 
   <nav class="apps" aria-label="Apps">
     {#each APPS as app (app.name)}
@@ -89,16 +84,6 @@
       </a>
     {/each}
   </nav>
-
-  {#if last}
-    <div class="dock">
-      <button class="primary big start" onclick={() => open(last.id, 0)}>
-        {last.id === store.data.lastRoutine ? 'Go on with' : 'Start with'}
-        {last.name}
-        {#if !seconds.includes(null)}<small>{lengthText(seconds)}</small>{/if}
-      </button>
-    </div>
-  {/if}
 
   <footer>
     <a href="https://github.com/GergKllai1/fourfret">See the code on GitHub</a>
@@ -201,16 +186,6 @@
   .sign {
     font-size: 40px;
   }
-  button {
-    flex-wrap: wrap;
-    column-gap: 10px;
-    padding: 6px 24px;
-    overflow-wrap: anywhere;
-  }
-  button small {
-    font-size: 16px;
-    font-weight: 500;
-  }
   footer {
     padding: 4px 0 calc(24px + env(safe-area-inset-bottom));
   }
@@ -255,29 +230,10 @@
   @media (min-width: 900px) {
     main {
       display: grid;
-      grid-template: auto auto auto 1fr / 1fr auto;
-      gap: 34px 32px;
+      grid-template-rows: auto auto auto 1fr;
+      gap: 34px;
       min-height: 100dvh;
       padding: 20px 40px 0;
-    }
-    header,
-    .apps,
-    footer {
-      grid-column: 1 / -1;
-    }
-    .apps {
-      grid-row: 3;
-    }
-    .dock {
-      position: static;
-      grid-area: 2 / 2;
-      align-self: center;
-      max-width: 420px;
-      margin: 0;
-      padding: 0;
-    }
-    .dock::before {
-      display: none;
     }
     footer {
       align-self: end;
