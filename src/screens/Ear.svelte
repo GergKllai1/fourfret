@@ -151,7 +151,7 @@
   {#if round.finished}
     <section class="card end">
       <h2 id="score">{round.firstTry} of {LOOPS_PER_ROUND} right on the first check.</h2>
-      <button class="primary big next" aria-describedby="score" onclick={() => keepPlace(newChallenge)}>New challenge</button>
+      <button class="strong big next" aria-describedby="score" onclick={() => keepPlace(newChallenge)}>New challenge</button>
     </section>
   {:else}
     <section class="card">
@@ -259,25 +259,31 @@
   .loop {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    gap: 3px;
+    border: 3px solid var(--ink);
+    background: var(--ink);
+  }
+  .home .slot {
+    border: 3px solid var(--ink);
   }
   .slot {
     flex-direction: column;
     min-width: 0;
-    min-height: 62px;
+    min-height: 84px;
     padding: 4px;
-    border-radius: 16px;
+    border-radius: 0;
+    background: var(--card);
     line-height: 1.15;
   }
   .slot strong {
-    font-size: 20px;
+    font-size: 26px;
   }
   .slot small {
     font-size: 14px;
     font-weight: 600;
   }
   .slot[aria-pressed='true'] {
-    box-shadow: inset 0 0 0 3px var(--ink);
+    box-shadow: inset 0 0 0 5px var(--accent);
   }
   .slot.wrong {
     color: var(--wrong);
@@ -292,6 +298,20 @@
   .slot[aria-current] {
     background: var(--accent);
     color: var(--on-accent);
+  }
+  .slot[aria-current][aria-pressed='true'] {
+    box-shadow: inset 0 0 0 5px var(--ink);
+  }
+  .slot:focus-visible {
+    outline-offset: -11px;
+  }
+  .slot[aria-current]:focus-visible {
+    outline-color: var(--on-accent);
+  }
+  @media (max-width: 399px) {
+    .slot strong {
+      font-size: 21px;
+    }
   }
   .types {
     display: flex;
@@ -308,7 +328,7 @@
   }
   .dark {
     min-height: 52px;
-    border-radius: 26px;
+    border-radius: 5px;
     font-weight: 700;
   }
   @media (max-width: 899px) {
@@ -344,6 +364,45 @@
     grid-template-columns: 84px auto 1fr;
     align-items: center;
     gap: 8px;
+  }
+  @media (min-width: 900px) {
+    main {
+      display: grid;
+      grid-template: auto auto auto auto 1fr / minmax(0, 5fr) minmax(0, 7fr);
+      gap: 22px 64px;
+      max-width: 1200px;
+      padding: 0 16px 40px;
+    }
+    nav {
+      grid-column: 1 / -1;
+    }
+    header,
+    .options,
+    main > p,
+    .dock {
+      grid-column: 1;
+    }
+    section {
+      grid-area: 2 / 2 / span 4;
+      align-self: start;
+      gap: 20px;
+      padding: 26px;
+    }
+    .slot {
+      min-height: 120px;
+    }
+    .slot strong {
+      font-size: 34px;
+    }
+    .dock {
+      position: static;
+      align-self: start;
+      margin: 0;
+      padding: 0;
+    }
+    .dock::before {
+      display: none;
+    }
   }
   .dock p {
     margin-bottom: 8px;

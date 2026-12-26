@@ -17,12 +17,14 @@
   import { href } from '../lib/router.svelte'
 
   const BEATS = 4
+  const SCALE = [40, 80, 120, 160, 200]
 
   const tempo = $derived(player.playing ? player.bpm : bpm)
   const beat = $derived(player.playing ? player.index : -1)
   const angle = $derived(beat < 0 ? 0 : beat % 2 ? 24 : -24)
-  /** As on a real one, the higher the weight, the slower it swings. */
-  const weight = $derived(62 + ((tempo - MIN_BPM) / (MAX_BPM - MIN_BPM)) * 76)
+  /** Where a tempo is on the scale. As on a real one, the higher the weight, the slower it swings. */
+  const height = (value: number) => 48 + ((value - MIN_BPM) / (MAX_BPM - MIN_BPM)) * 116
+  const weight = $derived(height(tempo))
   const progress = $derived.by(() => {
     if (!player.playing || !climb) return ''
     if (tempo >= climb.target) return `Staying at ${tempo}`
@@ -70,14 +72,16 @@
   <h1>Metronome</h1>
 
   <svg class="metronome" viewBox="0 0 240 250" aria-hidden="true">
-    <path class="body" d="M92 14h56a12 12 0 0 1 12 10l34 200a14 14 0 0 1-14 16H60a14 14 0 0 1-14-16L80 24a12 12 0 0 1 12-10Z" />
-    <path class="face" d="M98 32h44l25 146H73Z" />
-    {#each { length: 7 }, i (i)}<path class="mark" d="M112 {50 + i * 17}h16" />{/each}
+    <path class="body" d="M72 8h96l36 234H36Z" />
+    <path class="face" d="M84 22h72l24 160H60Z" />
+    {#each SCALE as value (value)}
+      <path class="mark" d="M110 {height(value)}h20" />
+      <text class="value" x="98" y={height(value)}>{value}</text>
+    {/each}
     <g class="arm" style:rotate="{angle}deg" style:transition-duration="{60 / tempo}s">
       <path d="M120 196V22" />
-      <rect x="106" y={weight - 11} width="28" height="22" rx="5" />
+      <rect x="106" y={weight - 11} width="28" height="22" rx="1" />
     </g>
-    <path class="base" d="M70 196h100l5 28H65Z" />
     <circle class="pivot" cx="120" cy="196" r="7" />
   </svg>
 
@@ -122,8 +126,10 @@
     stroke: var(--fret);
     stroke-width: 2;
   }
-  .base {
-    fill: var(--soft);
+  .value {
+    fill: var(--string);
+    font-size: 11px;
+    text-anchor: end;
   }
   .arm {
     transform-origin: 120px 196px;
@@ -131,15 +137,15 @@
     transition-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
   .arm path {
-    stroke: var(--string);
+    stroke: var(--on-body);
     stroke-width: 5;
     stroke-linecap: round;
   }
   .arm rect {
-    fill: var(--action);
+    fill: var(--accent);
   }
   .pivot {
-    fill: var(--accent);
+    fill: var(--board);
   }
   .beats {
     display: flex;
@@ -154,11 +160,11 @@
     opacity: 0.3;
   }
   .beats .on {
-    background: var(--action);
+    background: var(--on-body);
     opacity: 1;
   }
   .beats .first.on {
-    background: var(--on-body);
+    background: #e04a2a;
     scale: 1.3;
   }
   section {
@@ -174,9 +180,49 @@
     margin-bottom: 8px;
     text-align: center;
   }
+  @media (min-width: 900px) {
+    main {
+      display: grid;
+      grid-template: auto auto auto auto 1fr / 1fr 1fr;
+      gap: 20px 80px;
+      max-width: 1000px;
+      padding: 0 16px 40px;
+    }
+    nav {
+      grid-column: 1 / -1;
+    }
+    .metronome {
+      grid-area: 2 / 1 / span 4;
+      height: 560px;
+      max-height: calc(100dvh - 150px);
+    }
+    h1,
+    .beats,
+    section,
+    .dock {
+      grid-column: 2;
+    }
+    h1 {
+      margin-top: 40px;
+    }
+    .beats {
+      justify-content: start;
+    }
+    section {
+      padding: 24px;
+    }
+    .dock {
+      position: static;
+      margin: 0;
+      padding: 0;
+    }
+    .dock::before {
+      display: none;
+    }
+  }
   @media (max-height: 640px) {
     main {
-      gap: 8px;
+      row-gap: 8px;
     }
     h1 {
       position: absolute;
