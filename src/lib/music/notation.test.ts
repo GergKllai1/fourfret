@@ -3,7 +3,7 @@ import { buildLoop, type Subdivision } from './exercises'
 import { notate, paginate } from './notation'
 
 const beams = (...ticks: number[]) => notate(ticks.map(t => ({ ticks: t }))).map(m => m.beams)
-const open = (subdivision: Subdivision) => notate(buildLoop({ kind: 'openStrings', subdivision }, 20, []).notes)
+const open = (subdivision: Subdivision) => notate(buildLoop({ kind: 'openStrings', subdivision }, 20).notes)
 
 test('beams join the notes of one beat', () => {
   expect(beams(6, 6, 6, 6)).toEqual([[1], [0], [1], [0]])
@@ -13,11 +13,6 @@ test('beams join the notes of one beat', () => {
   expect(beams(3, 6, 3)).toEqual([[1, 0.35], [1], [0, -0.35]])
   expect(beams(12, 6, 12)).toEqual([[], [0.35], []])
 })
-
-test('a rest breaks the beam', () =>
-  expect(notate([{ ticks: 3 }, { ticks: 3, rest: true }, { ticks: 6 }]).map(m => [m.beams, m.stem])).toEqual([
-    [[0.35, 0.35], 1], [[], 0], [[0.35], 1],
-  ]))
 
 test('long notes, dots and triplets', () => {
   const marks = notate([48, 24, 18, 6, 4, 4, 4].map(ticks => ({ ticks })))

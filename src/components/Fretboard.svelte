@@ -7,21 +7,17 @@
     shape: FretNote[]
     /** Marks the root and spells the notes. */
     key: { root: number; scale: ScaleId } | null
+    /** The last fret of the neck. */
     maxFret: number
     current?: FretNote | null
     /** A small picture without numbers. */
     mini?: boolean
-    /** Makes these spots tappable and shows the whole neck. */
-    selectable?: (string: number, fret: number) => boolean
+    /** Makes every spot from the open strings to the last fret tappable. */
     onselect?: (string: number, fret: number) => void
-    /** Shows only the notes of the shape among the tappable spots. */
-    bare?: boolean
-    /** With `selectable`: shows the open strings to this fret, filling the box instead of the whole neck. */
-    upTo?: number
     /** The tappable spots that show their note, by `placeKey`. The others stay empty. */
     marks?: Record<string, Mark>
   }
-  let { shape, key, maxFret, current = null, mini = false, selectable, onselect, bare = false, upTo, marks }: Props = $props()
+  let { shape, key, maxFret, current = null, mini = false, onselect, marks }: Props = $props()
 
   const STRINGS = [0, 1, 2, 3]
   const MARKED = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]
@@ -30,11 +26,8 @@
   let boxWidth = $state(0)
   let boxHeight = $state(0)
 
-  /** The tappable neck that keeps its size and scrolls. */
-  const scrolls = $derived(!!selectable && upTo === undefined)
-
   const frets = $derived.by(() => {
-    if (selectable) return { first: 1, last: upTo ?? maxFret }
+    if (onselect) return { first: 1, last: maxFret }
     const fretted = shape.map(n => n.fret).filter(f => f > 0)
     if (fretted.length === 0) return { first: 1, last: 4 }
     return { first: Math.max(1, Math.min(...fretted) - 1), last: Math.max(...fretted, Math.min(maxFret, Math.max(...fretted) + 1)) }
@@ -47,21 +40,18 @@
   /** Room for open strings, or just for the nut. */
   const lead = $derived.by(() => {
     if (frets.first > 1) return gap && openRoom + gap
-    if (selectable || open) return openRoom
+    if (onselect || open) return openRoom
     return mini ? 3 : 10
   })
-  const size = $derived.by(() => {
-    if (scrolls) return { width: lead + count * 48, height: 190 }
-    return mini ? { width: 104, height: 56 } : { width: boxWidth, height: boxHeight }
-  })
+  const size = $derived(mini ? { width: 104, height: 56 } : { width: boxWidth, height: boxHeight })
   const tightest = (length: number, breadth: number) =>
     Math.min((length - lead) / count, (breadth * (1 - 2 * PAD)) / 3)
   const vertical = $derived(
-    !mini && !scrolls && tightest(size.height, size.width) >= tightest(size.width, size.height),
+    !mini && tightest(size.height, size.width) >= tightest(size.width, size.height),
   )
   const along = $derived(vertical ? size.height : size.width)
   /** Beside the strings, so the notes never cover the fret numbers. */
-  const numbers = $derived(mini || scrolls ? 0 : 14)
+  const numbers = $derived(mini ? 0 : 14)
   const across = $derived((vertical ? size.width : size.height) - numbers)
   const pad = $derived(across * PAD)
   const fretGap = $derived((along - lead) / count)
@@ -69,7 +59,7 @@
   const radius = $derived(
     mini
       ? Math.min(6, fretGap * 0.44, stringGap * 0.44)
-      : Math.min(scrolls ? 13 : 22, fretGap * 0.42, stringGap * 0.42, pad * 0.62),
+      : Math.min(22, fretGap * 0.42, stringGap * 0.42, pad * 0.62),
   )
 
   const place = (a: number, b: number) => (vertical ? { x: b, y: a } : { x: a, y: b })
@@ -82,12 +72,11 @@
 
   const marked = $derived(MARKED.filter(f => f >= frets.first && f <= frets.last))
   const spots = $derived(
-    selectable ? STRINGS.flatMap(string => Array.from({ length: frets.last + 1 }, (_, fret) => ({ string, fret }))) : [],
+    onselect ? STRINGS.flatMap(string => Array.from({ length: frets.last + 1 }, (_, fret) => ({ string, fret }))) : [],
   )
 
   /** One fret by one string gap, so neighbours never overlap. */
   function tapArea(fret: number) {
-    if (scrolls) return { width: 46, height: 46 }
     const length = fret === 0 ? lead : fretGap
     return vertical ? { width: stringGap, height: length } : { width: length, height: stringGap }
   }
@@ -99,12 +88,11 @@
   }
 </script>
 
-<div class={['board', { mini, fill: !mini && !scrolls }]} bind:clientWidth={boxWidth} bind:clientHeight={boxHeight}>
+<div class={['board', { mini, fill: !mini }]} bind:clientWidth={boxWidth} bind:clientHeight={boxHeight}>
   {#if size.width && size.height}
     <svg
       viewBox="0 0 {size.width} {size.height}"
-      style={scrolls ? `width:${size.width}px;height:${size.height}px` : ''}
-      role={selectable ? 'group' : 'img'}
+      role={onselect ? 'group' : 'img'}
       aria-hidden={mini}
       aria-label={current ? `${STRING_NAMES[current.string]} string, fret ${current.fret}` : 'Fretboard'}
     >
@@ -133,7 +121,7 @@
       {#each STRINGS as string (string)}
         {const b = $derived(numbers + pad + (vertical ? string : 3 - string) * stringGap)}
         <line
-          class={['string', { used: current?.string === string && !selectable }]}
+          class={['string', { used: current?.string === string }]}
           {...line(place(0, b), place(along, b))}
           stroke-width={(6 - string * 1.2) / (mini ? 2.8 : 1)}
         />
@@ -141,8 +129,8 @@
 
       {#if !mini}
         {#each marked as fret (fret)}
-          {const p = $derived(place(middle(fret), numbers ? 9 : pad * 0.3))}
-          <text class="number" x={p.x} y={p.y} font-size={numbers ? 13 : pad * 0.42}>{fret}</text>
+          {const p = $derived(place(middle(fret), 9))}
+          <text class="number" x={p.x} y={p.y} font-size="13">{fret}</text>
         {/each}
       {/if}
 
@@ -150,29 +138,27 @@
         {const p = $derived(at(string, fret))}
         {const mark = $derived(marks?.[placeKey(string, fret)])}
         {const area = $derived(tapArea(fret))}
-        {#if selectable?.(string, fret)}
-          <g
-            class={['spot', mark, {
-              root: pitchClass(string, fret) === key?.root,
-              hidden: marks ? !mark : bare && !shape.some(n => n.string === string && n.fret === fret),
-            }]}
-            role="button"
-            tabindex="0"
-            aria-label="{STRING_NAMES[string]} string, fret {fret}{mark ? `, ${noteName(string, fret, key)}, ${mark}` : ''}"
-            onclick={() => onselect?.(string, fret)}
-            onkeydown={event => pressed(event, string, fret)}
-          >
-            <rect x={p.x - area.width / 2} y={p.y - area.height / 2} width={area.width} height={area.height} />
-            <circle cx={p.x} cy={p.y} r={radius} />
-            {#if mark}
-              <text x={p.x} y={p.y} font-size={radius * 0.95}>{noteName(string, fret, key)}</text>
-              {#if mark === 'wrong'}<line x1={p.x - radius * 0.7} y1={p.y + radius * 0.5} x2={p.x + radius * 0.7} y2={p.y - radius * 0.5} />{/if}
-            {/if}
-          </g>
-        {/if}
+        <g
+          class={['spot', mark, {
+            root: pitchClass(string, fret) === key?.root,
+            hidden: !mark,
+          }]}
+          role="button"
+          tabindex="0"
+          aria-label="{STRING_NAMES[string]} string, fret {fret}{mark ? `, ${noteName(string, fret, key)}, ${mark}` : ''}"
+          onclick={() => onselect?.(string, fret)}
+          onkeydown={event => pressed(event, string, fret)}
+        >
+          <rect x={p.x - area.width / 2} y={p.y - area.height / 2} width={area.width} height={area.height} />
+          <circle cx={p.x} cy={p.y} r={radius} />
+          {#if mark}
+            <text x={p.x} y={p.y} font-size={radius * 0.95}>{noteName(string, fret, key)}</text>
+            {#if mark === 'wrong'}<line x1={p.x - radius * 0.7} y1={p.y + radius * 0.5} x2={p.x + radius * 0.7} y2={p.y - radius * 0.5} />{/if}
+          {/if}
+        </g>
       {/each}
 
-      {#if !selectable}
+      {#if !onselect}
         {#each shape as note, i (i)}
           {const p = $derived(at(note.string, note.fret))}
           <g class={['dot', { root: isRoot(note) }]}>

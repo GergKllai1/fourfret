@@ -1,7 +1,6 @@
-import { asExercise, emptyData, START_BPM, USUAL_CLIMB, type AppData, type Climb, type Item, type Routine } from './data'
-import { availablePatterns, type Exercise, type Pattern, type ScaleExercise, type Subdivision } from './music/exercises'
+import { START_BPM, USUAL_CLIMB, type AppData, type Climb, type Item, type Routine } from './data'
+import type { Exercise, Pattern, ScaleExercise, Subdivision, TimedNote } from './music/exercises'
 import type { Range } from './music/routes'
-import type { TabNote } from './music/tab'
 import { defaultLoops } from './routines'
 
 const scale = (settings: Partial<ScaleExercise> = {}): Exercise => ({
@@ -15,12 +14,12 @@ const openStrings = (subdivision: Subdivision = 'eighths'): Exercise => ({ kind:
 const stringCrossing: Exercise = { kind: 'stringCrossing', subdivision: 'quarters' }
 
 /** Two notes per string up and back, once with each pair of fingers. */
-const pairs = (fingers: [number, number][]): TabNote[] =>
+const pairs = (fingers: [number, number][]): TimedNote[] =>
   fingers.flatMap(pair =>
     [0, 1, 2, 3, 3, 2, 1, 0].flatMap(string => pair.map(finger => ({ string, fret: 4 + finger, finger, ticks: 6 }))),
   )
 
-/** An exercise a ready-made routine can hold. */
+/** An exercise a routine can hold. */
 export interface Suggestion {
   id: string
   /** The heading it is listed under. */
@@ -47,7 +46,7 @@ export const WARM_UPS: Suggestion[] = [
   {
     id: 'finger-pairs', group: 'Fretting hand', loops: 3,
     exercise: {
-      kind: 'custom', id: 'finger-pairs', name: 'Finger pairs',
+      kind: 'custom', name: 'Finger pairs',
       about: 'Two fingers at a time across the strings, all six pairs.',
       notes: pairs([[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]),
     },
@@ -59,7 +58,7 @@ export const WARM_UPS: Suggestion[] = [
   {
     id: 'hammer-ons', group: 'Fretting hand', loops: 4,
     exercise: {
-      kind: 'custom', id: 'hammer-ons', name: 'Hammer-ons',
+      kind: 'custom', name: 'Hammer-ons',
       about: 'Pluck the first note of each pair and hammer on the second.',
       notes: pairs([[1, 2], [1, 3], [1, 4]]),
     },
@@ -68,16 +67,7 @@ export const WARM_UPS: Suggestion[] = [
   { id: 'arpeggio', group: 'Both hands', exercise: scale({ pattern: 'arpeggio' }) },
 ]
 
-export const NEW_EXERCISES: Exercise[] = [
-  scale(),
-  chromatic([1, 2, 3, 4]),
-  { kind: 'spider', startFret: 1, subdivision: 'eighths' },
-  { kind: 'zigzag', startFret: 5, subdivision: 'eighths' },
-  openStrings(),
-  stringCrossing,
-]
-
-export const newItem = (id: string, exercise: Exercise, climb: Climb | null = null): Item => ({
+const newItem = (id: string, exercise: Exercise, climb: Climb | null): Item => ({
   id, exercise: { ...exercise }, loops: defaultLoops(exercise), bpm: START_BPM, climb,
 })
 
@@ -99,7 +89,7 @@ const STEP_IDS: Record<string, string> = {
 
 /** Every range with every pattern that goes with it. */
 const SCALE_STEPS: Suggestion[] = RANGES.flatMap(([range, group]) =>
-  PATTERN_ORDER.filter(pattern => availablePatterns('major', range).some(p => p.id === pattern)).map(pattern => {
+  PATTERN_ORDER.filter(pattern => pattern !== 'arpeggio' || range !== 'fullBox').map(pattern => {
     const id = STEP_IDS[`${range}-${pattern}`] ?? `${range}-${pattern}`
     const exercise = scale({ range, pattern })
     const loops = Math.min(10, defaultLoops(exercise))
@@ -130,10 +120,6 @@ interface ReadyMade {
   climb?: Climb
   /** The whole routine is played in one of these. */
   rhythms?: Subdivision[]
-  /** Can also hold the exercises you wrote. */
-  own?: true
-  /** Range and pattern tell its exercises apart, so they can't be changed. */
-  fixedShape?: true
   /** Always reminds you to stop when it hurts. */
   strenuous?: true
 }
@@ -142,12 +128,12 @@ const FAST_CLIMB: Climb = { ...USUAL_CLIMB, everyLoops: 1 }
 
 const READY_MADE: ReadyMade[] = [
   {
-    id: 'warm-up', name: 'Warm-up', about: 'Wake up your fingers, starting slowly', heading: 'Your warm-up', own: true, strenuous: true, suggestions: WARM_UPS,
+    id: 'warm-up', name: 'Warm-up', about: 'Wake up your fingers, starting slowly', heading: 'Your warm-up', strenuous: true, suggestions: WARM_UPS,
     intro: 'Loosen your shoulders, arms and hands first. Every exercise starts slowly and speeds up. Stay loose, and hold the tempo when it gets tense or uneven. Stop if anything hurts. Five to ten minutes is plenty.',
     climb: FAST_CLIMB,
   },
   {
-    id: 'learn-a-scale', name: 'Scales', about: 'Any scale in any key', heading: 'Scales', fixedShape: true, suggestions: SCALE_STEPS,
+    id: 'learn-a-scale', name: 'Scales', about: 'Any scale in any key', heading: 'Scales', suggestions: SCALE_STEPS,
     intro: 'Choose the ways you want to practise your scale. Start with one octave: in order, as an arpeggio and in thirds. When that gets easy, swap in the full box, which has every note within reach, or two octaves, which move up the neck. Three at a time is plenty.',
   },
   {
@@ -157,31 +143,23 @@ const READY_MADE: ReadyMade[] = [
   },
 ]
 
-/** Undefined for your own routines. */
 export const readyMade = (routineId: string): ReadyMade | undefined => READY_MADE.find(r => r.id === routineId)
 
-export const OWN_GROUP = 'Your own'
-
-/** Everything a ready-made routine can hold, in playing order. Nothing for your own routines. */
-export function choicesFor(routineId: string, { exercises, chosen }: Pick<AppData, 'exercises' | 'chosen'>): Choice[] {
+/** Everything a routine can hold, in playing order. */
+export function choicesFor(routineId: string, chosen: AppData['chosen']): Choice[] {
   const routine = readyMade(routineId)
   if (!routine) return []
-  const own = routine.own ? exercises.map((e): Suggestion => ({ id: e.id, group: OWN_GROUP, exercise: asExercise(e) })) : []
-  const all = [...routine.suggestions, ...own]
+  const { suggestions, climb = null } = routine
   const ids = chosen[routineId]
   // Exercises can be replaced in a newer version. When none of the chosen ones is left, start over.
-  const usable = ids && (!ids.length || all.some(s => ids.includes(s.id))) ? ids : undefined
-  return all.map(({ id, group, exercise, loops, everyLoops, standard }) => {
-    const { climb } = routine
+  const usable = ids && (!ids.length || suggestions.some(s => ids.includes(s.id))) ? ids : undefined
+  return suggestions.map(({ id, group, exercise, loops, everyLoops, standard }) => {
     const item = newItem(id, exercise, climb && { ...climb, everyLoops: everyLoops ?? climb.everyLoops })
     return { group, item: { ...item, loops: loops ?? item.loops }, chosen: usable?.includes(id) ?? !!standard }
   })
 }
 
-export const builtins = (data: Pick<AppData, 'exercises' | 'chosen'>): Routine[] =>
-  READY_MADE.map(({ id, name }) => ({
-    id, name, updatedAt: '2026-12-22T00:00:00.000Z',
-    items: choicesFor(id, data).filter(c => c.chosen).map(c => c.item),
-  }))
+export const builtins = (chosen: AppData['chosen']): Routine[] =>
+  READY_MADE.map(({ id, name }) => ({ id, name, items: choicesFor(id, chosen).filter(c => c.chosen).map(c => c.item) }))
 
-export const BUILTINS = builtins(emptyData())
+export const BUILTINS = builtins({})

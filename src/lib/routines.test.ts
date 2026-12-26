@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest'
 import { BUILTINS } from './builtins'
 import type { Item } from './data'
-import { commonClimb, commonKey, commonRhythm, commonTempo, defaultLoops, itemSeconds, lengthText } from './routines'
+import { commonKey, commonRhythm, commonTempo, defaultLoops, itemSeconds, lengthText } from './routines'
 
 const drill: Item = {
   id: 'i1', exercise: { kind: 'chromatic', order: [1, 2, 3, 4], startFret: 5, subdivision: 'eighths' },
   loops: 10, bpm: 60, climb: null,
 }
 const climb = { step: 20, everyLoops: 2, target: 100, lastLoops: 3 }
-const seconds = (change: Partial<Item>) => itemSeconds({ ...drill, ...change }, 20, [])
+const seconds = (change: Partial<Item>) => itemSeconds({ ...drill, ...change }, 20)
 
 test('how long an exercise takes', () => {
   expect(seconds({})).toBeCloseTo(160)
@@ -19,7 +19,7 @@ test('how long an exercise takes', () => {
 })
 
 test('ready-made routines are about as long as planned', () => {
-  const text = (items: Item[]) => lengthText(items.map(i => itemSeconds(i, 20, [])))
+  const text = (items: Item[]) => lengthText(items.map(i => itemSeconds(i, 20)))
   expect(BUILTINS.map(r => text(r.items))).toEqual(['8 min', '4 min', '6 min'])
   expect(lengthText([10])).toBe('1 min')
   expect(lengthText([10, null])).toBe('Until you stop')
@@ -43,14 +43,11 @@ test('the key a routine shares', () => {
 
 test('the tempo a routine shares', () => {
   expect(commonTempo([])).toBeNull()
-  expect(commonTempo([drill, { ...drill, id: 'i2' }])).toEqual({ bpm: 60, speedUp: false })
-  expect(commonTempo([drill, { ...drill, bpm: 80, climb }])).toEqual({ bpm: null, speedUp: null })
-})
-
-test('the way of speeding up a routine shares', () => {
-  expect(commonClimb([])).toBeNull()
-  expect(commonClimb([drill, { ...drill, climb }])).toBeNull()
-  expect(commonClimb([{ ...drill, climb }, { ...drill, climb: { ...climb, step: 5 } }])).toEqual({ ...climb, step: null })
+  expect(commonTempo([drill, { ...drill, id: 'i2' }])).toEqual({ bpm: 60, speedUp: false, target: null })
+  expect(commonTempo([drill, { ...drill, bpm: 80, climb }])).toEqual({ bpm: null, speedUp: null, target: null })
+  const fast = { ...drill, climb }
+  expect(commonTempo([fast, fast])).toEqual({ bpm: 60, speedUp: true, target: 100 })
+  expect(commonTempo([fast, { ...drill, climb: { ...climb, target: 120 } }])).toEqual({ bpm: 60, speedUp: true, target: null })
 })
 
 test('the rhythm a routine shares', () => {

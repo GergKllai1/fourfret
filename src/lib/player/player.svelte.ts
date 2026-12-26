@@ -147,8 +147,8 @@ export function createPlayer(
       context,
       notes: loop.notes,
       sound(out: AudioNode, index: number, time: number, duration: number) {
-        const { string, fret, rest } = loop.notes[index]
-        if (!rest) playRecording(context, out, sounds, OPEN_STRINGS[string] + fret, time, duration)
+        const { string, fret } = loop.notes[index]
+        playRecording(context, out, sounds, OPEN_STRINGS[string] + fret, time, duration)
       },
     }
   }

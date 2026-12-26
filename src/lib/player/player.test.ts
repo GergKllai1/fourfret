@@ -28,7 +28,7 @@ class FakeContext {
   }
 }
 
-const loop = buildLoop({ kind: 'spider', startFret: 1, subdivision: 'eighths' }, 20, [])
+const loop = buildLoop({ kind: 'spider', startFret: 1, subdivision: 'eighths' }, 20)
 const options = { bpm: 60, climb: null, loops: 15, countIn: true, onDone: () => {} }
 let contexts: FakeContext[]
 let frame: () => void
@@ -106,16 +106,6 @@ test('without a count-in it never shows one', async () => {
   await starting
   runTo(0.8)
   expect(player).toMatchObject({ playing: true, countIn: 0, index: 1 })
-})
-
-test('a rest makes no sound', async () => {
-  const player = setup()
-  const own = buildLoop({ kind: 'custom', id: 'c', name: 'x', notes: [{ string: 0, fret: 5, ticks: 12 }] }, 20, [])
-  await player.play(own, { ...options, loops: 1 })
-  const sources = vi.spyOn(contexts[0], 'createBufferSource')
-  runTo(7.5)
-  expect(own.notes).toHaveLength(2)
-  expect(sources).toHaveBeenCalledTimes(1)
 })
 
 test('calls back when the loops are done', async () => {

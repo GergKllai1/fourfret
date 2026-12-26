@@ -1,7 +1,7 @@
 <script lang="ts">
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import Volume from '../components/Volume.svelte'
-  import { OWN_GROUP, readyMade } from '../lib/builtins'
+  import { readyMade } from '../lib/builtins'
   import { href } from '../lib/router.svelte'
   import { lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
@@ -10,7 +10,7 @@
 
   const routine = $derived(readyMade(routineId)!)
   const choices = $derived(store.choices(routineId))
-  const groups = $derived([...new Set([...choices.map(c => c.group), ...(routine.own ? [OWN_GROUP] : [])])])
+  const groups = $derived([...new Set(choices.map(c => c.group))])
   const chosen = $derived(choices.filter(c => c.chosen).map(c => c.item))
   const length = $derived(lengthText(chosen.map(store.seconds)))
 </script>
@@ -27,23 +27,15 @@
     <section class="card">
       <h2>{group}</h2>
       {#each choices.filter(c => c.group === group) as { item, chosen } (item.id)}
-        <div class="row">
-          <label>
-            <input
-              type="checkbox"
-              checked={chosen}
-              onchange={e => store.choose(routineId, item.id, e.currentTarget.checked)}
-            />
-            <ExerciseSummary {item} />
-          </label>
-          {#if group === OWN_GROUP}
-            <a class="button" href={href({ name: 'write', routineId, exerciseId: item.id })}>Change</a>
-          {/if}
-        </div>
+        <label>
+          <input
+            type="checkbox"
+            checked={chosen}
+            onchange={e => store.choose(routineId, item.id, e.currentTarget.checked)}
+          />
+          <ExerciseSummary {item} />
+        </label>
       {/each}
-      {#if group === OWN_GROUP}
-        <a class="button" href={href({ name: 'write', routineId, exerciseId: 'new' })}>Write your own</a>
-      {/if}
     </section>
   {/each}
 
@@ -76,22 +68,10 @@
     align-items: center;
     gap: 12px;
     padding: 12px 0;
+    border-top: 1px solid var(--hair);
     cursor: pointer;
   }
-  .row {
-    border-top: 1px solid var(--hair);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .row label {
-    flex: 1 1 360px;
-    min-width: 0;
-  }
-  .row .button {
-    margin: 8px 0;
-  }
-  .row:has(:focus-visible) {
+  label:has(:focus-visible) {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
@@ -108,8 +88,5 @@
   }
   .dock::before {
     display: none;
-  }
-  section .button {
-    justify-self: start;
   }
 </style>

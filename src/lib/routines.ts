@@ -1,6 +1,5 @@
-import type { Climb, Item } from './data'
+import type { Item } from './data'
 import { buildLoop, loopSeconds, type Exercise, type Subdivision } from './music/exercises'
-import type { Fingering } from './music/routes'
 import type { ScaleId } from './music/scales'
 
 export interface Key {
@@ -11,16 +10,18 @@ export interface Key {
 export interface Tempo {
   bpm: number
   speedUp: boolean
+  /** Null when the tempo is kept. */
+  target: number | null
 }
 
 export function defaultLoops(exercise: Exercise): number {
-  const seconds = loopSeconds(buildLoop(exercise, 24, []), 60)
+  const seconds = loopSeconds(buildLoop(exercise, 24), 60)
   return seconds > 20 ? 5 : seconds > 8 ? 10 : 20
 }
 
 /** Playing time without the count-in, or null when it only ends by hand. */
-export function itemSeconds({ exercise, bpm, climb, loops }: Item, maxFret: number, fingerings: Fingering[]): number | null {
-  const loop = buildLoop(exercise, maxFret, fingerings)
+export function itemSeconds({ exercise, bpm, climb, loops }: Item, maxFret: number): number | null {
+  const loop = buildLoop(exercise, maxFret)
   if (!climb) return loops && loops * loopSeconds(loop, bpm)
   let seconds = 0
   let tempo = bpm
@@ -54,18 +55,10 @@ export const commonRhythm = (items: Item[]): Subdivision | null =>
 /** Null when there are no exercises. */
 export function commonTempo(items: Item[]): Common<Tempo> | null {
   if (!items.length) return null
-  return { bpm: common(items.map(i => i.bpm)), speedUp: common(items.map(i => !!i.climb)) }
-}
-
-/** Null unless every exercise speeds up. */
-export function commonClimb(items: Item[]): Common<Climb> | null {
-  const climbs = items.flatMap(i => i.climb ?? [])
-  if (!climbs.length || climbs.length < items.length) return null
   return {
-    step: common(climbs.map(c => c.step)),
-    everyLoops: common(climbs.map(c => c.everyLoops)),
-    target: common(climbs.map(c => c.target)),
-    lastLoops: common(climbs.map(c => c.lastLoops)),
+    bpm: common(items.map(i => i.bpm)),
+    speedUp: common(items.map(i => !!i.climb)),
+    target: common(items.map(i => i.climb?.target ?? null)),
   }
 }
 

@@ -7,7 +7,7 @@
   import { store } from '../lib/store.svelte'
 
   const APPS: { screen: Screen; name: string; about: string; picture: Snippet }[] = [
-    { screen: { name: 'practice' }, name: 'Practice', about: 'Warm-up, scales, speed and your own', picture: scale },
+    { screen: { name: 'practice' }, name: 'Practice', about: 'Warm-up, scales and speed', picture: scale },
     { screen: { name: 'metronome' }, name: 'Metronome', about: 'Steady or speeding up', picture: metronome },
     { screen: { name: 'find' }, name: 'Find the note', about: 'Learn the whole fretboard', picture: question },
     { screen: { name: 'ear' }, name: 'Guess the chords', about: 'By ear, with your bass', picture: chart },
