@@ -99,8 +99,8 @@
     padding: 0;
     background: none;
     text-align: center;
-    font-size: 44px;
-    font-weight: 800;
+    font-size: var(--huge);
+    font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
     appearance: textfield;
@@ -123,7 +123,7 @@
   .switch [aria-pressed='true'] {
     background: var(--ink);
     color: var(--paper);
-    font-weight: 700;
+    font-weight: 600;
   }
   .mode {
     display: grid;
@@ -135,7 +135,6 @@
   @media (max-width: 899px) {
     input {
       min-height: 42px;
-      font-size: 38px;
     }
   }
   @media (max-width: 899px) and (max-height: 720px) {
@@ -160,7 +159,6 @@
     }
     .tight input {
       width: 100%;
-      font-size: clamp(28px, 9vw, 34px);
     }
   }
 </style>

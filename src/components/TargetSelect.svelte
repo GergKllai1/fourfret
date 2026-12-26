@@ -16,5 +16,5 @@
 
 <select aria-label="Speed up to" value={target ?? ''} onchange={e => onchange(Number(e.currentTarget.value))}>
   {#if target === null}<option value="" disabled>Mixed</option>{/if}
-  {#each options as option (option)}<option value={option}>Up to {option} BPM</option>{/each}
+  {#each options as option (option)}<option value={option}>To {option} BPM</option>{/each}
 </select>

@@ -245,7 +245,7 @@
   }
   .now text {
     fill: var(--on-accent);
-    font-weight: 800;
+    font-weight: 700;
   }
   .now {
     pointer-events: none;

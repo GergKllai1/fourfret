@@ -234,11 +234,12 @@
   }
   .options label {
     display: grid;
-    gap: 2px;
-    font-weight: 600;
+    gap: 4px;
+    font-size: var(--small);
   }
   select {
     min-width: 0;
+    font-size: 16px;
   }
   section {
     display: grid;
@@ -276,10 +277,10 @@
     line-height: 1.15;
   }
   .slot strong {
-    font-size: 26px;
+    font-size: var(--large);
   }
   .slot small {
-    font-size: 14px;
+    font-size: var(--small);
     font-weight: 600;
   }
   .slot[aria-pressed='true'] {
@@ -310,7 +311,7 @@
   }
   @media (max-width: 399px) {
     .slot strong {
-      font-size: 21px;
+      font-size: var(--title);
     }
   }
   .types {
@@ -329,7 +330,7 @@
   .dark {
     min-height: 52px;
     border-radius: 5px;
-    font-weight: 700;
+    font-weight: 600;
   }
   @media (max-width: 899px) {
     .dark {
@@ -392,7 +393,7 @@
       min-height: 120px;
     }
     .slot strong {
-      font-size: 34px;
+      font-size: var(--huge);
     }
     .dock {
       position: static;

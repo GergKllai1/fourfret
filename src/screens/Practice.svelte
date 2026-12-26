@@ -29,7 +29,6 @@
     void routineId
     scrollTo(0, 0)
   })
-
 </script>
 
 <main class={{ open: routine }}>
@@ -102,7 +101,7 @@
                 </select>
               </label>
             {/if}
-            <label>
+            <label class="bpm">
               BPM
               <BpmInput label="Tempo of the whole routine, BPM" value={tempo.bpm} onchange={bpm => store.setTempo(routine.id, { bpm })} />
             </label>
@@ -167,42 +166,43 @@
     padding: 12px 16px 0;
   }
   .common {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px 26px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, auto));
+    justify-content: start;
+    gap: 14px;
     margin-bottom: 18px;
   }
   .common label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     color: var(--dim);
-    font-size: 16px;
+    font-size: var(--small);
+  }
+  .bpm {
+    grid-column: 1;
   }
   .common label :global(:is(select, input)) {
     field-sizing: content;
-    max-width: 100%;
-    height: 44px;
+    width: 100%;
+    height: 40px;
     padding: 0;
-    border-bottom: 2px solid var(--dim);
+    border-bottom: 1px solid var(--dim);
     border-radius: 0;
     background-color: transparent;
-    font-size: 26px;
+    font-size: 16px;
     font-weight: 600;
   }
   .common label :global(select) {
-    padding-right: 26px;
-    background-position: right 4px center;
+    padding-right: 20px;
+    background-position: right center;
   }
   .common label :global(input) {
-    width: 80px;
+    min-width: 40px;
     appearance: textfield;
   }
   h1 {
     overflow-wrap: anywhere;
-  }
-  h2 {
-    font-size: 21px;
-    font-weight: 600;
   }
   .routine .bar > a {
     display: inline-flex;
@@ -240,16 +240,16 @@
     font-variant-numeric: tabular-nums;
   }
   .row strong {
-    font-size: 21px;
+    font-size: var(--title);
     font-weight: 500;
     overflow-wrap: anywhere;
   }
   .about {
     grid-column: 1 / -1;
-    font-size: 16px;
+    font-size: var(--small);
   }
   .row[aria-current] strong {
-    font-weight: 700;
+    font-weight: 600;
   }
   .row[aria-current] strong::before {
     content: '';
@@ -284,7 +284,7 @@
     gap: 10px;
   }
   small {
-    font-size: 16px;
+    font-size: var(--small);
     font-weight: 500;
   }
 
@@ -292,19 +292,6 @@
     .wide,
     main.open .picker {
       display: none;
-    }
-    .common {
-      gap: 14px 18px;
-    }
-    .common label :global(:is(select, input)) {
-      height: 40px;
-      font-size: 22px;
-    }
-    .common label :global(select) {
-      padding-right: 22px;
-    }
-    .common label :global(input) {
-      width: 62px;
     }
   }
   @media (min-width: 900px) {
@@ -339,8 +326,7 @@
     }
     .routine h1 {
       padding-right: 210px;
-      font-size: 52px;
-      line-height: 1;
+      line-height: 56px;
     }
     .list.card {
       padding: 6px 24px;
@@ -350,15 +336,16 @@
       padding: 24px 28px;
     }
     .common {
-      gap: 18px 44px;
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      gap: 40px;
       margin-bottom: 26px;
     }
-    .common label :global(:is(select, input)) {
-      height: 48px;
-      font-size: 32px;
+    .bpm {
+      grid-column: auto;
     }
-    .common label :global(input) {
-      width: 98px;
+    .common label :global(:is(select, input)) {
+      font-size: var(--title);
     }
     /* Beside the name of the routine. */
     .play {

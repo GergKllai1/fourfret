@@ -35,7 +35,7 @@
     align-items: center;
     gap: 12px;
     width: 100%;
-    font-size: 15px;
+    font-size: var(--small);
     line-height: 1.3;
   }
   .aside {
@@ -43,7 +43,6 @@
   }
   .length {
     max-width: 4.5em;
-    font-size: 17px;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
@@ -51,11 +50,11 @@
     display: block;
   }
   strong {
-    font-size: 17px;
+    font-size: 16px;
   }
   b {
     margin-top: 3px;
-    font-weight: 600;
+    font-weight: 500;
   }
   @media (min-width: 900px) {
     .summary {
