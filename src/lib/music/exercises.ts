@@ -2,7 +2,7 @@ import { buildRoute, type FretNote, type Fingering, type PlacedRoute, type Range
 import { suggestFingers, type TabNote } from './tab'
 import { noteNames, scaleById, type ScaleId } from './scales'
 
-export type Subdivision = 'quarters' | 'eighths' | 'triplets' | 'sixteenths' | 'gallop' | 'reverseGallop'
+export type Subdivision = 'quarters' | 'eighths' | 'triplets' | 'sixteenths' | 'gallop'
 /** How long to stay on each note, repeating it in the rhythm. */
 export type Stay = 'beat' | 'bar'
 export type Direction = 'upDown' | 'up' | 'down'
@@ -54,7 +54,6 @@ export const RHYTHMS: Record<Subdivision, Rhythm> = {
   triplets: { label: 'Triplets', beat: [4, 4, 4], title: ', triplets' },
   sixteenths: { label: '16th notes', beat: [3, 3, 3, 3], title: ', 16ths' },
   gallop: { label: 'Gallop', beat: [6, 3, 3], title: ', gallop' },
-  reverseGallop: { label: 'Reverse gallop', beat: [3, 3, 6], title: ', reverse gallop' },
 }
 
 const sumTicks = (notes: { ticks: number }[]): number => notes.reduce((sum, n) => sum + n.ticks, 0)

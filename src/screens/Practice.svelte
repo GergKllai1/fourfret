@@ -131,7 +131,7 @@
             {/if}
           </div>
         {/if}
-        {#if key && key.root !== null && key.scale !== null}<ScaleSteps root={key.root} scale={key.scale} />{/if}
+        {#if !rhythms && key && key.root !== null && key.scale !== null}<ScaleSteps root={key.root} scale={key.scale} />{/if}
         <div class="bar">
           <h2>Exercises</h2>
           {#if store.isBuiltin(routine.id)}

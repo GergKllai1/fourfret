@@ -58,7 +58,7 @@
   span {
     top: 37px;
     color: var(--dim);
-    font-size: 15px;
+    font-size: 17px;
     line-height: 1.2;
   }
   @media (max-width: 899px) {
@@ -75,8 +75,8 @@
       font-size: 13px;
     }
     span {
-      top: 28px;
-      font-size: 13px;
+      top: 27px;
+      font-size: 15px;
     }
   }
 </style>

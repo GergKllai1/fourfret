@@ -202,7 +202,7 @@ const isAppData = (v: unknown): v is AppData =>
   Object.values(v.lastUsed).every(isItemChange) &&
   (v.lastRoutine === undefined || isText(v.lastRoutine))
 
-/** Reads what older versions saved. Exercises used to end after a number of minutes, and settings held a tempo. */
+/** Reads what older versions saved. Exercises used to end after a number of minutes, settings held a tempo, and there was a reverse gallop. */
 function upgrade(data: any) {
   data.exercises ??= []
   data.chosen ??= data.warmUp ? { 'warm-up': data.warmUp } : {}
@@ -210,6 +210,7 @@ function upgrade(data: any) {
   const { bpm: _, climb: __, speedUp: ___, ...settings } = data.settings ?? {}
   data.settings = { ...emptyData().settings, ...settings }
   for (const item of [...data.routines.flatMap((r: any) => r.items), ...Object.values<any>(data.lastUsed)]) {
+    if (item.exercise?.subdivision === 'reverseGallop') item.exercise.subdivision = 'gallop'
     if (item.climb) item.climb = { lastLoops: 2, ...item.climb }
     if (item.minutes === undefined) continue
     item.loops = Math.max(1, Math.round((item.minutes * 60) / loopSeconds(buildLoop(item.exercise, 24, []), item.bpm)))
