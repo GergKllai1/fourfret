@@ -44,13 +44,6 @@ test.each<[string, unknown]>([
 
 test('rejects text that is not JSON', () => expect(parseData('hello')).toBeNull())
 
-test('the routine played last is optional text', () => {
-  const played = { ...full(), lastRoutine: 'speed' }
-  expect(parseData(JSON.stringify(played))).toEqual(played)
-  expect(parseData(JSON.stringify(full()))).not.toHaveProperty('lastRoutine')
-  expect(parseData(JSON.stringify({ ...full(), lastRoutine: 3 }))).toBeNull()
-})
-
 test('plays a saved reverse gallop as a gallop', () =>
   expect(parseData(JSON.stringify(withExercise({ subdivision: 'reverseGallop' })))).toEqual(withExercise({ subdivision: 'gallop' })))
 

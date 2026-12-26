@@ -58,7 +58,6 @@
 
   function start() {
     finished = false
-    store.played(routineId)
     void player.play(loop, { bpm: item.bpm, climb: item.climb, loops: item.loops, countIn: settings.countIn, onDone: next })
   }
   async function next() {

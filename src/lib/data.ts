@@ -43,8 +43,6 @@ export interface AppData {
   settings: Settings
   /** What was changed in the exercises, by `routineId/itemId`. */
   lastUsed: Record<string, Partial<Item>>
-  /** Id of the routine played last. */
-  lastRoutine?: string
 }
 
 export const MIN_BPM = 40
@@ -112,8 +110,7 @@ const isAppData = (v: unknown): v is AppData =>
   Object.values(v.chosen).every(ids => isListOf(ids, isText)) &&
   isSettings(v.settings) &&
   isObject(v.lastUsed) &&
-  Object.values(v.lastUsed).every(isItemChange) &&
-  (v.lastRoutine === undefined || isText(v.lastRoutine))
+  Object.values(v.lastUsed).every(isItemChange)
 
 /** Reads what older versions saved: only the warm-up could be chosen, and there was a reverse gallop. */
 function upgrade(data: any) {
