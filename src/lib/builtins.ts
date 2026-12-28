@@ -76,7 +76,7 @@ export interface Choice {
   item: Item
   chosen: boolean
 }
-const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves']]
+const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves'], ['wholeNeck', 'Whole neck']]
 const PATTERN_ORDER: Pattern[] = ['straight', 'arpeggio', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4']
 /** Saved choices use these ids. The others are named after their range and pattern. */
 const STEP_IDS: Record<string, string> = {
@@ -85,15 +85,18 @@ const STEP_IDS: Record<string, string> = {
   'oneOctave-thirds': 'thirds',
   'fullBox-straight': 'whole-position',
   'twoOctaves-straight': 'two-octaves',
+  'wholeNeck-straight': 'whole-neck',
 }
+
+const NOT_WITH: Partial<Record<Range, Pattern[]>> = { fullBox: ['arpeggio'], wholeNeck: PATTERN_ORDER }
 
 /** Every range with every pattern that goes with it. */
 const SCALE_STEPS: Suggestion[] = RANGES.flatMap(([range, group]) =>
-  PATTERN_ORDER.filter(pattern => pattern !== 'arpeggio' || range !== 'fullBox').map(pattern => {
+  PATTERN_ORDER.filter(pattern => pattern === 'straight' || !NOT_WITH[range]?.includes(pattern)).map(pattern => {
     const id = STEP_IDS[`${range}-${pattern}`] ?? `${range}-${pattern}`
     const exercise = scale({ range, pattern })
-    const loops = Math.min(10, defaultLoops(exercise))
-    return { id, group, exercise, loops, standard: ['one-octave', 'chord-notes', 'thirds'].includes(id) }
+    const loops = range === 'wholeNeck' ? 2 : Math.min(10, defaultLoops(exercise))
+    return { id, group, exercise, loops, everyLoops: range === 'wholeNeck' ? 1 : undefined, standard: ['one-octave', 'chord-notes', 'thirds'].includes(id) }
   }),
 )
 
@@ -134,7 +137,7 @@ const READY_MADE: ReadyMade[] = [
   },
   {
     id: 'learn-a-scale', name: 'Scales', about: 'Any scale in any key', heading: 'Scales', suggestions: SCALE_STEPS,
-    intro: 'Choose the ways you want to practise your scale. Start with one octave: in order, as an arpeggio and in thirds. When that gets easy, swap in the full box, which has every note within reach, or two octaves, which move up the neck. Three at a time is plenty.',
+    intro: 'Choose the ways you want to practise your scale. Start with one octave: in order, as an arpeggio and in thirds. When that gets easy, swap in the full box, which has every note within reach, or two octaves, which move up the neck. The whole neck takes you through every position. Three at a time is plenty.',
   },
   {
     id: 'speed', name: 'Speed', about: 'Play faster, in the rhythm you pick', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,
@@ -145,16 +148,22 @@ const READY_MADE: ReadyMade[] = [
 
 export const readyMade = (routineId: string): ReadyMade | undefined => READY_MADE.find(r => r.id === routineId)
 
+/** How an exercise speeds up when nothing was changed, also in a routine that starts out keeping its tempo. */
+export function usualClimb(routineId: string, id: string): Climb {
+  const { climb = USUAL_CLIMB, suggestions } = readyMade(routineId) ?? { suggestions: [] }
+  return { ...climb, everyLoops: suggestions.find(s => s.id === id)?.everyLoops ?? climb.everyLoops }
+}
+
 /** Everything a routine can hold, in the order it is offered. */
 export function choicesFor(routineId: string, chosen: AppData['chosen']): Choice[] {
   const routine = readyMade(routineId)
   if (!routine) return []
-  const { suggestions, climb = null } = routine
+  const { suggestions, climb } = routine
   const ids = chosen[routineId]
   // Exercises can be replaced in a newer version. When none of the chosen ones is left, start over.
   const usable = ids && (!ids.length || suggestions.some(s => ids.includes(s.id))) ? ids : undefined
-  return suggestions.map(({ id, group, exercise, loops, everyLoops, standard }) => {
-    const item = newItem(id, exercise, climb && { ...climb, everyLoops: everyLoops ?? climb.everyLoops })
+  return suggestions.map(({ id, group, exercise, loops, standard }) => {
+    const item = newItem(id, exercise, climb ? usualClimb(routineId, id) : null)
     return { group, item: { ...item, loops: loops ?? item.loops }, chosen: usable?.includes(id) ?? !!standard }
   })
 }

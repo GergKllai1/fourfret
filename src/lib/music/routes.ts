@@ -1,12 +1,14 @@
 import { isInScale, OPEN_STRINGS, pitchClass, type ScaleId } from './scales'
 
-export type Range = 'oneOctave' | 'twoOctaves' | 'fullBox'
+export type Range = 'oneOctave' | 'twoOctaves' | 'fullBox' | 'wholeNeck'
 
 export interface FretNote {
   string: number
   fret: number
   /** 0 is an open string, 1 to 4 are index to little finger. */
   finger: number
+  /** Counts the places the hand moves between on the whole neck, from the nut. */
+  position?: number
 }
 
 /** A note placed relative to the root fret. */
@@ -61,15 +63,41 @@ const parse = (table: string): RouteNote[] =>
     return { string, offset, finger }
   })
 
-/** Every scale note in the one-octave box's four frets, on all strings. */
-function fullBox(choice: RouteChoice, rootFret: number): FretNote[] {
-  const low = rootFret + 1 - parse(ONE_OCTAVE[choice.scale])[0].finger
+/** Every scale note in four frets, on all strings. */
+function fullBox(choice: RouteChoice, low: number): FretNote[] {
   return OPEN_STRINGS.flatMap((_, string) => {
     const notes = [0, 1, 2, 3].map(i => ({ string, fret: low + i, finger: i + 1 }))
     // Four frets leave a one-note gap between strings, reached by stretching down on the next string.
     if (string > 0) notes.unshift({ string, fret: low - 1, finger: low === 1 ? 0 : 1 })
     return notes.filter(n => isInScale(choice.root, choice.scale, n.string, n.fret))
   })
+}
+
+/** Five notes that each start a position. Together the positions hold every note of the scale. */
+const POSITION_STARTS: Record<ScaleId, number[]> = {
+  major: [0, 2, 4, 7, 9],
+  minor: [0, 3, 5, 7, 10],
+  minorPentatonic: [0, 3, 5, 7, 10],
+  majorPentatonic: [0, 2, 4, 7, 9],
+  blues: [0, 3, 5, 7, 10],
+  dorian: [0, 3, 5, 7, 10],
+  phrygian: [0, 3, 5, 7, 10],
+  lydian: [0, 2, 4, 7, 9],
+  mixolydian: [0, 2, 4, 7, 9],
+  locrian: [0, 3, 5, 6, 10],
+}
+
+/** Up one position and down the next, from the lowest one that needs no open strings. */
+function wholeNeck(choice: RouteChoice): FretNote[] {
+  const rootFinger = parse(ONE_OCTAVE[choice.scale])[0].finger
+  return POSITION_STARTS[choice.scale]
+    .map(start => choice.root + start - pitchClass(0, 0) + (start ? 0 : 1 - rootFinger))
+    .map(fret => 2 + ((fret + 22) % 12))
+    .sort((a, b) => a - b)
+    .flatMap((low, position) => {
+      const notes = fullBox(choice, low).map(n => ({ ...n, position }))
+      return position % 2 ? notes.reverse() : notes
+    })
 }
 
 function place(notes: RouteNote[], rootString: number, choice: RouteChoice, lowestRoot: number, maxFret: number) {
@@ -97,5 +125,6 @@ export function buildRoute(choice: RouteChoice, maxFret: number): PlacedRoute | 
   )
   const placed = onE && onA ? (onA.rootFret < onE.rootFret ? onA : onE) : (onE ?? onA)
   if (!placed || choice.range === 'oneOctave') return placed
-  return { ...placed, notes: fullBox(choice, placed.rootFret) }
+  if (choice.range === 'wholeNeck') return { ...placed, notes: wholeNeck(choice) }
+  return { ...placed, notes: fullBox(choice, placed.rootFret + 1 - box[0].finger) }
 }

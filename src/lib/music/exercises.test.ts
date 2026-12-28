@@ -35,9 +35,19 @@ test('two-octave arpeggio', () =>
 
 const PATTERNS = ['straight', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4', 'arpeggio'] as const
 
+test('on the whole neck, the way back plays every position the other way', () => {
+  const { notes } = buildLoop({ ...g, scale: 'majorPentatonic', range: 'wholeNeck' }, 20)
+  const ways = [0, 1, 2, 3, 4].map(p => {
+    const inPlace = notes.filter(n => n.position === p).map(n => OPEN_STRINGS[n.string] + n.fret)
+    const way = (part: number[]) => (part[0] < part.at(-1)! ? 'up' : 'down')
+    return [way(inPlace.slice(0, 8)), way(inPlace.slice(8))]
+  })
+  expect(ways).toEqual([['up', 'down'], ['down', 'up'], ['up', 'down'], ['down', 'up'], ['up', 'down']])
+})
+
 test('scale loops always fill whole bars', () => {
   for (const { id: scale } of SCALES)
-    for (const range of ['oneOctave', 'twoOctaves', 'fullBox'] as Range[])
+    for (const range of ['oneOctave', 'twoOctaves', 'fullBox', 'wholeNeck'] as Range[])
       for (const pattern of PATTERNS)
         for (const direction of ['upDown', 'up'] as const)
           for (const subdivision of ['quarters', 'eighths', 'triplets', 'sixteenths', 'gallop'] as const)
@@ -124,6 +134,7 @@ test('open strings play one bar each', () => {
 test.each<[Exercise, string, string]>([
   [g, 'G major', 'One octave up and back.'],
   [{ ...g, range: 'twoOctaves', direction: 'up' }, 'G major, 2 octaves', 'Two octaves, going up.'],
+  [{ ...g, range: 'wholeNeck' }, 'G major, whole neck', 'Up one position and down the next, all the way up and back.'],
   [{ ...g, pattern: 'thirds' }, 'G major in thirds', 'One octave up and back, skipping every other note.'],
   [{ ...g, pattern: 'arpeggio' }, 'G major arpeggio', 'One octave up and back, only the notes of the chord.'],
   [

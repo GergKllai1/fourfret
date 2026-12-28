@@ -36,6 +36,9 @@
     const next = Math.min(climb.target, player.bpm + climb.step)
     return climb.everyLoops === 1 ? `Then ${next}` : `Loop ${player.loop} of ${climb.everyLoops}, then ${next}`
   })
+  /** Only the notes where the hand is now. The player can still be at the end of a longer loop after a change of exercise. */
+  const position = $derived(loop.notes[player.playing ? player.index : 0]?.position)
+  const shape = $derived(loop.shape.filter(n => n.position === position))
   const current = $derived(player.playing ? loop.notes[player.index] : null)
   const title = $derived(exerciseTitle(loop.exercise))
   const hurts = $derived(readyMade(routineId)?.strenuous || ['chromatic', 'spider', 'zigzag'].includes(loop.exercise.kind))
@@ -146,7 +149,7 @@
   </header>
 
   <section class="view panel">
-    <div class="neck"><Fretboard shape={loop.shape} {current} {key} maxFret={settings.maxFret} /></div>
+    <div class="neck"><Fretboard {shape} {current} {key} maxFret={settings.maxFret} /></div>
     {#if wide.current || showTab}
       <div class="tab"><Tab
           notes={loop.notes}

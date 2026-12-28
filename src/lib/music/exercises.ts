@@ -188,9 +188,10 @@ export function buildLoop(exercise: Exercise, maxFret: number): Loop {
   return { exercise, shape, notes: timed([...up, ...up.toReversed()], exercise.stay) }
 }
 
-const RANGE_TITLE: Record<Range, string> = { oneOctave: '', twoOctaves: ', 2 octaves', fullBox: ', full box' }
+const RANGE_TITLE: Record<Range, string> = { oneOctave: '', twoOctaves: ', 2 octaves', fullBox: ', full box', wholeNeck: ', whole neck' }
 const RANGE_ABOUT: Record<Range, string> = {
   oneOctave: 'One octave', twoOctaves: 'Two octaves', fullBox: 'Every scale note in one position',
+  wholeNeck: 'Up one position and down the next, all the way',
 }
 const DIRECTION_ABOUT: Record<Direction, string> = { upDown: ' up and back', up: ', going up' }
 const STAY_TITLE: Record<Stay, string> = { beat: ', one beat each', bar: ', one bar each' }
