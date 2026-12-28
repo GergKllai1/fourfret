@@ -166,7 +166,7 @@
     opacity: 1;
   }
   .beats .first.on {
-    background: #e04a2a;
+    background: var(--accent);
     scale: 1.3;
   }
   section {

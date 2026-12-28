@@ -18,23 +18,23 @@
   color-scheme: light;
   --edge: #2a110a;
   --paper: var(--edge);
-  --hair: rgb(248 238 218 / 0.24);
-  --outline: inset 0 0 0 2px rgb(248 238 218 / 0.45);
-  --on-body: #f8eeda;
-  --card: #f8eeda;
-  --soft: #452419;
-  --line: #b3987a;
-  --accent: #c4381c;
+  --hair: rgb(244 241 236 / 0.24);
+  --outline: inset 0 0 0 2px rgb(244 241 236 / 0.45);
+  --on-body: #f4f1ec;
+  --card: #f4f2ee;
+  --soft: #4a2a1f;
+  --line: #b3a89f;
+  --accent: #cf1f2b;
   --on-accent: #ffffff;
   --action: #f0a63a;
-  --on-action: #2a120b;
+  --on-action: #24110b;
   --right: #cbdcae;
   --wrong: #a3161a;
   --board: #170a06;
-  --fret: #b3a896;
-  --string: #ddd3c2;
-  --inlay: #efe7d8;
-  --dot: #f8eeda;
+  --fret: #aca59c;
+  --string: #dbd6ce;
+  --inlay: #efece6;
+  --dot: #f4f2ee;
   --control: transparent;
   --focus: var(--on-body);
   /* Every text is one of these sizes, or the 16px of the page. */
@@ -47,21 +47,21 @@
 /* Straight on the body, where text is light. */
 :root {
   --ink: var(--on-body);
-  --dim: #f6e4cb;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f8eeda' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  --dim: #ddd3ca;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f4f1ec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
 }
 /* Light, with controls one step darker. */
 .panel,
 .card,
 dialog {
-  --ink: #2a120b;
-  --paper: #f8eeda;
-  --soft: #ecdcbd;
+  --ink: #24110b;
+  --paper: #f4f2ee;
+  --soft: #e0dbd4;
   --control: var(--soft);
   --outline: none;
-  --hair: rgb(42 18 11 / 0.2);
-  --dim: #69483a;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%232a120b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  --hair: rgb(36 17 11 / 0.2);
+  --dim: #62514a;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2324110b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
   color: var(--ink);
 }
 .panel,
@@ -75,12 +75,12 @@ a.card,
   --focus: var(--on-body);
 }
 .board {
-  --ink: #2a120b;
+  --ink: #24110b;
 }
 option,
 optgroup {
-  color: #2a120b;
-  background: #f8eeda;
+  color: #24110b;
+  background: #f4f2ee;
 }
 option:disabled {
   color: GrayText;

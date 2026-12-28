@@ -268,7 +268,7 @@
     height: 12px;
     margin-right: 9px;
     border-radius: 50%;
-    background: #e04a2a;
+    background: var(--accent);
   }
   .row:hover strong {
     text-decoration: underline;
