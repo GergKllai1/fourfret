@@ -145,7 +145,7 @@ const READY_MADE: ReadyMade[] = [
 
 export const readyMade = (routineId: string): ReadyMade | undefined => READY_MADE.find(r => r.id === routineId)
 
-/** Everything a routine can hold, in playing order. */
+/** Everything a routine can hold, in the order it is offered. */
 export function choicesFor(routineId: string, chosen: AppData['chosen']): Choice[] {
   const routine = readyMade(routineId)
   if (!routine) return []
@@ -159,7 +159,12 @@ export function choicesFor(routineId: string, chosen: AppData['chosen']): Choice
   })
 }
 
+/** The routines, with their exercises in the order they were put in. */
 export const builtins = (chosen: AppData['chosen']): Routine[] =>
-  READY_MADE.map(({ id, name }) => ({ id, name, items: choicesFor(id, chosen).filter(c => c.chosen).map(c => c.item) }))
+  READY_MADE.map(({ id, name }) => {
+    const order = chosen[id] ?? []
+    const items = choicesFor(id, chosen).filter(c => c.chosen).map(c => c.item)
+    return { id, name, items: items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) }
+  })
 
 export const BUILTINS = builtins({})
