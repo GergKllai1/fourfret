@@ -88,7 +88,7 @@
   }
 </script>
 
-<div class={['board', { mini, fill: !mini }]} bind:clientWidth={boxWidth} bind:clientHeight={boxHeight}>
+<div class={['board', { mini, fill: !mini, upright: vertical }]} bind:clientWidth={boxWidth} bind:clientHeight={boxHeight}>
   {#if size.width && size.height}
     <svg
       viewBox="0 0 {size.width} {size.height}"
@@ -189,6 +189,10 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
+    background-image: var(--wood);
+  }
+  .upright {
+    background-image: var(--wood-upright);
   }
   /* Out of the flow, so the drawing never holds the box open when it should shrink. */
   .fill svg {
@@ -204,7 +208,6 @@
   }
   svg {
     display: block;
-    background: var(--board);
   }
   .inlay {
     fill: var(--inlay);
@@ -219,7 +222,7 @@
     stroke: var(--string);
   }
   .string.used {
-    stroke: var(--accent);
+    stroke: var(--action);
   }
   .number {
     fill: var(--string);
@@ -241,10 +244,10 @@
     fill: var(--accent);
   }
   .now circle {
-    fill: var(--accent);
+    fill: var(--action);
   }
   .now text {
-    fill: var(--on-accent);
+    fill: var(--on-action);
     font-weight: 700;
   }
   .now {
@@ -278,7 +281,7 @@
   }
   .spot.wrong circle {
     fill: var(--wrong);
-    stroke: none;
+    stroke: var(--dot);
   }
   .spot.wrong text,
   .spot.missed text {

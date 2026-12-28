@@ -82,11 +82,4 @@
     margin: 0;
     accent-color: var(--accent);
   }
-  .dock {
-    padding-top: 12px;
-    background: var(--edge);
-  }
-  .dock::before {
-    display: none;
-  }
 </style>

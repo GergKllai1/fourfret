@@ -4,12 +4,12 @@
   import Volume from '../components/Volume.svelte'
   import { href, routineScreen, type Screen } from '../lib/router.svelte'
 
-  const APPS: { screen: Screen; name: string; about: string; picture: Snippet }[] = [
-    { screen: routineScreen('warm-up'), name: 'Warm-up', about: 'Wake up your fingers', picture: drill },
-    { screen: routineScreen('learn-a-scale'), name: 'Scales', about: 'Any scale in any key', picture: scale },
+  const APPS: { screen: Screen; name: string; about: string; picture: Snippet; neck?: boolean }[] = [
+    { screen: routineScreen('warm-up'), name: 'Warm-up', about: 'Wake up your fingers', picture: drill, neck: true },
+    { screen: routineScreen('learn-a-scale'), name: 'Scales', about: 'Any scale in any key', picture: scale, neck: true },
     { screen: routineScreen('speed'), name: 'Speed', about: 'Play faster, step by step', picture: climb },
     { screen: { name: 'metronome' }, name: 'Metronome', about: 'Steady or speeding up', picture: metronome },
-    { screen: { name: 'find' }, name: 'Find the note', about: 'Learn the whole fretboard', picture: question },
+    { screen: { name: 'find' }, name: 'Find the note', about: 'Learn the whole fretboard', picture: question, neck: true },
     { screen: { name: 'ear' }, name: 'Guess the chords', about: 'By ear, with your bass', picture: chart },
   ]
 
@@ -102,7 +102,7 @@
   <nav class="apps" aria-label="Apps">
     {#each APPS as app (app.name)}
       <a class="card" href={href(app.screen)}>
-        <svg viewBox="0 0 280 200" aria-hidden="true">{@render app.picture()}</svg>
+        <svg class={{ neck: app.neck }} viewBox="0 0 280 200" aria-hidden="true">{@render app.picture()}</svg>
         <strong>{app.name}</strong>
         <span>{app.about}</span>
       </a>
@@ -163,6 +163,9 @@
     background: var(--board);
     fill: var(--dot);
     font-size: 22px;
+  }
+  .apps .neck {
+    background-image: var(--wood);
   }
   .apps text {
     fill: var(--board);

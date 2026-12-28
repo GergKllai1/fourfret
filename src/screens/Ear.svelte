@@ -132,7 +132,7 @@
     {#if !round.finished}<span>{round.number} of {LOOPS_PER_ROUND}</span>{/if}
   </header>
 
-  <div class="options">
+  <div class="card options">
     <label>
       Style
       <select bind:value={style} onchange={useOptions}>
@@ -146,6 +146,17 @@
         <option value="hard">Hard</option>
       </select>
     </label>
+    <div class="tempo">
+      <span aria-hidden="true">BPM</span>
+      <BpmInput label="Tempo" value={bpm} onchange={setBpm} />
+    </div>
+    {#if !round.finished}
+      <p class="dim">
+        {rootsOnly
+          ? 'Find each root on your bass. Power chords are neither major nor minor.'
+          : `Find each root on your bass, then listen for ${types.length > 2 ? 'major, minor or 7' : 'major or minor'}.`}
+      </p>
+    {/if}
   </div>
 
   {#if round.finished}
@@ -191,21 +202,9 @@
       {/if}
     </section>
 
-    <p class="dim">
-      {rootsOnly
-        ? 'Find each root on your bass. Power chords are neither major nor minor.'
-        : `Find each root on your bass, then listen for ${types.length > 2 ? 'major, minor or 7' : 'major or minor'}.`}
-    </p>
-
     <div class="dock">
       {#if player.failed}<p role="alert">The sound couldn’t start. Tap Play again.</p>{/if}
-      <div class="play">
-        <BpmInput label="Tempo" value={bpm} onchange={setBpm} />
-        <span>BPM</span>
-        <button class="primary big" onclick={toggle}>
-          {player.playing ? 'Stop' : 'Play'}
-        </button>
-      </div>
+      <button class="primary big" onclick={toggle}>{player.playing ? 'Stop' : 'Play'}</button>
     </div>
   {/if}
 </main>
@@ -229,13 +228,20 @@
   }
   .options {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: 1fr 1fr 76px;
+    gap: 8px 12px;
+    padding: 10px 16px 12px;
   }
-  .options label {
+  .options label,
+  .tempo {
     display: grid;
     gap: 4px;
     font-size: var(--small);
+  }
+  .options p {
+    grid-column: 1 / -1;
+    font-size: var(--small);
+    line-height: 1.3;
   }
   select {
     min-width: 0;
@@ -368,16 +374,10 @@
   .pair button {
     padding: 0 8px;
   }
-  .play {
-    display: grid;
-    grid-template-columns: 84px auto 1fr;
-    align-items: center;
-    gap: 8px;
-  }
   @media (min-width: 900px) {
     main {
       display: grid;
-      grid-template: auto auto auto auto 1fr / minmax(0, 5fr) minmax(0, 7fr);
+      grid-template: auto auto auto 1fr / minmax(0, 5fr) minmax(0, 7fr);
       gap: 22px 64px;
       max-width: 1200px;
       padding: 0 16px 40px;
@@ -387,12 +387,18 @@
     }
     header,
     .options,
-    main > p,
     .dock {
       grid-column: 1;
     }
+    .options {
+      gap: 20px 12px;
+      padding: 26px;
+    }
+    .options p {
+      font-size: inherit;
+    }
     section {
-      grid-area: 2 / 2 / span 4;
+      grid-area: 2 / 2 / span 3;
       align-self: start;
       gap: 20px;
       padding: 26px;
