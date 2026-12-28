@@ -3,7 +3,7 @@ import type { Exercise, Pattern, ScaleExercise, Subdivision, TimedNote } from '.
 import type { Range } from './music/routes'
 import { defaultLoops } from './routines'
 
-const scale = (settings: Partial<ScaleExercise> = {}): Exercise => ({
+export const scaleExercise = (settings: Partial<ScaleExercise> = {}): Exercise => ({
   kind: 'scale', root: 7, scale: 'major', range: 'oneOctave', route: 'standard',
   pattern: 'straight', direction: 'upDown', subdivision: 'eighths', ...settings,
 })
@@ -63,8 +63,8 @@ export const WARM_UPS: Suggestion[] = [
       notes: pairs([[1, 2], [1, 3], [1, 4]]),
     },
   },
-  { id: 'scale', group: 'Both hands', exercise: scale() },
-  { id: 'arpeggio', group: 'Both hands', exercise: scale({ pattern: 'arpeggio' }) },
+  { id: 'scale', group: 'Both hands', exercise: scaleExercise() },
+  { id: 'arpeggio', group: 'Both hands', exercise: scaleExercise({ pattern: 'arpeggio' }) },
 ]
 
 const newItem = (id: string, exercise: Exercise, climb: Climb | null): Item => ({
@@ -76,7 +76,7 @@ export interface Choice {
   item: Item
   chosen: boolean
 }
-const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves'], ['wholeNeck', 'Whole neck']]
+export const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves'], ['wholeNeck', 'Whole neck']]
 const PATTERN_ORDER: Pattern[] = ['straight', 'arpeggio', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4']
 /** Saved choices use these ids. The others are named after their range and pattern. */
 const STEP_IDS: Record<string, string> = {
@@ -94,14 +94,14 @@ const NOT_WITH: Partial<Record<Range, Pattern[]>> = { fullBox: ['arpeggio'], who
 const SCALE_STEPS: Suggestion[] = RANGES.flatMap(([range, group]) =>
   PATTERN_ORDER.filter(pattern => pattern === 'straight' || !NOT_WITH[range]?.includes(pattern)).map(pattern => {
     const id = STEP_IDS[`${range}-${pattern}`] ?? `${range}-${pattern}`
-    const exercise = scale({ range, pattern })
+    const exercise = scaleExercise({ range, pattern })
     const loops = range === 'wholeNeck' ? 2 : Math.min(10, defaultLoops(exercise))
-    return { id, group, exercise, loops, everyLoops: range === 'wholeNeck' ? 1 : undefined, standard: ['one-octave', 'chord-notes', 'thirds'].includes(id) }
+    return { id, group, exercise, loops, everyLoops: range === 'wholeNeck' ? 1 : undefined, standard: pattern === 'straight' }
   }),
 )
 
 const PLUCKING: Subdivision[] = ['eighths', 'triplets', 'gallop', 'sixteenths']
-const inE = (settings: Partial<ScaleExercise>) => scale({ root: 4, scale: 'minor', subdivision: 'gallop', ...settings })
+const inE = (settings: Partial<ScaleExercise>) => scaleExercise({ root: 4, scale: 'minor', subdivision: 'gallop', ...settings })
 const SPEED_STEPS: Suggestion[] = [
   { id: 'open-strings', group: 'Plucking hand', exercise: openStrings('gallop') },
   { id: 'string-crossing', group: 'Plucking hand', exercise: { kind: 'stringCrossing', subdivision: 'gallop', stay: 'beat' } },
@@ -137,7 +137,7 @@ const READY_MADE: ReadyMade[] = [
   },
   {
     id: 'learn-a-scale', name: 'Scales', about: 'Any scale in any key', heading: 'Scales', suggestions: SCALE_STEPS,
-    intro: 'Choose the ways you want to practise your scale. Start with one octave: in order, as an arpeggio and in thirds. When that gets easy, swap in the full box, which has every note within reach, or two octaves, which move up the neck. The whole neck takes you through every position. Three at a time is plenty.',
+    intro: 'Choose the ways you want to practise your scale. Start with one octave, then the full box, which has every note within reach. Two octaves move up the neck, and the whole neck takes you through every position. When those get easy, swap in the arpeggio, thirds, fourths or groups. Four at a time is plenty.',
   },
   {
     id: 'speed', name: 'Speed', about: 'Play faster, in the rhythm you pick', heading: 'Speed', strenuous: true, suggestions: SPEED_STEPS,

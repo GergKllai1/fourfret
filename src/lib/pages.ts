@@ -1,3 +1,4 @@
+import { formula, SCALES } from './music/scales'
 import type { Screen } from './router.svelte'
 
 /** A screen that search engines can find, with what they show and the text below it. */
@@ -107,6 +108,15 @@ export const PAGES: Page[] = [
       ],
     },
   },
+  ...SCALES.map(({ id, label }): Page => {
+    const name = label[0].toUpperCase() + label.slice(1)
+    return {
+      screen: { name: 'scale', scale: id },
+      name,
+      title: `${name} scale on bass: notes, fretboard and tab | Fourfret`,
+      description: `The ${label} scale on 4-string bass: ${formula(id).join(' ')}. See it on the fretboard and in tab, with its notes in all 12 keys, and play along with a metronome.`,
+    }
+  }),
 ]
 
 export const pageFor = (screen: Screen): Page | undefined =>

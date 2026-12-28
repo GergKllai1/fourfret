@@ -4,16 +4,28 @@
 
   /** What a page is for, below its screen, with links to the others. */
   let { page }: { page: Page } = $props()
+
+  const isScale = (p: Page) => p.screen.name === 'scale'
+  const aboutScales = $derived(isScale(page) || page.name === 'Scales')
 </script>
+
+{#snippet links(pages: Page[])}
+  <ul>
+    {#each pages.filter(p => p !== page) as other (other.name)}<li><a href={href(other.screen)}>{other.name}</a></li>{/each}
+  </ul>
+{/snippet}
 
 <footer>
   {#if page.about}
     <h2>{page.about.heading}</h2>
     {#each page.about.text as text (text)}<p>{text}</p>{/each}
   {/if}
-  <ul>
-    {#each PAGES.filter(p => p !== page) as other (other.name)}<li><a href={href(other.screen)}>{other.name}</a></li>{/each}
-  </ul>
+  {#if aboutScales}
+    <h2>{isScale(page) ? 'Other bass scales' : 'All bass scales'}</h2>
+    {@render links(PAGES.filter(isScale))}
+    <h2>More to practise</h2>
+  {/if}
+  {@render links(PAGES.filter(p => !isScale(p)))}
 </footer>
 
 <style>

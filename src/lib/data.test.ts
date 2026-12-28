@@ -60,7 +60,7 @@ test('reads data from before choices and the count-in', () => {
 test('the standard routines fit every bass', () => {
   expect(BUILTINS.map(r => [r.id, r.items.map(i => i.loops)])).toEqual([
     ['warm-up', [10, 5, 20]],
-    ['learn-a-scale', [10, 10, 10]],
+    ['learn-a-scale', [10, 10, 10, 2]],
     ['speed', [5, 10]],
   ])
   for (const { exercise } of BUILTINS.flatMap(r => r.items)) expect(buildLoop(exercise, 20).exercise).toEqual(exercise)
