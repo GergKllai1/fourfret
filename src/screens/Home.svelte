@@ -5,13 +5,15 @@
   import { href, type Screen } from '../lib/router.svelte'
 
   const APPS: { screen: Screen; name: string; about: string; picture: Snippet }[] = [
-    { screen: { name: 'practice' }, name: 'Practice', about: 'Warm-up, scales and speed', picture: scale },
+    { screen: { name: 'routine', routineId: 'warm-up' }, name: 'Warm-up', about: 'Wake up your fingers', picture: drill },
+    { screen: { name: 'routine', routineId: 'learn-a-scale' }, name: 'Scales', about: 'Any scale in any key', picture: scale },
+    { screen: { name: 'routine', routineId: 'speed' }, name: 'Speed', about: 'Play faster, step by step', picture: climb },
     { screen: { name: 'metronome' }, name: 'Metronome', about: 'Steady or speeding up', picture: metronome },
     { screen: { name: 'find' }, name: 'Find the note', about: 'Learn the whole fretboard', picture: question },
     { screen: { name: 'ear' }, name: 'Guess the chords', about: 'By ear, with your bass', picture: chart },
   ]
 
-  // G major on the picture of Practice.
+  // G major on the picture of Scales.
   const NOTES = [
     { name: 'E', x: 38, y: 75 },
     { name: 'F♯', x: 174, y: 75 },
@@ -27,6 +29,23 @@
 {#snippet strings(first: number, step: number)}
   {#each { length: 9 }, i (i)}<path class="fret" d="M{first + (i - 3) * step} 0V200" />{/each}
   {#each [25, 75, 125, 175] as y, i (y)}<path class="line" d="M-200 {y}H500" stroke-width={2.5 + i * 1.5} />{/each}
+{/snippet}
+
+{#snippet drill()}
+  {@render strings(4, 68)}
+  {#each [1, 2, 3, 4] as finger, i (finger)}
+    {const [x, y] = [38 + i * 68, 175 - i * 50]}
+    <circle class={{ red: finger === 1 }} cx={x} cy={y} r="22" />
+    <text class={{ 'on-red': finger === 1 }} {x} {y}>{finger}</text>
+  {/each}
+{/snippet}
+
+{#snippet climb()}
+  {#each [60, 80, 100, 120] as bpm, i (bpm)}
+    {const [x, top] = [17 + i * 64, 130 - i * 30]}
+    <path class={{ red: i === 3 }} d="M{x} {top}h54V180h-54Z" />
+    <text class={{ 'on-red': i === 3 }} x={x + 27} y={top + 24}>{bpm}</text>
+  {/each}
 {/snippet}
 
 {#snippet scale()}
@@ -127,7 +146,7 @@
   }
   .apps {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: stretch;
     gap: 16px;
   }
@@ -209,7 +228,7 @@
       gap: 10px;
     }
     .apps svg {
-      height: 104px;
+      height: 84px;
     }
   }
   @media (min-width: 900px) {

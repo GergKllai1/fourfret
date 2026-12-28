@@ -7,7 +7,6 @@ const read = (address: string) => parse(new URL(address, 'https://example.com'),
 
 test.each<[Screen, string]>([
   [{ name: 'home' }, ''],
-  [{ name: 'practice' }, 'practice/'],
   [{ name: 'metronome' }, 'metronome/'],
   [{ name: 'find' }, 'find-the-note/'],
   [{ name: 'ear' }, 'guess-the-chords/'],
@@ -29,7 +28,6 @@ test.each<[string, Screen]>([
   ['#/ear', { name: 'ear' }],
   ['#/metronome', { name: 'metronome' }],
   ['#/find', { name: 'find' }],
-  ['#/practice', { name: 'practice' }],
   ['#/routine/speed', { name: 'routine', routineId: 'speed' }],
   ['metronome', { name: 'metronome' }],
   ['metronome/index.html', { name: 'metronome' }],
@@ -38,5 +36,5 @@ test.each<[string, Screen]>([
 test.each([
   '#', '#/nonsense', '#/play', '#/play/gone/0', '#/play/warm-up', '#/play/warm-up/99', '#/play/warm-up/x',
   '#/play/warm-up/-1', '#/play/warm-up/1.5', '#/play/%E0%A4%A/0', '#/routine', '#/routine/gone', '#/choose', '#/choose/gone',
-  '#/edit/warm-up', 'index.html', 'nonsense/', 'learn-a-scale/', 'metronome/more/', 'scales/nonsense/',
+  '#/edit/warm-up', '#/practice', 'practice/', 'index.html', 'nonsense/', 'learn-a-scale/', 'metronome/more/', 'scales/nonsense/',
 ])('%s goes home', address => expect(read(BASE + address)).toEqual({ name: 'home' }))
