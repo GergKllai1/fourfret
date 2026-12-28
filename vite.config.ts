@@ -1,16 +1,18 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { prerender } from './prerender.ts'
 
 export default defineConfig({
   base: '/fourfret/',
   plugins: [
     svelte(),
+    prerender(),
     VitePWA({
       registerType: 'autoUpdate',
       // Registers without the plugin's own client, which would reload the page during playing.
       injectRegister: 'script-defer',
-      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,woff2,mp3}'] },
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,woff2,mp3}'], navigateFallbackDenylist: [/\.xml$/] },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Fourfret',

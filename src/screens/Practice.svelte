@@ -25,11 +25,6 @@
   const seconds = $derived(items.map(store.seconds))
   /** Empty when there is nothing to play, or no end to it. */
   const length = $derived(items.length && !seconds.includes(null) ? lengthText(seconds) : '')
-
-  $effect(() => {
-    void routineId
-    scrollTo(0, 0)
-  })
 </script>
 
 <main class={{ open: routine }}>
