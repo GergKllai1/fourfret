@@ -62,6 +62,8 @@ export function createStore(storage: AppStorage) {
   }
   const allRoutines = (): Routine[] =>
     builtins(data.chosen).map(r => ({ ...r, items: r.items.map(item => lastUsed(r.id, item)) }))
+  const order = (routineId: string): string[] =>
+    builtins(data.chosen).find(r => r.id === routineId)!.items.map(i => i.id)
   const findRoutine = (id: string) => allRoutines().find(r => r.id === id)
 
   function updateItems(routineId: string, items: Item[]) {
@@ -155,12 +157,20 @@ export function createStore(storage: AppStorage) {
         choices(routineId).map(c => inTempo(c.item, c.chosen ? tempo : others, usualClimb(routineId, c.item.id))),
       )
     },
-    /** Adds an exercise to a routine, or takes it out. */
+    /** Adds an exercise to the end of a routine, or takes it out. */
     choose(routineId: string, id: string, chosen: boolean) {
       const all = choices(routineId)
-      data.chosen[routineId] = all.filter(c => (c.item.id === id ? chosen : c.chosen)).map(c => c.item.id)
+      const others = order(routineId).filter(other => other !== id)
+      data.chosen[routineId] = chosen ? [...others, id] : others
       // Also those that are out, so the key and tempo survive taking out the last one.
       updateItems(routineId, all.map(c => c.item))
+    },
+    /** Moves an exercise to another place in its routine. */
+    move(routineId: string, from: number, to: number) {
+      const ids = order(routineId)
+      ids.splice(to, 0, ...ids.splice(from, 1))
+      data.chosen[routineId] = ids
+      save()
     },
     updateSettings(settings: Partial<Settings>) {
       data.settings = { ...data.settings, ...settings }

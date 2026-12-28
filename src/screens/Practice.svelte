@@ -1,6 +1,6 @@
 <script lang="ts">
   import BpmInput from '../components/BpmInput.svelte'
-  import ExerciseSummary from '../components/ExerciseSummary.svelte'
+  import ExerciseList from '../components/ExerciseList.svelte'
   import NumberSelect from '../components/NumberSelect.svelte'
   import ScaleSteps from '../components/ScaleSteps.svelte'
   import Volume from '../components/Volume.svelte'
@@ -151,13 +151,7 @@
           <a href={href({ name: 'choose', routineId: routine.id })}>Choose exercises</a>
       </div>
       {#if routine.items.length}
-        <ol>
-          {#each routine.items as item, i (item.id)}
-            <li>
-              <a href={href({ name: 'play', routineId: routine.id, item: i })}><ExerciseSummary {item} lengthAside /></a>
-            </li>
-          {/each}
-        </ol>
+        <ExerciseList {routine} />
       {:else}
         <p>Nothing here yet. Tap Choose exercises to add one.</p>
       {/if}
@@ -276,25 +270,12 @@
     border-radius: 50%;
     background: #e04a2a;
   }
-  .row:hover strong,
-  li a:hover :global(strong) {
+  .row:hover strong {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
   .routine {
     margin-top: 12px;
-  }
-  ol {
-    margin: 0;
-    padding: 0;
-    border-bottom: 1px solid var(--hair);
-    list-style: none;
-  }
-  li a {
-    display: block;
-    padding: 14px 0;
-    border-top: 1px solid var(--hair);
-    text-decoration: none;
   }
   .play button {
     gap: 10px;

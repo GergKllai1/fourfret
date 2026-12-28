@@ -38,7 +38,7 @@ export interface Settings {
 /** Routines, exercises and fingerings made in earlier versions are saved along with this, unused. */
 export interface AppData {
   version: 1
-  /** Ids of the exercises in each routine. One that isn't here has the standard ones. */
+  /** Ids of the exercises in each routine, in playing order. One that isn't here has the standard ones. */
   chosen: Record<string, string[]>
   settings: Settings
   /** What was changed in the exercises, by `routineId/itemId`. */

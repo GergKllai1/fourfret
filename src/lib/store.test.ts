@@ -44,11 +44,26 @@ test('choosing the warm-up exercises', () => {
   expect(start).toEqual(['drill-1234', 'zigzag', 'spider'])
   store.choose('warm-up', 'open-strings', true)
   store.choose('warm-up', 'zigzag', false)
-  expect(ids()).toEqual(['open-strings', 'drill-1234', 'spider'])
-  store.updateItem('warm-up', { ...store.routine('warm-up')!.items[2], loops: 5 })
+  expect(ids()).toEqual(['drill-1234', 'spider', 'open-strings'])
+  store.updateItem('warm-up', { ...store.routine('warm-up')!.items[1], loops: 5 })
   store.choose('warm-up', 'spider', false)
   store.choose('warm-up', 'spider', true)
   expect(store.routine('warm-up')!.items[2].loops).toBe(5)
+})
+
+test('exercises stay in the order they are put in', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  const ids = () => createStore(storage).routine('warm-up')!.items.map(i => i.id)
+  store.move('warm-up', 0, 2)
+  expect(ids()).toEqual(['zigzag', 'spider', 'drill-1234'])
+  store.move('warm-up', 1, 0)
+  store.setTempo('warm-up', { bpm: 90 })
+  store.choose('warm-up', 'open-strings', true)
+  expect(ids()).toEqual(['spider', 'zigzag', 'drill-1234', 'open-strings'])
+  store.choose('warm-up', 'zigzag', false)
+  expect(ids()).toEqual(['spider', 'drill-1234', 'open-strings'])
+  expect(store.choices('warm-up').map(c => c.item.id).slice(0, 3)).toEqual(['open-strings', 'string-crossing', 'drill-1234'])
 })
 
 test('choosing the exercises of Scales, in the key it has', () => {
@@ -127,8 +142,9 @@ test('an exercise added later keeps its own number of loops', () => {
 
 test('the warm-up speeds up from 60 to 100, with more loops of the short spider at each tempo', () => {
   const store = createStore(memory())
-  const plan = () => store.routine('warm-up')!.items.map(i => [i.bpm, i.climb?.everyLoops, i.climb?.target])
-  const usual = [[60, 1, 100], [60, 1, 100], [60, 4, 100]]
+  const plan = () =>
+    Object.fromEntries(store.routine('warm-up')!.items.map(i => [i.id, [i.bpm, i.climb?.everyLoops, i.climb?.target]]))
+  const usual = { 'drill-1234': [60, 1, 100], zigzag: [60, 1, 100], spider: [60, 4, 100] }
   expect(plan()).toEqual(usual)
   for (const id of ['spider', 'zigzag']) {
     store.choose('warm-up', id, false)
