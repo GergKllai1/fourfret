@@ -30,9 +30,11 @@
   --on-action: #17110e;
   --right: #cbdcae;
   --wrong: #a3161a;
-  --board: #241612;
-  --fret: #a59a92;
-  --string: #dcd8d2;
+  --board: #4a2c1d;
+  --wood: url('./assets/wood.webp');
+  --wood-upright: url('./assets/wood-upright.webp');
+  --fret: #b9b0a6;
+  --string: #e6e2dc;
   --inlay: #f3f8f6;
   --dot: #f3f8f6;
   --control: transparent;

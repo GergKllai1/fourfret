@@ -160,7 +160,7 @@
     width: 100%;
     height: 124px;
     border-radius: var(--corner);
-    background: var(--board);
+    background: var(--board) var(--wood);
     fill: var(--dot);
     font-size: 22px;
   }

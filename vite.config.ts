@@ -12,7 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // Registers without the plugin's own client, which would reload the page during playing.
       injectRegister: 'script-defer',
-      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,woff2,mp3}'], navigateFallbackDenylist: [/\.xml$/] },
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,woff2,mp3,webp}'], navigateFallbackDenylist: [/\.xml$/] },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Fourfret',

@@ -102,9 +102,9 @@
     fill: var(--card);
   }
   .note.on circle {
-    fill: var(--accent);
+    fill: var(--action);
   }
   .note.on text {
-    fill: var(--on-accent);
+    fill: var(--on-action);
   }
 </style>
