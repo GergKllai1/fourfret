@@ -2,7 +2,7 @@
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
   import Volume from '../components/Volume.svelte'
   import { readyMade } from '../lib/builtins'
-  import { href } from '../lib/router.svelte'
+  import { href, routineScreen } from '../lib/router.svelte'
   import { lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
@@ -17,7 +17,7 @@
 
 <main>
   <nav>
-    <a class="button back" href={href({ name: 'routine', routineId })}>{routine.name}</a>
+    <a class="button back" href={href(routineScreen(routineId))}>{routine.name}</a>
     <Volume />
   </nav>
   <h1>{routine.heading}</h1>
@@ -40,7 +40,7 @@
   {/each}
 
   <div class="dock">
-    <a class="button strong big" href={href({ name: 'routine', routineId })}>
+    <a class="button strong big" href={href(routineScreen(routineId))}>
       Done, {chosen.length === 1 ? '1 exercise' : `${chosen.length} exercises`}{chosen.length ? `, ${length.toLowerCase()}` : ''}
     </a>
   </div>

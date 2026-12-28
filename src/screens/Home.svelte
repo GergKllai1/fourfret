@@ -1,13 +1,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import logo from '../assets/logo.svg'
+  import Logo from '../components/Logo.svelte'
   import Volume from '../components/Volume.svelte'
-  import { href, type Screen } from '../lib/router.svelte'
+  import { href, routineScreen, type Screen } from '../lib/router.svelte'
 
   const APPS: { screen: Screen; name: string; about: string; picture: Snippet }[] = [
-    { screen: { name: 'routine', routineId: 'warm-up' }, name: 'Warm-up', about: 'Wake up your fingers', picture: drill },
-    { screen: { name: 'routine', routineId: 'learn-a-scale' }, name: 'Scales', about: 'Any scale in any key', picture: scale },
-    { screen: { name: 'routine', routineId: 'speed' }, name: 'Speed', about: 'Play faster, step by step', picture: climb },
+    { screen: routineScreen('warm-up'), name: 'Warm-up', about: 'Wake up your fingers', picture: drill },
+    { screen: routineScreen('learn-a-scale'), name: 'Scales', about: 'Any scale in any key', picture: scale },
+    { screen: routineScreen('speed'), name: 'Speed', about: 'Play faster, step by step', picture: climb },
     { screen: { name: 'metronome' }, name: 'Metronome', about: 'Steady or speeding up', picture: metronome },
     { screen: { name: 'find' }, name: 'Find the note', about: 'Learn the whole fretboard', picture: question },
     { screen: { name: 'ear' }, name: 'Guess the chords', about: 'By ear, with your bass', picture: chart },
@@ -85,7 +85,7 @@
 
 <main>
   <header class="bar">
-    <h1><a href={href({ name: 'home' })}><img src={logo} alt="" />Fourfret</a></h1>
+    <h1><Logo /></h1>
     <div>
       <a class="button round small" aria-label="Settings" title="Settings" href={href({ name: 'settings' })}>
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
@@ -126,17 +126,6 @@
     display: flex;
     align-items: center;
     gap: 10px;
-  }
-  h1 a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font: 42px/1 Yellowtail, cursive;
-    letter-spacing: 0;
-    text-decoration: none;
-  }
-  h1 img {
-    height: 48px;
   }
   .intro {
     font-size: var(--large);
@@ -213,12 +202,6 @@
     padding: 16px 0 calc(24px + env(safe-area-inset-bottom));
   }
   @media (max-width: 899px) {
-    h1 a {
-      font-size: 36px;
-    }
-    h1 img {
-      height: 40px;
-    }
     .intro {
       margin: 22px 0 18px;
       font-size: var(--title);

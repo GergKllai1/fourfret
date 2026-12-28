@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { BUILTINS } from './builtins'
-import { BASE, href, parse, type Screen } from './router.svelte'
+import { BASE, href, parse, routineScreen, type Screen } from './router.svelte'
+import { store } from './store.svelte'
 
 const find = (id: string) => BUILTINS.find(r => r.id === id)
 const read = (address: string) => parse(new URL(address, 'https://example.com'), find)
@@ -38,3 +39,12 @@ test.each([
   '#/play/warm-up/-1', '#/play/warm-up/1.5', '#/play/%E0%A4%A/0', '#/routine', '#/routine/gone', '#/choose', '#/choose/gone',
   '#/edit/warm-up', '#/practice', 'practice/', 'index.html', 'nonsense/', 'learn-a-scale/', 'metronome/more/', 'scales/nonsense/',
 ])('%s goes home', address => expect(read(BASE + address)).toEqual({ name: 'home' }))
+
+test('Scales opens at the scale it is in', () => {
+  expect(href(routineScreen('learn-a-scale'))).toBe(`${BASE}scales/major/`)
+  store.setKey('learn-a-scale', { scale: 'dorian' })
+  expect(href(routineScreen('learn-a-scale'))).toBe(`${BASE}scales/dorian/`)
+  store.updateItem('learn-a-scale', { ...store.routine('learn-a-scale')!.items[0], exercise: { ...store.routine('learn-a-scale')!.items[0].exercise, scale: 'major' } as never })
+  expect(href(routineScreen('learn-a-scale'))).toBe(`${BASE}scales/`)
+  expect(href(routineScreen('speed'))).toBe(`${BASE}speed/`)
+})

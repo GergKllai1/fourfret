@@ -10,11 +10,11 @@
 </script>
 
 <script lang="ts">
+  import Logo from '../components/Logo.svelte'
   import TempoControls from '../components/TempoControls.svelte'
   import Volume from '../components/Volume.svelte'
   import { clampBpm, climbFrom, MAX_BPM, MIN_BPM } from '../lib/data'
   import { player } from '../lib/player/player.svelte'
-  import { href } from '../lib/router.svelte'
 
   const BEATS = 4
   const SCALE = [40, 80, 120, 160, 200]
@@ -68,7 +68,7 @@
 
 <main>
   <nav>
-    <a class="button back" href={href({ name: 'home' })}>Home</a>
+    <Logo />
     <Volume />
   </nav>
   <h1>Metronome</h1>
@@ -109,7 +109,7 @@
     gap: 12px;
     max-width: 480px;
     margin: 0 auto;
-    padding: 4px 16px 0;
+    padding: 12px 16px 0;
   }
   .metronome {
     flex: 1 1 150px;

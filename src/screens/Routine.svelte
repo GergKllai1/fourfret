@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import BpmInput from '../components/BpmInput.svelte'
   import ExerciseList from '../components/ExerciseList.svelte'
+  import Logo from '../components/Logo.svelte'
   import NumberSelect from '../components/NumberSelect.svelte'
   import ScaleAbout from '../components/ScaleAbout.svelte'
   import ScaleSteps from '../components/ScaleSteps.svelte'
@@ -47,7 +48,7 @@
 
 <main>
   <header class="bar">
-    <a class="button back" href={href({ name: 'home' })}>Home</a>
+    <Logo />
     <Volume />
   </header>
 
@@ -197,6 +198,12 @@
     background-color: transparent;
     font-size: 16px;
     font-weight: 600;
+  }
+  /* A thicker line instead of a frame. */
+  .common label :global(:is(select, input):focus-visible) {
+    border-color: var(--ink);
+    box-shadow: 0 2px 0 var(--ink);
+    outline: none;
   }
   .common label :global(select) {
     padding-right: 20px;

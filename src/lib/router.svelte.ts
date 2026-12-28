@@ -2,6 +2,7 @@ import { tick } from 'svelte'
 import type { Routine } from './data'
 import { SCALES, type ScaleId } from './music/scales'
 import { player } from './player/player.svelte'
+import { commonKey } from './routines'
 import { store } from './store.svelte'
 
 export type Screen =
@@ -70,6 +71,12 @@ export function parse({ pathname, hash }: Pick<Location, 'pathname' | 'hash'>, f
   if (scale) return { name: 'scale', scale }
   const routineId = keyOf(ROUTINE_FOLDERS, folder)
   return routineId ? { name: 'routine', routineId } : HOME
+}
+
+/** Where a routine opens: Scales at the scale it is in. */
+export function routineScreen(routineId: string): Screen {
+  const scale = routineId === 'learn-a-scale' && commonKey(store.routine(routineId)!.items)?.scale
+  return scale ? { name: 'scale', scale } : { name: 'routine', routineId }
 }
 
 const here = () => ({ pathname: location.pathname, hash: location.hash })
