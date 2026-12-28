@@ -53,6 +53,10 @@ export const clampBpm = (bpm: number): number => Math.min(MAX_BPM, Math.max(MIN_
 export const START_BPM = 60
 export const USUAL_CLIMB: Climb = { step: 5, everyLoops: 2, target: 100, lastLoops: 2 }
 
+export const STEPS = [2, 5, 10]
+export const EVERY_LOOPS = [1, 2, 4, 8]
+export const LOOPS = [2, 5, 10, 20, 40]
+
 /** Every ten BPM faster than this. */
 export const targetsAbove = (bpm: number): number[] =>
   Array.from({ length: MAX_BPM / 10 }, (_, i) => (i + 1) * 10).filter(target => target > bpm)
@@ -89,11 +93,17 @@ const isChangedExercise = (v: unknown) =>
   (v.kind !== 'scale' || (isWhole(v.root, 0, 11) && isOneOf(v.scale, SCALE_IDS))) &&
   (v.kind === 'custom' || isOneOf(v.subdivision, Object.keys(RHYTHMS)))
 
+const isClimbChange = (v: unknown) =>
+  isObject(v) &&
+  (v.step === undefined || isWhole(v.step, 1, 20)) &&
+  (v.everyLoops === undefined || isWhole(v.everyLoops, 1, 16)) &&
+  isWhole(v.target, MIN_BPM, MAX_BPM)
+
 const isItemChange = (v: unknown) =>
   isObject(v) &&
   (v.bpm === undefined || isWhole(v.bpm, MIN_BPM, MAX_BPM)) &&
   (v.loops === undefined || v.loops === null || isWhole(v.loops, 1, 999)) &&
-  (v.climb === undefined || v.climb === null || (isObject(v.climb) && isWhole(v.climb.target, MIN_BPM, MAX_BPM))) &&
+  (v.climb === undefined || v.climb === null || isClimbChange(v.climb)) &&
   (v.exercise === undefined || isChangedExercise(v.exercise))
 
 const isSettings = (v: unknown) =>

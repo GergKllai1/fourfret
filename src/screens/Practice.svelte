@@ -1,14 +1,15 @@
 <script lang="ts">
   import BpmInput from '../components/BpmInput.svelte'
   import ExerciseSummary from '../components/ExerciseSummary.svelte'
+  import NumberSelect from '../components/NumberSelect.svelte'
   import ScaleSteps from '../components/ScaleSteps.svelte'
-  import TargetSelect from '../components/TargetSelect.svelte'
   import Volume from '../components/Volume.svelte'
   import { readyMade } from '../lib/builtins'
+  import { EVERY_LOOPS, LOOPS, STEPS, targetsAbove } from '../lib/data'
   import { RHYTHMS, type Subdivision } from '../lib/music/exercises'
   import { noteNames, SCALES, type ScaleId } from '../lib/music/scales'
   import { href, open } from '../lib/router.svelte'
-  import { commonKey, commonRhythm, commonTempo, lengthText } from '../lib/routines'
+  import { commonKey, commonRhythm, commonTempo, lengthText, loopsText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
   /** The list of routines, with one of them open. */
@@ -119,12 +120,27 @@
             </label>
             {#if tempo.speedUp}
               <label>
+                Speed up by
+                <NumberSelect label="Speed up by" options={STEPS} value={tempo.step} text={n => `${n} BPM`} onchange={step => store.setTempo(routine.id, { step })} />
+              </label>
+              <label>
+                Every
+                <NumberSelect label="Every" options={EVERY_LOOPS} value={tempo.everyLoops} text={loopsText} onchange={everyLoops => store.setTempo(routine.id, { everyLoops })} />
+              </label>
+              <label>
                 Target
-                <TargetSelect
-                  bpm={Math.max(...items.map(i => i.bpm))}
-                  target={tempo.target}
+                <NumberSelect
+                  label="Speed up to"
+                  options={targetsAbove(Math.max(...items.map(i => i.bpm)))}
+                  value={tempo.target}
+                  text={n => `To ${n} BPM`}
                   onchange={target => store.setTempo(routine.id, { target })}
                 />
+              </label>
+            {:else if tempo.speedUp === false}
+              <label>
+                Loops
+                <NumberSelect label="How long" options={[...LOOPS, 0]} value={tempo.loops} text={loopsText} onchange={loops => store.setTempo(routine.id, { loops })} />
               </label>
             {/if}
           </div>
@@ -336,13 +352,9 @@
       padding: 24px 28px;
     }
     .common {
-      grid-template-columns: none;
-      grid-auto-flow: column;
-      gap: 40px;
+      grid-template-columns: repeat(5, auto);
+      gap: 20px 40px;
       margin-bottom: 26px;
-    }
-    .bpm {
-      grid-column: auto;
     }
     .common label :global(:is(select, input)) {
       font-size: var(--title);

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { clampBpm, MAX_BPM, MIN_BPM, USUAL_CLIMB, type Climb } from '../lib/data'
-  import { withCurrent } from '../lib/routines'
-  import TargetSelect from './TargetSelect.svelte'
+  import { clampBpm, EVERY_LOOPS, LOOPS, MAX_BPM, MIN_BPM, STEPS, targetsAbove, USUAL_CLIMB, type Climb } from '../lib/data'
+  import { loopsText } from '../lib/routines'
+  import NumberSelect from './NumberSelect.svelte'
 
   interface Props {
     bpm: number
@@ -65,18 +65,15 @@
     <button aria-pressed={!!climb} onclick={() => climb || onclimb({ ...usual })}>Speed up</button>
   </div>
   {#if climb}
-    <TargetSelect {bpm} target={climb.target} onchange={target => onclimb({ ...climb, target })} />
+    <div class="climb">
+      {#if loops !== undefined}
+        <NumberSelect label="Speed up by" options={STEPS} value={climb.step} text={n => `+${n} BPM`} onchange={step => onclimb({ ...climb, step })} />
+        <NumberSelect label="Every" options={EVERY_LOOPS} value={climb.everyLoops} text={loopsText} onchange={everyLoops => onclimb({ ...climb, everyLoops })} />
+      {/if}
+      <NumberSelect label="Speed up to" options={targetsAbove(bpm)} value={climb.target} text={n => (loops === undefined ? `To ${n} BPM` : `To ${n}`)} onchange={target => onclimb({ ...climb, target })} />
+    </div>
   {:else if loops !== undefined}
-    <select
-      aria-label="How long"
-      value={loops ?? ''}
-      onchange={e => onloops?.(Number(e.currentTarget.value) || null)}
-    >
-      {#each withCurrent([5, 10, 20, 40], loops ?? 20) as count (count)}
-        <option value={count}>{count === 1 ? '1 loop' : `${count} loops`}</option>
-      {/each}
-      <option value="">Until I stop</option>
-    </select>
+    <NumberSelect label="How long" options={[...LOOPS, 0]} value={loops ?? 0} text={loopsText} onchange={count => onloops?.(count || null)} />
   {/if}
 </div>
 
@@ -132,6 +129,12 @@
   .mode :global(select) {
     width: 100%;
   }
+  .climb {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 8px;
+  }
   @media (max-width: 899px) {
     input {
       min-height: 42px;
@@ -141,8 +144,12 @@
     .mode.tight {
       display: contents;
     }
-    .tight .switch {
+    .mode.tight > :global(:not(.switch)) {
       grid-column: 1 / -1;
+    }
+    .tight .switch button {
+      padding: 0 2px;
+      font-size: var(--small);
     }
     .tempo.tight {
       gap: 2px;

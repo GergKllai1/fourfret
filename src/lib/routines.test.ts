@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { BUILTINS } from './builtins'
 import type { Item } from './data'
-import { commonKey, commonRhythm, commonTempo, defaultLoops, itemSeconds, lengthText } from './routines'
+import { commonKey, commonRhythm, commonTempo, defaultLoops, itemSeconds, lengthText, loopsText, withCurrent } from './routines'
 
 const drill: Item = {
   id: 'i1', exercise: { kind: 'chromatic', order: [1, 2, 3, 4], startFret: 5, subdivision: 'eighths' },
@@ -42,12 +42,22 @@ test('the key a routine shares', () => {
 })
 
 test('the tempo a routine shares', () => {
+  const kept = { step: null, everyLoops: null, target: null }
   expect(commonTempo([])).toBeNull()
-  expect(commonTempo([drill, { ...drill, id: 'i2' }])).toEqual({ bpm: 60, speedUp: false, target: null })
-  expect(commonTempo([drill, { ...drill, bpm: 80, climb }])).toEqual({ bpm: null, speedUp: null, target: null })
+  expect(commonTempo([drill, { ...drill, id: 'i2' }])).toEqual({ bpm: 60, speedUp: false, ...kept, loops: 10 })
+  expect(commonTempo([drill, { ...drill, bpm: 80, loops: null, climb }])).toEqual({ bpm: null, speedUp: null, ...kept, loops: null })
+  expect(commonTempo([{ ...drill, loops: null }])!.loops).toBe(0)
   const fast = { ...drill, climb }
-  expect(commonTempo([fast, fast])).toEqual({ bpm: 60, speedUp: true, target: 100 })
-  expect(commonTempo([fast, { ...drill, climb: { ...climb, target: 120 } }])).toEqual({ bpm: 60, speedUp: true, target: null })
+  const shared = { bpm: 60, speedUp: true, step: 20, everyLoops: 2, target: 100, loops: 10 }
+  expect(commonTempo([fast, fast])).toEqual(shared)
+  for (const key of ['step', 'everyLoops', 'target'] as const) {
+    expect(commonTempo([fast, { ...drill, climb: { ...climb, [key]: 12 } }])).toEqual({ ...shared, [key]: null })
+  }
+})
+
+test('menus include the current value, and end with no end', () => {
+  expect(withCurrent([2, 5, 0], 3)).toEqual([2, 3, 5, 0])
+  expect([0, 1, 2].map(loopsText)).toEqual(['Until I stop', '1 loop', '2 loops'])
 })
 
 test('the rhythm a routine shares', () => {
