@@ -261,11 +261,10 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 3px;
+    overflow: hidden;
     border: 3px solid var(--ink);
+    border-radius: var(--corner);
     background: var(--ink);
-  }
-  .home .slot {
-    border: 3px solid var(--ink);
   }
   .slot {
     flex-direction: column;
@@ -275,6 +274,10 @@
     border-radius: 0;
     background: var(--card);
     line-height: 1.15;
+  }
+  .home .slot {
+    border: 3px solid var(--ink);
+    border-radius: var(--corner);
   }
   .slot strong {
     font-size: var(--large);
@@ -329,7 +332,6 @@
   }
   .dark {
     min-height: 52px;
-    border-radius: 5px;
     font-weight: 600;
   }
   @media (max-width: 899px) {

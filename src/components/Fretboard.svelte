@@ -199,7 +199,7 @@
   }
   .mini {
     width: auto;
-    border-radius: 3px;
+    border-radius: 8px;
     overflow: hidden;
   }
   svg {

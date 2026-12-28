@@ -109,12 +109,12 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     padding: 3px;
-    border-radius: 5px;
+    border-radius: var(--corner);
     background: var(--soft);
   }
   .switch button {
     box-shadow: none;
-    border-radius: 3px;
+    border-radius: calc(var(--corner) - 3px);
     background: none;
   }
   .switch [aria-pressed='true'] {

@@ -13,50 +13,54 @@
 
   // G major on the picture of Practice.
   const NOTES = [
-    { name: 'E', x: 38, y: 130 },
-    { name: 'F♯', x: 174, y: 130 },
-    { name: 'G', x: 242, y: 130, root: true },
-    { name: 'B', x: 38, y: 196 },
-    { name: 'C', x: 106, y: 196 },
-    { name: 'D', x: 242, y: 196 },
-    { name: 'G', x: 106, y: 262, root: true },
-    { name: 'A', x: 242, y: 262 },
+    { name: 'E', x: 38, y: 75 },
+    { name: 'F♯', x: 174, y: 75 },
+    { name: 'G', x: 242, y: 75, root: true },
+    { name: 'B', x: 38, y: 125 },
+    { name: 'C', x: 106, y: 125 },
+    { name: 'D', x: 242, y: 125 },
+    { name: 'G', x: 106, y: 175, root: true },
+    { name: 'A', x: 242, y: 175 },
   ]
 </script>
 
-{#snippet strings(frets: number[])}
-  {#each frets as x (x)}<path class="fret" d="M{x} 30V340" />{/each}
-  {#each [64, 130, 196, 262] as y, i (y)}<path class="line" d="M-200 {y}H500" stroke-width={2.5 + i * 1.5} />{/each}
+{#snippet strings(first: number, step: number)}
+  {#each { length: 9 }, i (i)}<path class="fret" d="M{first + (i - 3) * step} 0V200" />{/each}
+  {#each [25, 75, 125, 175] as y, i (y)}<path class="line" d="M-200 {y}H500" stroke-width={2.5 + i * 1.5} />{/each}
 {/snippet}
 
 {#snippet scale()}
-  {@render strings([4, 72, 140, 208, 276])}
+  {@render strings(4, 68)}
   {#each NOTES as { name, x, y, root } (`${x}-${y}`)}
-    <circle class={{ red: root }} cx={x} cy={y} r="25" />
-    <text class="on-dot" {x} {y}>{name}</text>
+    <circle class={{ red: root }} cx={x} cy={y} r="22" />
+    <text class={{ 'on-red': root }} {x} {y}>{name}</text>
   {/each}
 {/snippet}
 
 {#snippet metronome()}
-  <path d="M96 24h88l48 296H48Z" />
-  <path class="cream" d="M112 44h56l26 178H86Z" />
-  {#each { length: 6 }, i (i)}<path class="fret" d="M124 {70 + i * 24}h32" />{/each}
-  <path class="line" d="M140 256 206 22" stroke-width="7" />
-  <path class="red" d="m170 82 40 11-13 46-40-11Z" />
-  <circle class="cream" cx="140" cy="256" r="11" />
+  <g transform="translate(48 -6) scale(0.66)">
+    <path d="M96 24h88l48 296H48Z" />
+    <path class="inside" d="M112 44h56l26 178H86Z" />
+    {#each { length: 6 }, i (i)}<path class="fret" d="M124 {70 + i * 24}h32" />{/each}
+    <path class="line" d="M140 256 206 22" stroke-width="7" />
+    <path class="red" d="m170 82 40 11-13 46-40-11Z" />
+    <circle class="inside" cx="140" cy="256" r="11" />
+  </g>
 {/snippet}
 
 {#snippet question()}
-  {@render strings([30, 140, 250])}
-  <circle class="inlay" cx="85" cy="163" r="10" />
-  <circle class="red" cx="195" cy="130" r="42" />
-  <text class="on-dot sign" x="195" y="130">?</text>
+  {@render strings(30, 110)}
+  <circle class="inlay" cx="85" cy="100" r="9" />
+  <circle class="red" cx="195" cy="75" r="36" />
+  <text class="on-red sign" x="195" y="75">?</text>
 {/snippet}
 
 {#snippet chart()}
-  <path class="grid" d="M36 64h208v204H36ZM36 132h208M36 200h208M140 64v204" />
-  {#each ['G', '?', 'C', 'G', '?', 'G'] as chord, i (i)}
-    <text class={['sign', { unknown: chord === '?' }]} x={88 + (i % 2) * 104} y={98 + Math.floor(i / 2) * 68}>{chord}</text>
+  <path class="grid" d="M20 25h240v150H20ZM20 100h240M100 25v150M180 25v150" />
+  {#each ['G', '?', 'C', 'G', '?', 'D'] as chord, i (i)}
+    {const [x, y] = [60 + (i % 3) * 80, 62.5 + Math.floor(i / 3) * 75]}
+    {#if chord === '?'}<circle class="red" cx={x} cy={y} r="27" />{/if}
+    <text class={['sign light', { 'on-red': chord === '?' }]} {x} {y}>{chord}</text>
   {/each}
 {/snippet}
 
@@ -79,8 +83,9 @@
   <nav class="apps" aria-label="Apps">
     {#each APPS as app (app.name)}
       <a class="card" href={href(app.screen)}>
-        <span class="label"><strong>{app.name}</strong> {app.about}</span>
-        <svg viewBox="0 0 280 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{@render app.picture()}</svg>
+        <svg viewBox="0 0 280 200" aria-hidden="true">{@render app.picture()}</svg>
+        <strong>{app.name}</strong>
+        <span>{app.about}</span>
       </a>
     {/each}
   </nav>
@@ -123,71 +128,70 @@
   .apps {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
     gap: 16px;
   }
   .apps a {
     display: flex;
     flex-direction: column;
-    /* As tall as the drawing needs at this width, so its sides aren't cut off. */
-    height: min(410px, 26.8vw + 64px);
-    overflow: hidden;
+    padding: 14px 14px 16px;
+    font-size: var(--small);
+    line-height: 1.3;
     text-decoration: none;
   }
   .apps a:hover strong {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-  .label {
-    flex: none;
-    min-height: 98px;
-    padding: 18px 18px 0;
-    line-height: 1.3;
-    text-wrap: balance;
-  }
-  .label strong {
-    display: block;
-    margin-bottom: 3px;
-    font-size: var(--large);
-    line-height: 1.1;
-    letter-spacing: -0.01em;
+  .apps strong {
+    margin: 12px 0 2px;
+    font-size: var(--title);
+    line-height: 1.2;
   }
   .apps svg {
-    flex: 1;
     width: 100%;
-    min-height: 0;
-    fill: var(--ink);
-    font-size: 23px;
+    height: 124px;
+    border-radius: var(--corner);
+    background: var(--board);
+    fill: var(--dot);
+    font-size: 22px;
+  }
+  .apps text {
+    fill: var(--board);
   }
   .line {
-    stroke: var(--ink);
+    stroke: var(--string);
   }
   .fret {
-    stroke: var(--line);
+    stroke: var(--fret);
     stroke-width: 4;
+    opacity: 0.6;
   }
   .inlay {
-    fill: var(--line);
+    fill: var(--fret);
   }
   .grid {
     fill: none;
-    stroke: var(--ink);
+    stroke: var(--dot);
     stroke-width: 5;
   }
-  .cream {
-    fill: var(--card);
+  .inside {
+    fill: var(--board);
   }
-  .red,
-  .unknown {
+  .red {
     fill: var(--accent);
-  }
-  .on-dot {
-    fill: var(--on-accent);
   }
   .sign {
     font-size: 40px;
   }
+  .apps .light {
+    fill: var(--dot);
+  }
+  .apps .on-red {
+    fill: var(--on-accent);
+  }
   footer {
-    padding: 4px 0 calc(24px + env(safe-area-inset-bottom));
+    padding: 16px 0 calc(24px + env(safe-area-inset-bottom));
   }
   @media (max-width: 899px) {
     h1 a {
@@ -204,27 +208,8 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
-    .apps a {
-      height: max(410px, 56vw);
-    }
-  }
-  @media (min-width: 900px) and (max-width: 1099px) {
-    .label strong {
-      font-size: var(--title);
-    }
-  }
-  @media (max-width: 599px) {
-    .apps a {
-      height: max(246px, 53.6vw + 36px);
-    }
-    .label {
-      min-height: 78px;
-      padding: 12px 11px 0;
-      font-size: var(--small);
-      line-height: 1.2;
-    }
-    .label strong {
-      font-size: var(--title);
+    .apps svg {
+      height: 104px;
     }
   }
   @media (min-width: 900px) {
