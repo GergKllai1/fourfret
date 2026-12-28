@@ -12,29 +12,29 @@
   font-display: swap;
 }
 
-/* A dark wooden bass: the page is the body, panels are the pickguard and the fretboard is the neck.
+/* A sunburst bass: the page is the body, panels are the pickguard and the fretboard is the neck.
    Amber (--action) is only for playing. */
 :root {
   color-scheme: light;
-  --edge: #2a110a;
+  --edge: #120a08;
   --paper: var(--edge);
-  --hair: rgb(244 241 236 / 0.24);
-  --outline: inset 0 0 0 2px rgb(244 241 236 / 0.45);
-  --on-body: #f4f1ec;
-  --card: #f4f2ee;
-  --soft: #4a2a1f;
-  --line: #b3a89f;
-  --accent: #cf1f2b;
+  --hair: rgb(247 246 242 / 0.24);
+  --outline: inset 0 0 0 2px rgb(247 246 242 / 0.5);
+  --on-body: #f7f6f2;
+  --card: #e9f1ee;
+  --soft: #4a1a10;
+  --line: #a3b2ac;
+  --accent: #c2330a;
   --on-accent: #ffffff;
-  --action: #f0a63a;
-  --on-action: #24110b;
+  --action: #f09a0c;
+  --on-action: #17110e;
   --right: #cbdcae;
   --wrong: #a3161a;
-  --board: #170a06;
-  --fret: #aca59c;
-  --string: #dbd6ce;
-  --inlay: #efece6;
-  --dot: #f4f2ee;
+  --board: #241612;
+  --fret: #a59a92;
+  --string: #dcd8d2;
+  --inlay: #f3f8f6;
+  --dot: #f3f8f6;
   --control: transparent;
   --focus: var(--on-body);
   /* Every text is one of these sizes, or the 16px of the page. */
@@ -49,21 +49,21 @@
 /* Straight on the body, where text is light. */
 :root {
   --ink: var(--on-body);
-  --dim: #ddd3ca;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f4f1ec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  --dim: #f0ddd0;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f7f6f2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
 }
 /* Light, with controls one step darker. */
 .panel,
 .card,
 dialog {
-  --ink: #24110b;
-  --paper: #f4f2ee;
-  --soft: #e0dbd4;
+  --ink: #17110e;
+  --paper: #e9f1ee;
+  --soft: #cddbd6;
   --control: var(--soft);
   --outline: none;
-  --hair: rgb(36 17 11 / 0.2);
-  --dim: #62514a;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2324110b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  --hair: rgb(23 17 14 / 0.2);
+  --dim: #4a5753;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2317110e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
   color: var(--ink);
 }
 .panel,
@@ -77,12 +77,12 @@ a.card,
   --focus: var(--on-body);
 }
 .board {
-  --ink: #24110b;
+  --ink: #17110e;
 }
 option,
 optgroup {
-  color: #24110b;
-  background: #f4f2ee;
+  color: #17110e;
+  background: #e9f1ee;
 }
 option:disabled {
   color: GrayText;
@@ -96,6 +96,20 @@ option:disabled {
 
 html {
   background: var(--edge);
+}
+/* Fixed, so the burst stays behind long pages. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  height: 100lvh;
+  background: radial-gradient(ellipse 72% 78% at 50% 56%, #b23a04, #a82c02 30%, #821c04 55%, #431006 78%, var(--edge));
+}
+@media (max-width: 899px) {
+  body::before {
+    background-image: radial-gradient(ellipse 105% 62% at 50% 54%, #b23a04, #a82c02 30%, #821c04 55%, #431006 78%, var(--edge));
+  }
 }
 body {
   overflow-x: clip;
@@ -185,7 +199,7 @@ select {
       padding: 6px;
       border: 0;
       border-radius: var(--corner);
-      background: #f4f2ee;
+      background: #e9f1ee;
       box-shadow: 0 8px 30px rgb(20 7 4 / 0.45);
     }
     option {
@@ -198,14 +212,14 @@ select {
     }
     option:is(:hover, :focus-visible):not(:disabled) {
       outline: none;
-      background: #e0dbd4;
+      background: #cddbd6;
     }
     option:checked {
-      background: #24110b;
-      color: #f4f2ee;
+      background: #17110e;
+      color: #e9f1ee;
     }
     option:checked:is(:hover, :focus-visible) {
-      background: #4a2a1f;
+      background: #3d332e;
     }
   }
 }
