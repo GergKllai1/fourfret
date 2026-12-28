@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { router } from './lib/router.svelte'
+  import About from './components/About.svelte'
+  import { pageFor } from './lib/pages'
+  import { router, type Screen } from './lib/router.svelte'
   import { store } from './lib/store.svelte'
   import ChooseExercises from './screens/ChooseExercises.svelte'
   import Ear from './screens/Ear.svelte'
@@ -10,8 +12,14 @@
   import Practice from './screens/Practice.svelte'
   import Settings from './screens/Settings.svelte'
 
-  const screen = $derived(router.screen)
+  /** The screen to draw while building, when there is no address to follow. */
+  let { still }: { still?: Screen } = $props()
+
+  const screen = $derived(still ?? router.screen)
+  const page = $derived(pageFor(screen))
 </script>
+
+<svelte:head><title>{page?.title ?? 'Fourfret'}</title></svelte:head>
 
 {#if store.notice}
   <div class="notice panel" role="status">
@@ -20,7 +28,10 @@
   </div>
 {/if}
 
-{#if screen.name === 'play'}
+{#if still?.name === 'ear' || still?.name === 'find'}
+  <!-- These start with a random question. -->
+  <main class="still"><h1>{page?.name}</h1></main>
+{:else if screen.name === 'play'}
   <Play routineId={screen.routineId} item={screen.item} />
 {:else if screen.name === 'settings'}
   <Settings />
@@ -38,7 +49,13 @@
   <Home />
 {/if}
 
+{#if page && screen.name !== 'home'}<About {page} />{/if}
+
 <style>
+  .still {
+    min-height: 100dvh;
+    padding: 60px 16px 0;
+  }
   .notice {
     display: flex;
     align-items: center;

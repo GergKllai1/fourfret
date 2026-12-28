@@ -28,13 +28,16 @@ npm run check    # check types
 npm run build    # build into dist/
 ```
 
+The build also writes every page in `src/lib/pages.ts` to its own HTML file, with its own title and
+description, and lists them in `sitemap.xml`.
+
 ## Deploy
 
 Every push to `main` is tested, built and published to GitHub Pages. In the repository settings,
 **Pages → Source** has to be set to **GitHub Actions** once.
 
 The site's address includes the repository name. If that changes, or a custom domain is added,
-update `base`, `start_url` and `scope` in `vite.config.ts`.
+update `base`, `start_url` and `scope` in `vite.config.ts`, and the full addresses in `prerender.ts` and `index.html`.
 
 ## Licence
 
