@@ -275,7 +275,6 @@
     flex: 1;
     min-height: 58px;
     padding: 0 4px;
-    border-radius: 5px;
     white-space: nowrap;
     flex-direction: column;
     font-weight: 600;

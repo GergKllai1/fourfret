@@ -42,6 +42,8 @@
   --title: 18px;
   --large: 24px;
   --huge: 32px;
+  --card-corner: 20px;
+  --corner: 12px;
   font: 16px/1.4 Jost, system-ui, sans-serif;
 }
 /* Straight on the body, where text is light. */
@@ -138,7 +140,7 @@ input,
   background-color: var(--control);
   box-shadow: var(--outline);
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--corner);
   min-height: 44px;
   padding: 0 16px;
 }
@@ -207,7 +209,6 @@ input[type='checkbox'] {
 .primary.big,
 .strong.big {
   min-height: 56px;
-  border-radius: 5px;
   font-size: var(--title);
 }
 .start::before {
@@ -232,7 +233,7 @@ input[type='checkbox'] {
 }
 .card {
   background: var(--card);
-  border-radius: 5px;
+  border-radius: var(--card-corner);
 }
 .dim {
   color: var(--dim);
@@ -340,7 +341,7 @@ dialog {
   padding: 24px;
   background: var(--card);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--card-corner);
   font-weight: 400;
 }
 @media (max-width: 359px) {
