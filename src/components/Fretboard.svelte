@@ -23,8 +23,10 @@
   const MARKED = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]
   const PAD = 0.14
 
-  let boxWidth = $state(0)
-  let boxHeight = $state(0)
+  // While building there is no box to measure, so the drawing gets a usual size and scales to fit.
+  const building = typeof window === 'undefined'
+  let boxWidth = $state(building ? 960 : 0)
+  let boxHeight = $state(building ? 210 : 0)
 
   const frets = $derived.by(() => {
     if (onselect) return { first: 1, last: maxFret }

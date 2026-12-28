@@ -14,6 +14,9 @@ test.each<[Screen, string]>([
   [{ name: 'routine', routineId: 'warm-up' }, 'warm-up/'],
   [{ name: 'routine', routineId: 'learn-a-scale' }, 'scales/'],
   [{ name: 'routine', routineId: 'speed' }, 'speed/'],
+  [{ name: 'scale', scale: 'major' }, 'scales/major/'],
+  [{ name: 'scale', scale: 'minor' }, 'scales/natural-minor/'],
+  [{ name: 'scale', scale: 'mixolydian' }, 'scales/mixolydian/'],
   [{ name: 'settings' }, '#/settings'],
   [{ name: 'play', routineId: 'warm-up', item: 1 }, '#/play/warm-up/1'],
   [{ name: 'choose', routineId: 'learn-a-scale' }, '#/choose/learn-a-scale'],
@@ -35,5 +38,5 @@ test.each<[string, Screen]>([
 test.each([
   '#', '#/nonsense', '#/play', '#/play/gone/0', '#/play/warm-up', '#/play/warm-up/99', '#/play/warm-up/x',
   '#/play/warm-up/-1', '#/play/warm-up/1.5', '#/play/%E0%A4%A/0', '#/routine', '#/routine/gone', '#/choose', '#/choose/gone',
-  '#/edit/warm-up', 'index.html', 'nonsense/', 'learn-a-scale/', 'metronome/more/',
+  '#/edit/warm-up', 'index.html', 'nonsense/', 'learn-a-scale/', 'metronome/more/', 'scales/nonsense/',
 ])('%s goes home', address => expect(read(BASE + address)).toEqual({ name: 'home' }))

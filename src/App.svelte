@@ -10,6 +10,7 @@
   import Metronome from './screens/Metronome.svelte'
   import Play from './screens/Play.svelte'
   import Practice from './screens/Practice.svelte'
+  import Scale from './screens/Scale.svelte'
   import Settings from './screens/Settings.svelte'
 
   /** The screen to draw while building, when there is no address to follow. */
@@ -41,6 +42,8 @@
   <Metronome />
 {:else if screen.name === 'find'}
   <Find />
+{:else if screen.name === 'scale'}
+  <Scale scale={screen.scale} />
 {:else if screen.name === 'choose'}
   <ChooseExercises routineId={screen.routineId} />
 {:else if screen.name === 'practice' || screen.name === 'routine'}

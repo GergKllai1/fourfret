@@ -1,5 +1,6 @@
 import { tick } from 'svelte'
 import type { Routine } from './data'
+import { SCALES, type ScaleId } from './music/scales'
 import { player } from './player/player.svelte'
 import { store } from './store.svelte'
 
@@ -12,6 +13,7 @@ export type Screen =
   | { name: 'find' }
   | { name: 'play'; routineId: string; item: number }
   | { name: 'routine' | 'choose'; routineId: string }
+  | { name: 'scale'; scale: ScaleId }
 
 type FindRoutine = (id: string) => Routine | undefined
 
@@ -21,6 +23,10 @@ export const BASE = import.meta.env.BASE_URL
 /** Screens with an address of their own, which search engines can find. The others follow a #. */
 const FOLDERS = { practice: 'practice', metronome: 'metronome', find: 'find-the-note', ear: 'guess-the-chords' } as const
 const ROUTINE_FOLDERS: Record<string, string> = { 'warm-up': 'warm-up', 'learn-a-scale': 'scales', speed: 'speed' }
+/** Below the folder of the Scales routine. */
+const SCALE_FOLDERS = Object.fromEntries(
+  SCALES.map(({ id, label }) => [id, `scales/${label.toLowerCase().replaceAll(' ', '-')}`]),
+) as Record<ScaleId, string>
 
 const keyOf = <K extends string>(record: Record<K, string>, value: string) =>
   (Object.keys(record) as K[]).find(key => record[key] === value)
@@ -33,6 +39,8 @@ export function href(screen: Screen): string {
       return `${BASE}#/settings`
     case 'routine':
       return `${BASE}${ROUTINE_FOLDERS[screen.routineId]}/`
+    case 'scale':
+      return `${BASE}${SCALE_FOLDERS[screen.scale]}/`
     case 'choose':
       return `${BASE}#/choose/${screen.routineId}`
     case 'play':
@@ -59,6 +67,8 @@ export function parse({ pathname, hash }: Pick<Location, 'pathname' | 'hash'>, f
   if (!folder) return parseHash(hash, findRoutine)
   const name = keyOf(FOLDERS, folder)
   if (name) return { name }
+  const scale = keyOf(SCALE_FOLDERS, folder)
+  if (scale) return { name: 'scale', scale }
   const routineId = keyOf(ROUTINE_FOLDERS, folder)
   return routineId ? { name: 'routine', routineId } : HOME
 }
