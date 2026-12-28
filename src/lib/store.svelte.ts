@@ -1,4 +1,4 @@
-import { builtins, choicesFor, readyMade, type Choice } from './builtins'
+import { builtins, choicesFor, readyMade, usualClimb, type Choice } from './builtins'
 import { type Climb, climbFrom, emptyData, type Item, parseData, type Routine, type Settings, USUAL_CLIMB } from './data'
 import { buildLoop, type Exercise, type Subdivision } from './music/exercises'
 import { commonKey, commonTempo, itemSeconds, type Common, type Key, type Tempo } from './routines'
@@ -113,10 +113,6 @@ export function createStore(storage: AppStorage) {
       c.chosen ? c : { ...c, item: climbing(inKey(inTempo(c.item, tempo, usualClimb(routineId, c.item.id)), key)) },
     )
   }
-
-  /** How an exercise speeds up when nothing was changed. */
-  const usualClimb = (routineId: string, id: string): Climb =>
-    choicesFor(routineId, data.chosen).find(c => c.item.id === id)?.item.climb ?? USUAL_CLIMB
 
   /** Also changes the exercises that could still be added. */
   const updateAll = (routineId: string, change: (item: Item) => Item) =>

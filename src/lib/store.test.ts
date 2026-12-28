@@ -71,7 +71,8 @@ test('choosing the exercises of Scales, in the key it has', () => {
   const store = createStore(storage)
   const scales = () =>
     createStore(storage).routine('learn-a-scale')!.items.flatMap(({ id, exercise: e }) => (e.kind === 'scale' ? [[id, e.root, e.scale]] : []))
-  expect(store.choices('learn-a-scale')).toHaveLength(17)
+  expect(store.choices('learn-a-scale')).toHaveLength(18)
+  expect(store.choices('learn-a-scale').at(-1)).toMatchObject({ chosen: false, item: { id: 'whole-neck', loops: 2 } })
   store.setKey('learn-a-scale', { root: 4, scale: 'phrygian' })
   expect(store.choices('learn-a-scale').every(c => c.item.exercise.kind === 'scale' && c.item.exercise.root === 4)).toBe(true)
   store.choose('learn-a-scale', 'oneOctave-fourths', true)
@@ -212,6 +213,17 @@ test('an exercise added while the tempos differ has the last one set for all', (
   store.updateItem('warm-up', { ...store.routine('warm-up')!.items[0], bpm: 70 })
   store.choose('warm-up', 'drill-1324', true)
   expect(store.routine('warm-up')!.items.map(i => i.bpm)).toEqual([70, 90, 90, 90])
+})
+
+test('the whole neck stays short when Scales speeds up or plays more loops', () => {
+  const added = (tempo: Parameters<ReturnType<typeof createStore>['setTempo']>[1]) => {
+    const store = createStore(memory())
+    store.setTempo('learn-a-scale', tempo)
+    store.choose('learn-a-scale', 'whole-neck', true)
+    return store.routine('learn-a-scale')!.items.at(-1)
+  }
+  expect(added({ loops: 20 })).toMatchObject({ id: 'whole-neck', loops: 2, climb: null })
+  expect(added({ speedUp: true })).toMatchObject({ id: 'whole-neck', climb: { step: 5, everyLoops: 1, target: 100 } })
 })
 
 test('the key survives taking out every scale', () => {

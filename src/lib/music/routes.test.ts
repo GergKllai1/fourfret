@@ -40,6 +40,18 @@ test('the box of a key is in the same place for every scale', () => {
 test('G minor full box fills the gap with a one-fret stretch', () =>
   expect(build(G, 'minor', 'fullBox')!.notes).toContainEqual({ string: 3, fret: 2, finger: 1 }))
 
+test('G major pentatonic on the whole neck, up one position and down the next', () => {
+  const { notes } = build(G, 'majorPentatonic', 'wholeNeck')!
+  const frets = [0, 1, 2, 3, 4].map(p => notes.filter(n => n.position === p).map(n => `${n.string}:${n.fret}`).join(' '))
+  expect(frets).toEqual([
+    '0:3 0:5 1:2 1:5 2:2 2:5 3:2 3:4',
+    '3:7 3:4 2:7 2:5 1:7 1:5 0:7 0:5',
+    '0:7 0:10 1:7 1:10 2:7 2:9 3:7 3:9',
+    '3:12 3:9 2:12 2:9 1:12 1:10 0:12 0:10',
+    '0:12 0:15 1:12 1:14 2:12 2:14 3:12 3:14',
+  ])
+})
+
 test('a route that does not fit the neck is null', () => {
   expect(build(3, 'major', 'twoOctaves', 19)).toBeNull()
   expect(rootsThatFit('major', 'twoOctaves')).toHaveLength(12)
@@ -63,6 +75,27 @@ describe.each(SCALES.map(s => s.id))('%s', scale => {
   test.each(['oneOctave', 'twoOctaves'] as const)('%s never shifts more than three frets', range => {
     const hand = build(G, scale, range)!.notes.map(n => n.fret - n.finger + 1)
     expect(Math.max(...hand.slice(1).map((p, i) => Math.abs(p - hand[i])))).toBeLessThanOrEqual(3)
+  })
+
+  test('the whole neck has every note of the scale, in five places that only go up', () => {
+    for (let root = 0; root < 12; root++) {
+      const { notes } = build(root, scale, 'wholeNeck')!
+      const places = [0, 1, 2, 3, 4].map(p => notes.filter(n => n.position === p))
+      const lowest = places.map(p => Math.min(...p.filter(n => n.string === 0).map(n => n.fret)))
+      expect(lowest).toEqual([...new Set(lowest)].sort((a, b) => a - b))
+      expect(notes.every(n => n.fret > 0 && n.fret <= 17)).toBe(true)
+      for (const string of [0, 1, 2, 3]) {
+        const got = [...new Set(notes.filter(n => n.string === string).map(n => n.fret))].sort((a, b) => a - b)
+        const all = Array.from({ length: got.at(-1)! - got[0] + 1 }, (_, i) => got[0] + i)
+        expect(got).toEqual(all.filter(fret => intervals.includes((OPEN_STRINGS[string] + fret - root + 120) % 12)))
+        expect(new Set(got.map(fret => fret % 12)).size).toBe(intervals.length)
+      }
+      for (const place of places) {
+        const pitches = place.map(pitch).sort((a, b) => a - b)
+        const span = Array.from({ length: pitches.at(-1)! - pitches[0] + 1 }, (_, i) => pitches[0] + i)
+        expect(pitches).toEqual(span.filter(p => intervals.includes((p - root + 120) % 12)))
+      }
+    }
   })
 
   test('full box has every scale note in its span, once', () => {
