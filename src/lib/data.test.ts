@@ -32,6 +32,8 @@ test.each<[string, unknown]>([
   ['a tempo that is text', withChange({ bpm: '60' })],
   ['no loops', withChange({ loops: 0 })],
   ['a target that is too fast', withChange({ climb: { target: 300 } })],
+  ['a step that is text', withChange({ climb: { target: 100, step: '5' } })],
+  ['speeding up every zero loops', withChange({ climb: { target: 100, everyLoops: 0 } })],
   ['an exercise that is text', withChange({ exercise: 'spider' })],
   ['an unknown rhythm', withExercise({ subdivision: 'swing' })],
   ['an unknown scale', withExercise({ scale: 'bebop' })],

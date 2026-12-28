@@ -10,8 +10,12 @@ export interface Key {
 export interface Tempo {
   bpm: number
   speedUp: boolean
-  /** Null when the tempo is kept. */
+  /** How it speeds up. Null when the tempo is kept. */
+  step: number | null
+  everyLoops: number | null
   target: number | null
+  /** How many to play at a steady tempo. 0 plays until stopped. */
+  loops: number
 }
 
 export function defaultLoops(exercise: Exercise): number {
@@ -58,10 +62,16 @@ export function commonTempo(items: Item[]): Common<Tempo> | null {
   return {
     bpm: common(items.map(i => i.bpm)),
     speedUp: common(items.map(i => !!i.climb)),
+    step: common(items.map(i => i.climb?.step ?? null)),
+    everyLoops: common(items.map(i => i.climb?.everyLoops ?? null)),
     target: common(items.map(i => i.climb?.target ?? null)),
+    loops: common(items.map(i => i.loops ?? 0)),
   }
 }
 
-/** Choices for a menu, including a current value that isn't one of them. */
+export const loopsText = (loops: number): string =>
+  loops === 0 ? 'Until I stop' : loops === 1 ? '1 loop' : `${loops} loops`
+
+/** Choices for a menu, including a current value that isn't one of them. 0 stands for no end and comes last. */
 export const withCurrent = (options: number[], current: number): number[] =>
-  [...new Set([...options, current])].sort((a, b) => a - b)
+  [...new Set([...options, current])].sort((a, b) => (a || Infinity) - (b || Infinity))

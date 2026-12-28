@@ -54,7 +54,10 @@ export function createStore(storage: AppStorage) {
     if (readyMade(routineId)?.rhythms && item.exercise.kind !== 'custom' && exercise && exercise.kind !== 'custom') {
       item.exercise.subdivision = exercise.subdivision
     }
-    if (climb !== undefined) item.climb = climb && { ...(original.climb ?? USUAL_CLIMB), target: climb.target }
+    if (climb !== undefined) {
+      const usual = original.climb ?? USUAL_CLIMB
+      item.climb = climb && { ...usual, ...climb, lastLoops: usual.lastLoops }
+    }
     return climbing(item)
   }
   const allRoutines = (): Routine[] =>
@@ -79,16 +82,31 @@ export function createStore(storage: AppStorage) {
     item.exercise.kind !== 'scale'
       ? item
       : { ...item, exercise: { ...item.exercise, root: key.root ?? item.exercise.root, scale: key.scale ?? item.exercise.scale } }
-  function inTempo(item: Item, { bpm, speedUp, target }: Partial<Common<Tempo>>, usual: Climb): Item {
+  function inTempo(item: Item, tempo: Partial<Common<Tempo>>, usual: Climb): Item {
+    const { bpm, speedUp, step, everyLoops, target, loops } = tempo
     const climb = speedUp === true ? (item.climb ?? usual) : speedUp === false ? null : item.climb
-    return { ...item, bpm: bpm ?? item.bpm, climb: climb && { ...climb, target: target ?? climb.target } }
+    return {
+      ...item,
+      bpm: bpm ?? item.bpm,
+      loops: loops == null ? item.loops : loops || null,
+      climb: climb && {
+        ...climb,
+        step: step ?? climb.step,
+        everyLoops: everyLoops ?? climb.everyLoops,
+        target: target ?? climb.target,
+      },
+    }
   }
 
-  /** What a routine can hold. Those that aren't in it yet get the key and tempo that the others share. */
+  /**
+   * What a routine can hold. Those that aren't in it yet get the key and tempo that the others share,
+   * but keep their own number of loops, which depends on how long one takes.
+   */
   function choices(routineId: string): Choice[] {
     const all = choicesFor(routineId, data.chosen).map(c => ({ ...c, item: lastUsed(routineId, c.item) }))
     const chosen = all.filter(c => c.chosen).map(c => c.item)
-    const [key, tempo] = [commonKey(chosen) ?? {}, commonTempo(chosen) ?? {}]
+    const key = commonKey(chosen) ?? {}
+    const tempo = { ...commonTempo(chosen), everyLoops: null, loops: null }
     return all.map(c =>
       c.chosen ? c : { ...c, item: climbing(inKey(inTempo(c.item, tempo, usualClimb(routineId, c.item.id)), key)) },
     )
@@ -129,9 +147,13 @@ export function createStore(storage: AppStorage) {
     setRhythm(routineId: string, subdivision: Subdivision) {
       updateAll(routineId, i => (i.exercise.kind === 'custom' ? i : { ...i, exercise: { ...i.exercise, subdivision } }))
     },
-    /** Sets every exercise in a routine to another tempo or target, or makes them all speed up or not. */
+    /** Sets every exercise in a routine to another tempo, or another way of speeding up. See `choices` for those that aren't in it. */
     setTempo(routineId: string, tempo: Partial<Tempo>) {
-      updateAll(routineId, i => inTempo(i, tempo, usualClimb(routineId, i.id)))
+      const others = { ...tempo, everyLoops: null, loops: null }
+      updateItems(
+        routineId,
+        choices(routineId).map(c => inTempo(c.item, c.chosen ? tempo : others, usualClimb(routineId, c.item.id))),
+      )
     },
     /** Adds an exercise to a routine, or takes it out. */
     choose(routineId: string, id: string, chosen: boolean) {

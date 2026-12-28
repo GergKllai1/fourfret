@@ -100,6 +100,31 @@ test('one tempo and target for the whole routine', () => {
   expect(tempos('learn-a-scale')).toEqual(Array(3).fill([60, undefined]))
 })
 
+test('one way of speeding up and one number of loops for the whole routine', () => {
+  const storage = memory()
+  const store = createStore(storage)
+  const plans = (id: string) => createStore(storage).routine(id)!.items.map(i => [i.climb?.step, i.climb?.everyLoops, i.loops])
+  store.setTempo('speed', { step: 10 })
+  store.setTempo('speed', { everyLoops: 4 })
+  expect(plans('speed')).toEqual([[10, 4, 5], [10, 4, 10]])
+  store.choose('speed', 'run', true)
+  expect(plans('speed').at(-1)!.slice(0, 2)).toEqual([10, 1])
+  store.setTempo('learn-a-scale', { loops: 20 })
+  expect(plans('learn-a-scale')).toEqual(Array(3).fill([undefined, undefined, 20]))
+  store.setTempo('learn-a-scale', { loops: 0 })
+  expect(plans('learn-a-scale')).toEqual(Array(3).fill([undefined, undefined, null]))
+})
+
+test('an exercise added later keeps its own number of loops', () => {
+  const store = createStore(memory())
+  store.choose('warm-up', 'spider', false)
+  store.setTempo('warm-up', { loops: 40 })
+  store.setTempo('warm-up', { step: 10 })
+  store.setTempo('warm-up', { everyLoops: 8 })
+  store.choose('warm-up', 'spider', true)
+  expect(store.routine('warm-up')!.items.find(i => i.id === 'spider')).toMatchObject({ loops: 20, climb: { step: 10, everyLoops: 4 } })
+})
+
 test('the warm-up speeds up from 60 to 100, with more loops of the short spider at each tempo', () => {
   const store = createStore(memory())
   const plan = () => store.routine('warm-up')!.items.map(i => [i.bpm, i.climb?.everyLoops, i.climb?.target])
@@ -252,7 +277,7 @@ test('of an exercise changed in an earlier version, only what can still be chang
   }
   const store = createStore(memory({ fourfret: JSON.stringify({ ...emptyData(), lastUsed }) }))
   expect(store.routine('learn-a-scale')!.items[0]).toEqual({
-    ...scale, loops: 40, bpm: 80, climb: { ...USUAL_CLIMB, target: 140 }, exercise: { ...scale.exercise, root: 0, scale: 'dorian' },
+    ...scale, loops: 40, bpm: 80, climb: { ...climb, lastLoops: USUAL_CLIMB.lastLoops }, exercise: { ...scale.exercise, root: 0, scale: 'dorian' },
   })
   expect(store.routine('speed')!.items[0]).toEqual({
     ...gallop, climb: null, exercise: { ...gallop.exercise, root: 0, scale: 'dorian', subdivision: 'triplets' },
