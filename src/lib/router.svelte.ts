@@ -2,6 +2,7 @@ import { tick } from 'svelte'
 import type { Routine } from './data'
 import { SCALES, type ScaleId } from './music/scales'
 import { player } from './player/player.svelte'
+import { commonKey } from './routines'
 import { store } from './store.svelte'
 
 export type Screen =
@@ -9,7 +10,6 @@ export type Screen =
   | { name: 'settings' }
   | { name: 'ear' }
   | { name: 'metronome' }
-  | { name: 'practice' }
   | { name: 'find' }
   | { name: 'play'; routineId: string; item: number }
   | { name: 'routine' | 'choose'; routineId: string }
@@ -21,7 +21,7 @@ const HOME: Screen = { name: 'home' }
 export const BASE = import.meta.env.BASE_URL
 
 /** Screens with an address of their own, which search engines can find. The others follow a #. */
-const FOLDERS = { practice: 'practice', metronome: 'metronome', find: 'find-the-note', ear: 'guess-the-chords' } as const
+const FOLDERS = { metronome: 'metronome', find: 'find-the-note', ear: 'guess-the-chords' } as const
 const ROUTINE_FOLDERS: Record<string, string> = { 'warm-up': 'warm-up', 'learn-a-scale': 'scales', speed: 'speed' }
 /** Below the folder of the Scales routine. */
 const SCALE_FOLDERS = Object.fromEntries(
@@ -53,7 +53,7 @@ export function href(screen: Screen): string {
 /** Reads what follows the #. Every screen used to be there, so old links still work. */
 function parseHash(hash: string, findRoutine: FindRoutine): Screen {
   const [, name, routineId, item] = hash.split('/')
-  if (name === 'settings' || name === 'ear' || name === 'metronome' || name === 'find' || name === 'practice') return { name }
+  if (name === 'settings' || name === 'ear' || name === 'metronome' || name === 'find') return { name }
   const routine = findRoutine(routineId)
   if (!routine) return HOME
   if (name === 'routine' || name === 'choose') return { name, routineId }
@@ -71,6 +71,12 @@ export function parse({ pathname, hash }: Pick<Location, 'pathname' | 'hash'>, f
   if (scale) return { name: 'scale', scale }
   const routineId = keyOf(ROUTINE_FOLDERS, folder)
   return routineId ? { name: 'routine', routineId } : HOME
+}
+
+/** Where a routine opens: Scales at the scale it is in. */
+export function routineScreen(routineId: string): Screen {
+  const scale = routineId === 'learn-a-scale' && commonKey(store.routine(routineId)!.items)?.scale
+  return scale ? { name: 'scale', scale } : { name: 'routine', routineId }
 }
 
 const here = () => ({ pathname: location.pathname, hash: location.hash })

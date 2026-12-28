@@ -1,17 +1,19 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import logo from '../assets/logo.svg'
+  import Logo from '../components/Logo.svelte'
   import Volume from '../components/Volume.svelte'
-  import { href, type Screen } from '../lib/router.svelte'
+  import { href, routineScreen, type Screen } from '../lib/router.svelte'
 
   const APPS: { screen: Screen; name: string; about: string; picture: Snippet }[] = [
-    { screen: { name: 'practice' }, name: 'Practice', about: 'Warm-up, scales and speed', picture: scale },
+    { screen: routineScreen('warm-up'), name: 'Warm-up', about: 'Wake up your fingers', picture: drill },
+    { screen: routineScreen('learn-a-scale'), name: 'Scales', about: 'Any scale in any key', picture: scale },
+    { screen: routineScreen('speed'), name: 'Speed', about: 'Play faster, step by step', picture: climb },
     { screen: { name: 'metronome' }, name: 'Metronome', about: 'Steady or speeding up', picture: metronome },
     { screen: { name: 'find' }, name: 'Find the note', about: 'Learn the whole fretboard', picture: question },
     { screen: { name: 'ear' }, name: 'Guess the chords', about: 'By ear, with your bass', picture: chart },
   ]
 
-  // G major on the picture of Practice.
+  // G major on the picture of Scales.
   const NOTES = [
     { name: 'E', x: 38, y: 75 },
     { name: 'F♯', x: 174, y: 75 },
@@ -27,6 +29,23 @@
 {#snippet strings(first: number, step: number)}
   {#each { length: 9 }, i (i)}<path class="fret" d="M{first + (i - 3) * step} 0V200" />{/each}
   {#each [25, 75, 125, 175] as y, i (y)}<path class="line" d="M-200 {y}H500" stroke-width={2.5 + i * 1.5} />{/each}
+{/snippet}
+
+{#snippet drill()}
+  {@render strings(4, 68)}
+  {#each [1, 2, 3, 4] as finger, i (finger)}
+    {const [x, y] = [38 + i * 68, 175 - i * 50]}
+    <circle class={{ red: finger === 1 }} cx={x} cy={y} r="22" />
+    <text class={{ 'on-red': finger === 1 }} {x} {y}>{finger}</text>
+  {/each}
+{/snippet}
+
+{#snippet climb()}
+  {#each [60, 80, 100, 120] as bpm, i (bpm)}
+    {const [x, top] = [17 + i * 64, 130 - i * 30]}
+    <path class={{ red: i === 3 }} d="M{x} {top}h54V180h-54Z" />
+    <text class={{ 'on-red': i === 3 }} x={x + 27} y={top + 24}>{bpm}</text>
+  {/each}
 {/snippet}
 
 {#snippet scale()}
@@ -66,7 +85,7 @@
 
 <main>
   <header class="bar">
-    <h1><a href={href({ name: 'home' })}><img src={logo} alt="" />Fourfret</a></h1>
+    <h1><Logo /></h1>
     <div>
       <a class="button round small" aria-label="Settings" title="Settings" href={href({ name: 'settings' })}>
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
@@ -108,17 +127,6 @@
     align-items: center;
     gap: 10px;
   }
-  h1 a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font: 42px/1 Yellowtail, cursive;
-    letter-spacing: 0;
-    text-decoration: none;
-  }
-  h1 img {
-    height: 48px;
-  }
   .intro {
     font-size: var(--large);
     font-weight: 500;
@@ -127,7 +135,7 @@
   }
   .apps {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: stretch;
     gap: 16px;
   }
@@ -194,12 +202,6 @@
     padding: 16px 0 calc(24px + env(safe-area-inset-bottom));
   }
   @media (max-width: 899px) {
-    h1 a {
-      font-size: 36px;
-    }
-    h1 img {
-      height: 40px;
-    }
     .intro {
       margin: 22px 0 18px;
       font-size: var(--title);
@@ -209,7 +211,7 @@
       gap: 10px;
     }
     .apps svg {
-      height: 104px;
+      height: 84px;
     }
   }
   @media (min-width: 900px) {

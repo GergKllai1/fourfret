@@ -1,7 +1,7 @@
 <script lang="ts">
+  import Logo from '../components/Logo.svelte'
   import Volume from '../components/Volume.svelte'
   import { FRET_COUNTS, type Settings } from '../lib/data'
-  import { href } from '../lib/router.svelte'
   import { store } from '../lib/store.svelte'
 
   const settings = $derived(store.data.settings)
@@ -9,7 +9,7 @@
 
 <main>
   <nav>
-    <a class="button back" href={href({ name: 'home' })}>Home</a>
+    <Logo />
     <Volume />
   </nav>
   <h1>Settings</h1>
@@ -40,7 +40,12 @@
     gap: 14px;
     max-width: 560px;
     margin: 0 auto;
-    padding: 8px 16px calc(32px + env(safe-area-inset-bottom));
+    padding: 12px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 900px) {
+    main {
+      padding-top: 0;
+    }
   }
   section {
     display: grid;

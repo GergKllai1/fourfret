@@ -11,11 +11,11 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import BpmInput from '../components/BpmInput.svelte'
+  import Logo from '../components/Logo.svelte'
   import Volume from '../components/Volume.svelte'
   import { chordName, keyText, STYLES, typesFor, type ChordType } from '../lib/ear/loops'
   import { LOOPS_PER_ROUND, Round, type Slot } from '../lib/ear/round.svelte'
   import { player } from '../lib/player/player.svelte'
-  import { href } from '../lib/router.svelte'
 
   const TYPE_LABELS: Record<ChordType, string> = { major: 'Major', minor: 'Minor', seventh: '7', power: '' }
   const MARKS = { open: '', right: '✓', wrong: '✗', shown: 'answer' }
@@ -123,7 +123,7 @@
 
 <main>
   <nav>
-    <a class="button back" href={href({ name: 'home' })}>Home</a>
+    <Logo />
     {#if !round.finished}<button class="new" onclick={newChallenge}>New challenge</button>{/if}
     <Volume />
   </nav>
@@ -217,7 +217,7 @@
     gap: 12px;
     max-width: 600px;
     margin: 0 auto;
-    padding: 4px 16px 0;
+    padding: 12px 16px 0;
   }
   .new {
     margin-left: auto;
@@ -311,6 +311,12 @@
   }
   .slot[aria-current]:focus-visible {
     outline-color: var(--on-accent);
+  }
+  @media (max-width: 359px) {
+    .new {
+      padding: 0 8px;
+      font-size: var(--small);
+    }
   }
   @media (max-width: 399px) {
     .slot strong {

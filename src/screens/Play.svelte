@@ -10,7 +10,7 @@
   import { clampBpm, type Item } from '../lib/data'
   import { exerciseTitle } from '../lib/music/exercises'
   import { player } from '../lib/player/player.svelte'
-  import { go, href, takeStart } from '../lib/router.svelte'
+  import { go, href, routineScreen, takeStart } from '../lib/router.svelte'
   import { lengthText } from '../lib/routines'
   import { store } from '../lib/store.svelte'
 
@@ -115,7 +115,7 @@
 
 <main class={{ wide: wide.current }}>
   <nav>
-    <a class="button back" href={href({ name: 'routine', routineId })}>{routine.name}</a>
+    <a class="button back" href={href(routineScreen(routineId))}>{routine.name}</a>
     <div>
       {#if !wide.current}
         <button onclick={() => (showTab = !showTab)}>{showTab ? 'Hide tab' : 'Show tab'}</button>

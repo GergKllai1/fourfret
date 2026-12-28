@@ -7,11 +7,11 @@
 
 <script lang="ts">
   import Fretboard from '../components/Fretboard.svelte'
+  import Logo from '../components/Logo.svelte'
   import Volume from '../components/Volume.svelte'
   import { LAST_FRET, noteLabel, Quiz } from '../lib/find/quiz.svelte'
   import { pitchClass } from '../lib/music/scales'
   import { player } from '../lib/player/player.svelte'
-  import { href } from '../lib/router.svelte'
 
   const quiz = new Quiz(options)
   let message = $state('')
@@ -46,7 +46,7 @@
 
 <main>
   <nav>
-    <a class="button back" href={href({ name: 'home' })}>Home</a>
+    <Logo />
     <button
       class="round small sharps"
       aria-label="Include sharps and flats"
@@ -88,7 +88,7 @@
     min-height: 480px;
     max-width: 1100px;
     margin: 0 auto;
-    padding: 4px 16px calc(12px + env(safe-area-inset-bottom));
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   }
   .sharps {
     margin-left: auto;
@@ -123,7 +123,7 @@
   }
   @media (min-width: 900px) {
     main {
-      padding: 12px 40px 40px;
+      padding: 0 40px 40px;
     }
     header {
       margin-top: auto;

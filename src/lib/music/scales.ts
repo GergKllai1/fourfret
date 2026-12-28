@@ -17,7 +17,7 @@ export const SCALES: Scale[] = [
     id: 'major', label: 'major', intervals: [0, 2, 4, 5, 7, 9, 11],
     sound: 'Bright and settled: the familiar do-re-mi. Most other scales are explained by comparing them to this one.',
     use: 'Basslines over major chords and songs in a major key.',
-    compare: 'Every other scale’s formula is measured against this one.',
+    compare: 'Its half steps are between 3 and 4, and between 7 and 1.',
   },
   {
     id: 'minor', label: 'natural minor', intervals: [0, 2, 3, 5, 7, 8, 10],

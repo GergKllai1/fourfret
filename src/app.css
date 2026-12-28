@@ -166,6 +166,49 @@ select {
     padding: 0 26px 0 12px;
   }
 }
+/* With a mouse the list gets the look of the app. Phones keep their own, which is made for fingers. */
+@media (hover: hover) and (pointer: fine) {
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+    select {
+      align-items: center;
+    }
+    select::picker-icon,
+    option::checkmark {
+      display: none;
+    }
+    ::picker(select) {
+      margin: 6px 0;
+      padding: 6px;
+      border: 0;
+      border-radius: var(--corner);
+      background: #f4f2ee;
+      box-shadow: 0 8px 30px rgb(20 7 4 / 0.45);
+    }
+    option {
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 8px;
+      background: none;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    option:is(:hover, :focus-visible):not(:disabled) {
+      outline: none;
+      background: #e0dbd4;
+    }
+    option:checked {
+      background: #24110b;
+      color: #f4f2ee;
+    }
+    option:checked:is(:hover, :focus-visible) {
+      background: #4a2a1f;
+    }
+  }
+}
 .back::before {
   content: '';
   flex: none;
@@ -364,6 +407,6 @@ dialog::backdrop {
   main:not(.wide) > nav:first-child {
     --w: min(1168px, 100vw - 80px);
     width: var(--w);
-    margin: 14px calc(50% - var(--w) / 2) 14px;
+    margin: 20px calc(50% - var(--w) / 2) 14px;
   }
 }

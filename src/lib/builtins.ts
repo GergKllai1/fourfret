@@ -3,7 +3,7 @@ import type { Exercise, Pattern, ScaleExercise, Subdivision, TimedNote } from '.
 import type { Range } from './music/routes'
 import { defaultLoops } from './routines'
 
-export const scaleExercise = (settings: Partial<ScaleExercise> = {}): Exercise => ({
+const scaleExercise = (settings: Partial<ScaleExercise> = {}): Exercise => ({
   kind: 'scale', root: 7, scale: 'major', range: 'oneOctave', route: 'standard',
   pattern: 'straight', direction: 'upDown', subdivision: 'eighths', ...settings,
 })
@@ -76,7 +76,7 @@ export interface Choice {
   item: Item
   chosen: boolean
 }
-export const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves'], ['wholeNeck', 'Whole neck']]
+const RANGES: [Range, string][] = [['oneOctave', 'One octave'], ['fullBox', 'Full box'], ['twoOctaves', 'Two octaves'], ['wholeNeck', 'Whole neck']]
 const PATTERN_ORDER: Pattern[] = ['straight', 'arpeggio', 'thirds', 'fourths', 'groupsOf3', 'groupsOf4']
 /** Saved choices use these ids. The others are named after their range and pattern. */
 const STEP_IDS: Record<string, string> = {

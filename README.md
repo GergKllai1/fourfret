@@ -1,8 +1,8 @@
 # Fourfret
 
-Free practice for 4-string bass, in four apps:
+Free practice for 4-string bass, in six parts:
 
-- **Practice**: warm-ups, scales and speed, with the notes on the fretboard and in a tab,
+- **Warm-up**, **Scales** and **Speed**: exercises with the notes on the fretboard and in a tab,
   in time with a metronome that can speed up.
 - **Metronome**: just the click, steady or speeding up.
 - **Find the note**: tap every place a note is on the neck.
