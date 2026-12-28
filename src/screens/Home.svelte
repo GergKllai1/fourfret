@@ -160,15 +160,15 @@
     width: 100%;
     height: 124px;
     border-radius: var(--corner);
-    background: var(--edge);
+    background: var(--board);
     fill: var(--dot);
     font-size: 22px;
   }
   .apps .neck {
-    background: var(--board) var(--wood);
+    background-image: var(--wood);
   }
   .apps text {
-    fill: var(--edge);
+    fill: var(--board);
   }
   .line {
     stroke: var(--string);
@@ -187,7 +187,7 @@
     stroke-width: 5;
   }
   .inside {
-    fill: var(--edge);
+    fill: var(--board);
   }
   .red {
     fill: var(--accent);

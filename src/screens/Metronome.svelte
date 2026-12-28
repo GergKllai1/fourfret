@@ -122,7 +122,7 @@
     fill: var(--card);
   }
   .face {
-    fill: var(--edge);
+    fill: var(--board);
   }
   .mark {
     stroke: var(--fret);
@@ -147,7 +147,7 @@
     fill: var(--accent);
   }
   .pivot {
-    fill: var(--edge);
+    fill: var(--board);
   }
   .beats {
     display: flex;
